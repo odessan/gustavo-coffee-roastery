@@ -15,6 +15,8 @@
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   --shadow-panel: -12px 0 40px rgb(0 0 0 / 0.45);
+
+  --breakpoint-sidebar: 56.25rem;
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -120,6 +122,46 @@
   --spill-choc: color-mix(in oklab, var(--color-flavor-choc) 46%, transparent);
   --spill-clean: color-mix(in oklab, var(--color-flavor-clean) 52%, transparent);
   --spill-bold: color-mix(in oklab, var(--color-flavor-bold) 42%, transparent);
+}
+
+:root:has(.admin) {
+  color-scheme: light;
+  --background: #f3f1ec;
+  --surface: #fbfaf7;
+  --surface-elevated: #fbfaf7;
+  --muted: #e9e6df;
+  --border: #d9d4ca;
+  --input: #bdb6a9;
+  --foreground: #171512;
+  --foreground-soft: #4b463e;
+  --muted-foreground: #6e685e;
+  --band: #1d1a17;
+  --deep: #171512;
+  --brand: #8c2a1b;
+  --brand-deep: #171512;
+  --destructive: var(--brand);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --ring: var(--foreground);
+  caret-color: var(--brand);
+  scrollbar-color: var(--input) transparent;
+}
+:root:has(.admin) ::selection {
+  background: var(--foreground);
+  color: var(--background);
+}
+:root:has(.admin) [data-slot="sheet-overlay"] {
+  background: color-mix(in oklab, var(--deep) 45%, transparent);
+  backdrop-filter: none;
+}
+.admin .bg-roast {
+  --background: #1d1a17;
+  --foreground: #f3f1ec;
+  --foreground-soft: #d9d4ca;
+  --muted-foreground: #bdb6a9;
+  --border: #4b463e;
+  --ring: #f3f1ec;
+  color: var(--foreground);
 }
 
 @layer base {

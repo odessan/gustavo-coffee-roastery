@@ -145,3 +145,30 @@ export interface Subscription extends SubscriptionPlan {
   pausedUntil?: string
   sample?: boolean
 }
+
+export type AdminOrderStatus = 'paid' | 'packed' | 'shipped' | 'delivered'
+
+export interface AdminOrderLine {
+  slug: string
+  name: string
+  image: string
+  size: Size
+  grind: Grind
+  qty: number
+  price: number
+}
+
+export interface AdminOrder {
+  id: string
+  placedAt: string
+  status: AdminOrderStatus
+  customer: { name: string; city: string; orderNumber: number }
+  lines: AdminOrderLine[]
+  history: Partial<Record<AdminOrderStatus, string>>
+  tracking?: string
+  sample?: boolean
+}
+
+export interface AdminSession {
+  email: string
+}

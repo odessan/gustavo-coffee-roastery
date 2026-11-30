@@ -8,7 +8,32 @@ const page =
   <M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M) =>
   async () => ({ Component: (await load())[name] as React.ComponentType })
 
+const admin = (title: string, deep?: boolean) => ({ title, deep })
+const notBuilt = page(() => import('@/pages/admin/not-built'), 'NotBuiltPage')
+
 export const router = createBrowserRouter([
+  { path: 'admin/sign-in', lazy: page(() => import('@/pages/admin/sign-in'), 'SignInPage') },
+  {
+    path: 'admin',
+    lazy: async () => {
+      const [layout, route] = await Promise.all([import('@/components/admin/admin-layout'), import('@/lib/admin-route')])
+      return { Component: layout.AdminLayout, loader: route.adminLoader }
+    },
+    children: [
+      { index: true, lazy: notBuilt, handle: admin('Roast day') },
+      { path: 'products', lazy: notBuilt, handle: admin('Products') },
+      { path: 'inventory', lazy: notBuilt, handle: admin('Inventory') },
+      { path: 'categories', lazy: notBuilt, handle: admin('Categories') },
+      { path: 'settings', lazy: notBuilt, handle: admin('Settings') },
+      { path: 'help', lazy: notBuilt, handle: admin('Help') },
+      {
+        path: 'orders',
+        lazy: page(() => import('@/pages/admin/orders'), 'OrdersPage'),
+        handle: admin('Orders'),
+        children: [{ path: ':id', lazy: page(() => import('@/pages/admin/order'), 'OrderPage'), handle: admin('Order', true) }],
+      },
+    ],
+  },
   {
     path: '/',
     Component: SiteLayout,

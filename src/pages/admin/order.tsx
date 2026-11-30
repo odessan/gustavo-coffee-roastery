@@ -1,0 +1,295 @@
+import { useRef, useState, type ElementType } from 'react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { ChevronDown, ChevronLeft, ChevronUp, X } from 'lucide-react'
+import {LineList, SampleChip, StatusPill, TickLines} from '@/components/admin/order-parts'
+import { useAdminOrders } from '@/components/admin/orders-provider'
+import { Input } from '@/components/ui/input'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { ADMIN_FLOW, bagCount, fieldClass, filterOrders, itemsTotal, nextStatus, ordinal, plural, STATUS_LABEL, stepStamp, whenPlaced } from '@/lib/admin'
+import { actionBtn, packLabel, untickedCount } from '@/lib/admin'
+import { formatIDR } from '@/lib/format'
+import { useMedia } from '@/lib/use-media'
+import { cn } from '@/lib/utils'
+import type { AdminOrder } from '@/types'
+
+const iconBtn = 'flex size-11 items-center justify-center rounded-[4px] text-ink hover:bg-sand disabled:bg-transparent disabled:text-line-strong'
+
+function useOrderNav(id: string) {
+  const { orders } = useAdminOrders()
+  const [params] = useSearchParams()
+  const { search, state } = useLocation()
+  const navigate = useNavigate()
+  const [ids] = useState(() => {
+    const listed = filterOrders(orders!, params).map((o) => o.id)
+    return listed.includes(id) ? listed : orders!.map((o) => o.id)
+  })
+  const pos = ids.indexOf(id)
+  const listUrl = `/admin/orders${search}`
+  return {
+    pos,
+    total: ids.length,
+    listUrl,
+    go: (step: number) =>
+      navigate(`/admin/orders/${ids[pos + step]}${search}`, { replace: true, state, preventScrollReset: true }),
+    close: () => (state?.fromList ? navigate(-1) : navigate(listUrl, { replace: true, preventScrollReset: true })),
+  }
+}
+
+function useAction(order: AdminOrder, gateOnTicks: boolean) {
+  const { setStatus, ticks, tracking, setTracking } = useAdminOrders()
+  const next = nextStatus(order.status)
+  const left = gateOnTicks && order.status === 'paid' ? untickedCount(order, ticks) : 0
+  const needsTracking = order.status === 'packed'
+  const draft = tracking[order.id] ?? ''
+  const blocked = left > 0 || (needsTracking && draft.trim().length < 4)
+  const label =
+    left > 0 ? packLabel(left) : blocked ? 'Add the tracking number to mark shipped' : next && `Mark ${STATUS_LABEL[next].toLowerCase()}`
+  const advance = () => {
+    if (blocked || !next) return
+    setStatus([{ id: order.id, status: next, tracking: needsTracking ? draft.trim() : undefined }], `${order.id} marked ${STATUS_LABEL[next].toLowerCase()}`)
+  }
+  return { next, needsTracking, draft, setDraft: (v: string) => setTracking(order.id, v), blocked, label, advance }
+}
+
+export function OrderPage() {
+  const { id } = useParams()
+  const { orders } = useAdminOrders()
+  const wide = useMedia('(min-width: 768px)')
+  const order = orders?.find((o) => o.id === id)
+  if (!order) {
+    return (
+      <div className="flex flex-col items-start gap-4 p-6">
+        <h1 className="text-3xl">Order not found</h1>
+        <Link to="/admin/orders" className="min-h-11 content-center font-semibold text-cherry underline underline-offset-3">
+          Back to orders
+        </Link>
+      </div>
+    )
+  }
+  return wide ? <OrderPanel order={order} /> : <PhoneOrder order={order} />
+}
+
+function OrderPanel({ order }: { order: AdminOrder }) {
+  const nav = useOrderNav(order.id)
+  const action = useAction(order, false)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  return (
+    <Sheet open onOpenChange={(open) => !open && nav.close()}>
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        aria-describedby={undefined}
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          closeRef.current?.focus()
+        }}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault()
+          document.querySelector<HTMLElement>(`[data-order="${order.id}"]`)?.focus({ preventScroll: true })
+        }}
+        className="admin w-full gap-0 border-0 bg-paper p-0 text-[15px] shadow-[-24px_0_64px_rgb(23_21_18/0.22)] sm:max-w-[480px]"
+      >
+        <div className="flex items-start justify-between gap-3 border-b py-5 pr-5 pl-8">
+          <div className="flex flex-col gap-2.5 pt-2">
+            <SheetTitle className="text-[34px] leading-[1.05] font-semibold tracking-tight">{order.id}</SheetTitle>
+            <div className="flex flex-wrap items-center gap-3">
+              <StatusPill status={order.status} />
+              <span className="text-sm text-ash">Placed {whenPlaced(order.placedAt)}</span>
+            </div>
+          </div>
+          <div className="flex gap-1">
+            <button type="button" aria-label="Previous order" disabled={nav.pos <= 0} onClick={() => nav.go(-1)} className={iconBtn}>
+              <ChevronUp className="size-5" />
+            </button>
+            <button type="button" aria-label="Next order" disabled={nav.pos >= nav.total - 1} onClick={() => nav.go(1)} className={iconBtn}>
+              <ChevronDown className="size-5" />
+            </button>
+            <button ref={closeRef} type="button" aria-label="Close order (Esc)" onClick={nav.close} className={cn(iconBtn, 'border')}>
+              <X className="size-5" />
+            </button>
+          </div>
+        </div>
+        <div className="flex-1 overflow-y-auto">
+          <OrderBody order={order} H="h3" pad="px-8 py-7" tickLines={false} />
+        </div>
+        <div className="flex flex-col gap-3 border-t px-8 pt-5 pb-7">
+          <TrackingField order={order} action={action} />
+          <ActionButton action={action} order={order} />
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function PhoneOrder({ order }: { order: AdminOrder }) {
+  const nav = useOrderNav(order.id)
+  const action = useAction(order, true)
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b bg-paper pr-3 pl-2">
+        <button type="button" onClick={nav.close} className="flex min-h-11 items-center gap-1 pr-3 pl-1 font-semibold">
+          <ChevronLeft className="size-[22px]" />
+          Orders
+        </button>
+        <div className="flex items-center gap-1.5">
+          <span className="pr-1 font-mono text-[13px] text-ink-2">
+            {nav.pos + 1} of {nav.total}
+          </span>
+          <button type="button" aria-label="Previous order" disabled={nav.pos <= 0} onClick={() => nav.go(-1)} className={cn(iconBtn, 'border bg-paper')}>
+            <ChevronUp className="size-5" />
+          </button>
+          <button type="button" aria-label="Next order" disabled={nav.pos >= nav.total - 1} onClick={() => nav.go(1)} className={cn(iconBtn, 'border bg-paper')}>
+            <ChevronDown className="size-5" />
+          </button>
+        </div>
+      </header>
+      <div className="flex flex-col gap-2.5 px-6 pt-6 pb-5">
+        <h1 className="text-[34px] leading-[1.05]">{order.id}</h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <StatusPill status={order.status} />
+          <span className="text-sm text-ink-2">Placed {whenPlaced(order.placedAt)}</span>
+          <SampleChip>Sample data</SampleChip>
+        </div>
+      </div>
+      <div className="flex-1 bg-paper pb-6">
+        <OrderBody order={order} H="h2" pad="border-t border-sand p-6" tickLines>
+          <TrackingField order={order} action={action} />
+        </OrderBody>
+      </div>
+      <div className="sticky bottom-0 z-20 border-t bg-paper px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
+        <ActionButton action={action} order={order} />
+      </div>
+    </div>
+  )
+}
+
+type Action = ReturnType<typeof useAction>
+
+function TrackingField({ order, action }: { order: AdminOrder; action: Action }) {
+  if (!action.needsTracking) return null
+  const id = `trk-${order.id}`
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold">
+        Tracking number
+      </label>
+      <Input
+        id={id}
+        type="text"
+        enterKeyHint="done"
+        autoComplete="off"
+        placeholder="[Courier] tracking number"
+        value={action.draft}
+        onChange={(e) => action.setDraft(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && action.advance()}
+        aria-describedby={`${id}-hint`}
+        className={cn(fieldClass, 'font-mono')}
+      />
+      <span id={`${id}-hint`} className="text-[13px] text-ink-2">
+        Needed before the order can be marked shipped. The customer gets it by email.
+      </span>
+    </div>
+  )
+}
+
+function ActionButton({ action, order }: { action: Action; order: AdminOrder }) {
+  if (order.status === 'delivered') {
+    return <p className="flex min-h-13 items-center justify-center rounded-[4px] bg-stone text-sm text-ink-2">Delivered. Nothing left to do.</p>
+  }
+  return (
+    <button type="button" disabled={action.blocked} onClick={action.advance} className={actionBtn(action.blocked)}>
+      {action.label}
+    </button>
+  )
+}
+
+function OrderBody({
+  order,
+  H,
+  pad,
+  tickLines,
+  children,
+}: {
+  order: AdminOrder
+  H: ElementType
+  pad: string
+  tickLines: boolean
+  children?: React.ReactNode
+}) {
+  const at = ADMIN_FLOW.indexOf(order.status)
+  const head = 'font-heading text-[17px] font-semibold tracking-tight'
+  return (
+    <>
+      <section className={cn('flex flex-col gap-3.5', pad)}>
+        <H className={head}>Customer</H>
+        <div className="flex items-center gap-3.5">
+          <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sand font-mono text-sm font-medium">
+            {order.customer.name[0]}
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-base font-semibold">{order.customer.name}</span>
+            <span className="text-sm text-ink-2">
+              {order.customer.city} · {ordinal(order.customer.orderNumber)}
+            </span>
+          </span>
+        </div>
+        <p className="text-sm text-ash">[Shipping address] · [Phone]</p>
+      </section>
+
+      <section className={cn('flex flex-col gap-4', pad, 'border-t border-sand')}>
+        <H className={head}>Items · {plural(bagCount(order), 'bag')}</H>
+        {tickLines && order.status === 'paid' ? <TickLines order={order} /> : <LineList order={order} />}
+        <dl className="flex flex-col gap-1.5 border-t border-dashed pt-3.5 text-sm">
+          <div className="flex justify-between text-ink-2">
+            <dt>Items</dt>
+            <dd className="font-mono">{formatIDR(itemsTotal(order))}</dd>
+          </div>
+          <div className="flex justify-between text-ink-2">
+            <dt>Shipping</dt>
+            <dd className="font-mono text-ash">[Courier fee]</dd>
+          </div>
+          <div className="flex justify-between pt-1 text-[15px] font-semibold">
+            <dt>Paid</dt>
+            <dd className="font-mono font-normal text-ash">[Total with shipping]</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className={cn('flex flex-col gap-4', pad, 'border-t border-sand')}>
+        <H className={head}>Progress</H>
+        <ol>
+          {ADMIN_FLOW.map((s, i) => {
+            const done = i <= at
+            const next = i === at + 1
+            const stamp = order.history[s]
+            return (
+              <li key={s} className="grid min-h-11 grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-3.5">
+                <span
+                  className={cn(
+                    'flex size-6 items-center justify-center rounded-full',
+                    done ? 'bg-ink text-paper' : next ? 'border-2 border-ink' : 'border border-line-strong',
+                  )}
+                >
+                  {done && (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-3">
+                      <path d="M5 12l5 5L20 7" />
+                    </svg>
+                  )}
+                </span>
+                <span className={cn('pt-px', done || next ? 'font-semibold text-ink' : 'text-ash')}>
+                  {STATUS_LABEL[s].replace(' · to pack', '')}
+                  {s === 'shipped' && done && order.tracking && (
+                    <span className="block font-mono text-[13px] font-normal text-ink-2">Tracking {order.tracking}</span>
+                  )}
+                  <span className="sr-only">{done ? ', done' : next ? ', next' : ', not yet'}</span>
+                </span>
+                <span className="pt-[3px] font-mono text-xs text-ash">{done && stamp ? stepStamp(stamp) : ''}</span>
+              </li>
+            )
+          })}
+        </ol>
+        {children}
+      </section>
+    </>
+  )
+}

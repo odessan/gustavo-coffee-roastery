@@ -64,7 +64,8 @@ src/
     common/             shared form fields, photo hero, placeholders, origin map
     journal/            article card
     subscription/       subscription builder pieces and coffee picker
-  pages/                one file per route
+    admin/              store admin layout, orders state and order parts
+  pages/                one file per route (admin pages in pages/admin/)
   lib/                  navigation, formatting, shared lists (flavours, processes, grinds)
   routes.tsx            route table
   index.css             design tokens and Tailwind theme
@@ -87,10 +88,12 @@ public/images/          logo, coffee label images, roastery photos, textures
 | `/wholesale` | Wholesale and inquiry form |
 | `/account` | Customer account (sample data) |
 | `/help/:topic` | Shipping, returns, FAQ |
+| `/admin/sign-in` | Store admin sign-in (mock: any email and password, not secure) |
+| `/admin/orders`, `/admin/orders/:id` | Store admin orders (sample data); other admin pages are placeholders |
 
 ## Working on the code
 
-- **Data goes through `src/api/`.** Components never import from `src/data/mock/` (the linter blocks it). To connect the backend, replace the function bodies in `src/api/index.ts`; the UI doesn't change.
+- **Data goes through `src/api/`.** Components never import from `src/data/mock/` (the linter blocks it). To connect the backend, replace the function bodies in `src/api/index.ts` (shop) and `src/api/admin.ts` (store admin, kept separate so the shop bundle doesn't load it); the UI doesn't change.
 - **No invented business facts.** Anything Gustavo hasn't confirmed (prices per size, policies, producers, recipes) shows as a visible `[placeholder]`.
 - **Design tokens only.** Use the Tailwind theme names (`bg-stone`, `text-ink`, `bg-cherry`, `font-heading`, ...). No raw hex colours or new fonts in components.
 - **Mobile first.** Build at 390 px, then enhance from 768 px. Touch targets are at least 44 px.
