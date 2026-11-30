@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils'
-import type { AdminOrder, AdminOrderStatus, Grind } from '@/types'
+import type { AdminOrder, AdminOrderStatus, Grind, Size } from '@/types'
 
 export const ADMIN_FLOW: AdminOrderStatus[] = ['paid', 'packed', 'shipped', 'delivered']
 
@@ -66,3 +66,49 @@ export const actionBtn = (blocked: boolean) =>
   )
 
 export const packLabel = (left: number) => (left ? `Tick ${plural(left, 'more line')} to mark packed` : 'Mark packed')
+
+const GRAMS: Record<Size, number> = { '100g': 100, '200g': 200, '500g': 500, '1kg': 1000 }
+const GRIND_ORDER: Grind[] = ['whole-bean', 'coarse', 'medium', 'fine']
+
+export interface RoastLine {
+  slug: string
+  name: string
+  image: string
+  size: Size
+  grind: Grind
+  n: number
+  grams: number
+  keys: string[]
+  orderIds: string[]
+}
+
+export function roastSheet(orders: AdminOrder[]) {
+  const paid = orders.filter((o) => o.status === 'paid')
+  const agg = new Map<string, RoastLine>()
+  for (const o of paid)
+    o.lines.forEach((l, i) => {
+      const k = `${l.slug}|${l.size}|${l.grind}`
+      const row = agg.get(k) ?? { slug: l.slug, name: l.name, image: l.image, size: l.size, grind: l.grind, n: 0, grams: 0, keys: [], orderIds: [] }
+      row.n += l.qty
+      row.grams += GRAMS[l.size] * l.qty
+      row.keys.push(`${o.id}:${i}`)
+      if (!row.orderIds.includes(o.id)) row.orderIds.push(o.id)
+      agg.set(k, row)
+    })
+  const rows = [...agg.values()].sort(
+    (a, b) => a.name.localeCompare(b.name) || GRAMS[a.size] - GRAMS[b.size] || GRIND_ORDER.indexOf(a.grind) - GRIND_ORDER.indexOf(b.grind),
+  )
+  return {
+    paid,
+    orders: paid.length,
+    bags: rows.reduce((n, r) => n + r.n, 0),
+    grams: rows.reduce((g, r) => g + r.grams, 0),
+    rows,
+  }
+}
+
+export const kg = (g: number) => (g / 1000).toLocaleString('en-US', { maximumFractionDigits: 2 })
+export const weight = (g: number) => (g >= 1000 ? `${kg(g)} kg` : `${g} g`)
+
+const LOW_STOCK = 10
+export const shelfLabel = (n: number | undefined) => (n === undefined ? '[Stock count]' : n <= LOW_STOCK ? `${n} · low` : String(n))

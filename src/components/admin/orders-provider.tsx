@@ -9,6 +9,7 @@ interface OrdersState {
   setStatus: (changes: Change[], message: string) => void
   ticks: Record<string, boolean>
   toggleTick: (key: string) => void
+  setTicks: (keys: string[], value: boolean) => void
   tracking: Record<string, string>
   setTracking: (id: string, value: string) => void
   toast: { message: string; undo: Change[] } | undefined
@@ -25,7 +26,7 @@ export function useAdminOrders() {
 
 export function OrdersProvider({ children }: { children: ReactNode }) {
   const [orders, setOrders] = useState<AdminOrder[]>()
-  const [ticks, setTicks] = useState<Record<string, boolean>>({})
+  const [ticks, setTickMap] = useState<Record<string, boolean>>({})
   const [tracking, setTrackingAll] = useState<Record<string, string>>({})
   const [toast, setToast] = useState<OrdersState['toast']>()
 
@@ -55,7 +56,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       orders,
       setStatus,
       ticks,
-      toggleTick: (key) => setTicks((t) => ({ ...t, [key]: !t[key] })),
+      toggleTick: (key) => setTickMap((t) => ({ ...t, [key]: !t[key] })),
+      setTicks: (keys, v) => setTickMap((t) => ({ ...t, ...Object.fromEntries(keys.map((k) => [k, v])) })),
       tracking,
       setTracking: (id, v) => setTrackingAll((t) => ({ ...t, [id]: v })),
       toast,

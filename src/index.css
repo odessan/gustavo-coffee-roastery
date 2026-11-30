@@ -154,6 +154,18 @@
   background: color-mix(in oklab, var(--deep) 45%, transparent);
   backdrop-filter: none;
 }
+.roast-print {
+  page: roast-sheet;
+}
+@page roast-sheet {
+  size: A4;
+  margin: 18mm 16mm;
+}
+@media print {
+  :root:has(.roast-print) body {
+    background: white;
+  }
+}
 .admin .bg-roast {
   --background: #1d1a17;
   --foreground: #f3f1ec;

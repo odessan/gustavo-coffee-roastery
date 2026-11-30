@@ -6,7 +6,7 @@ import {LineList, SampleChip, StatusPill, Thumb, TickLines} from '@/components/a
 import { useAdminOrders } from '@/components/admin/orders-provider'
 import { Input } from '@/components/ui/input'
 import { bagCount, fieldClass, filterOrders, grindShort, itemsTotal, plural, STATUS_LABEL, whenPlaced } from '@/lib/admin'
-import { actionBtn, packLabel, untickedCount } from '@/lib/admin'
+import { actionBtn, packLabel, roastSheet, untickedCount } from '@/lib/admin'
 import { formatIDR } from '@/lib/format'
 import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
@@ -21,22 +21,6 @@ const TABS: [AdminOrderStatus | 'all', string][] = [
 ]
 
 const pill = 'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-paper px-4 text-sm font-medium transition-colors duration-150 hover:bg-sand aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-stone'
-
-function toPack(orders: AdminOrder[]) {
-  const paid = orders.filter((o) => o.status === 'paid')
-  const agg = new Map<string, { name: string; image: string; size: string; grind: string; n: number }>()
-  for (const l of paid.flatMap((o) => o.lines)) {
-    const k = `${l.slug}|${l.size}|${l.grind}`
-    const row = agg.get(k) ?? { name: l.name, image: l.image, size: l.size, grind: grindShort(l.grind), n: 0 }
-    row.n += l.qty
-    agg.set(k, row)
-  }
-  return {
-    orders: paid.length,
-    bags: paid.reduce((n, o) => n + bagCount(o), 0),
-    rows: [...agg.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)),
-  }
-}
 
 export function OrdersPage() {
   const { orders } = useAdminOrders()
@@ -93,7 +77,7 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
   const { params, set, clear } = useFilters()
   const { search } = useLocation()
   const [picked, setPicked] = useState<string[]>([])
-  const queue = toPack(orders)
+  const queue = roastSheet(orders)
   const visible = filterOrders(orders, params)
   const pickedPaid = orders.filter((o) => picked.includes(o.id) && o.status === 'paid')
   const allSelected = visible.length > 0 && visible.every((o) => picked.includes(o.id))
@@ -139,7 +123,7 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
                 <Thumb src={r.image} className="size-8 rounded-[3px]" />
                 <span>{r.name}</span>
                 <span className="font-mono text-[13px] text-ash">
-                  {r.size} · {r.grind}
+                  {r.size} · {grindShort(r.grind)}
                 </span>
                 <strong className="font-mono font-medium">×{r.n}</strong>
               </li>
@@ -287,7 +271,7 @@ function PhoneOrders({ orders }: { orders: AdminOrder[] }) {
   const { setStatus, ticks } = useAdminOrders()
   const { params } = useFilters()
   const { search } = useLocation()
-  const queue = toPack(orders)
+  const queue = roastSheet(orders)
   const visible = filterOrders(orders, params)
 
   return (
@@ -314,7 +298,7 @@ function PhoneOrders({ orders }: { orders: AdminOrder[] }) {
                 <span>
                   {r.name}{' '}
                   <span className="text-[13px] text-ink-2">
-                    {r.size} · {r.grind}
+                    {r.size} · {grindShort(r.grind)}
                   </span>
                 </span>
                 <span className="font-mono font-medium">×{r.n}</span>

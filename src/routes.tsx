@@ -14,13 +14,20 @@ const notBuilt = page(() => import('@/pages/admin/not-built'), 'NotBuiltPage')
 export const router = createBrowserRouter([
   { path: 'admin/sign-in', lazy: page(() => import('@/pages/admin/sign-in'), 'SignInPage') },
   {
+    path: 'admin/roast-sheet',
+    lazy: async () => {
+      const [sheet, route] = await Promise.all([import('@/pages/admin/roast-sheet'), import('@/lib/admin-route')])
+      return { Component: sheet.RoastSheetPage, loader: route.adminLoader }
+    },
+  },
+  {
     path: 'admin',
     lazy: async () => {
       const [layout, route] = await Promise.all([import('@/components/admin/admin-layout'), import('@/lib/admin-route')])
       return { Component: layout.AdminLayout, loader: route.adminLoader }
     },
     children: [
-      { index: true, lazy: notBuilt, handle: admin('Roast day') },
+      { index: true, lazy: page(() => import('@/pages/admin/dashboard'), 'DashboardPage'), handle: admin('Roast day') },
       { path: 'products', lazy: notBuilt, handle: admin('Products') },
       { path: 'inventory', lazy: notBuilt, handle: admin('Inventory') },
       { path: 'categories', lazy: notBuilt, handle: admin('Categories') },
