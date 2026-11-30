@@ -1,0 +1,272 @@
+import { ArrowLeft, BookOpen, Heart, Home, Search, Share, ShoppingBag, User, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
+import { toast } from 'sonner'
+import { useCart } from '@/cart/cart-context'
+import { CartDrawer } from '@/components/layout/cart-drawer'
+import { MobileMenu } from '@/components/layout/mobile-menu'
+import { Button } from '@/components/ui/button'
+import { useBack, useNav, usePageFocus, useScrollCatchUp, type Section } from '@/lib/nav'
+
+const NAV: { to: string; label: string; section: Section }[] = [
+  { to: '/shop', label: 'Shop', section: 'shop' },
+  { to: '/subscribe', label: 'Subscribe', section: 'subscribe' },
+  { to: '/learn/brew/v60', label: 'Learn', section: 'learn' },
+  { to: '/about', label: 'About', section: 'about' },
+  { to: '/wholesale', label: 'Wholesale', section: 'wholesale' },
+]
+
+const TABS: { to: string; label: string; icon: LucideIcon; section: Section }[] = [
+  { to: '/', label: 'Home', icon: Home, section: 'home' },
+  { to: '/shop', label: 'Shop', icon: ShoppingBag, section: 'shop' },
+  { to: '/search', label: 'Search', icon: Search, section: 'search' },
+  { to: '/learn/brew/v60', label: 'Learn', icon: BookOpen, section: 'learn' },
+  { to: '/account', label: 'Account', icon: User, section: 'account' },
+]
+
+async function share() {
+  const url = location.href
+  if (navigator.share) {
+    await navigator.share({ title: document.querySelector('h1')?.textContent ?? document.title, url }).catch(() => {})
+  } else {
+    await navigator.clipboard.writeText(url)
+    toast('Link copied')
+  }
+}
+
+const FOOTER = [
+  {
+    title: 'Shop',
+    links: [
+      { to: '/shop', label: 'All coffee' },
+      { to: '/shop?category=filter', label: 'Filter' },
+      { to: '/shop?category=espresso', label: 'Espresso' },
+      { to: '/subscribe', label: 'Subscriptions' },
+    ],
+  },
+  {
+    title: 'Learn',
+    links: [
+      { to: '/learn/brew/v60', label: 'Brewing guides' },
+      { to: '/journal', label: 'Journal' },
+      { to: '/find', label: 'Find your coffee' },
+    ],
+  },
+  {
+    title: 'Gustavo',
+    links: [
+      { to: '/about', label: 'Our story' },
+      { to: '/expertise', label: 'Expertise' },
+      { to: '/wholesale', label: 'Wholesale' },
+    ],
+  },
+  {
+    title: 'Help',
+    links: [
+      { to: '/help/shipping', label: 'Shipping' },
+      { to: '/help/returns', label: 'Returns' },
+      { to: '/account', label: 'Track order' },
+      { to: '/help/faq', label: 'FAQ' },
+    ],
+  },
+]
+
+export function SiteLayout() {
+  const { count, setOpen } = useCart()
+  const { pathname } = useLocation()
+  const { section, deep } = useNav()
+  const back = useBack(deep?.parent ?? '/')
+  useScrollCatchUp()
+  const main = useRef<HTMLElement>(null)
+  usePageFocus(main)
+  const overHero = pathname === '/' || pathname === '/wholesale'
+  const heroBtn = overHero ? 'text-ink hover:bg-ink/15 hover:text-ink' : ''
+  const iconLink = `flex size-11 items-center justify-center rounded-lg transition-colors duration-160 ease-out ${
+    overHero ? 'hover:bg-ink/15' : 'hover:bg-sand'
+  }`
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        navigate('/search')
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navigate])
+
+  return (
+    <div className="flex min-h-svh flex-col">
+      <ScrollRestoration getKey={(l) => (l.key === 'default' ? l.pathname : l.key)} />
+      <a
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault()
+          main.current?.focus()
+        }}
+        className="sr-only z-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:flex focus:h-12 focus:items-center focus:rounded-lg focus:bg-primary focus:px-5 focus:text-[15px] focus:font-medium focus:text-primary-foreground"
+      >
+        Skip to content
+      </a>
+      <p className="label border-b bg-deep py-2.5 text-center text-crema">Roasting &amp; shipping Monday – Saturday</p>
+
+      <div className="relative flex flex-1 flex-col">
+        <header
+          className={
+            overHero
+              ? 'absolute inset-x-0 top-0 z-40 text-ink'
+              : 'sticky top-0 z-40 border-b bg-stone/95 backdrop-blur'
+          }
+        >
+          <div className="mx-auto flex h-14 max-w-[1360px] items-center justify-between px-1.5 md:h-[76px] md:px-14">
+            {deep ? (
+              <Button variant="ghost" size="icon" className="size-11 md:hidden" aria-label="Back" onClick={back}>
+                <ArrowLeft className="size-[22px]" strokeWidth={1.6} />
+              </Button>
+            ) : (
+              <MobileMenu triggerClass={heroBtn} />
+            )}
+
+            <NavLink
+              to="/"
+              aria-label="Gustavo Coffee Roastery home"
+              className={`flex h-11 items-center ${deep ? 'max-md:hidden' : ''}`}
+            >
+              <img
+                src="/images/logo.webp"
+                alt="Gustavo Coffee Roastery"
+                className="logo h-[26px] w-auto md:h-8"
+              />
+            </NavLink>
+            {deep && <span className="label text-ink md:hidden">{deep.label}</span>}
+
+            <nav aria-label="Primary" className="hidden gap-5 md:flex lg:gap-7">
+              {NAV.map((n) => (
+                <Link
+                  key={n.to}
+                  to={n.to}
+                  aria-current={n.section === section ? (pathname === n.to ? 'page' : 'true') : undefined}
+                  data-active={n.section === section || undefined}
+                  className="border-b-[1.5px] border-transparent py-2.5 text-[15px] font-medium hover:border-current data-active:border-current"
+                >
+                  {n.label}
+                </Link>
+              ))}
+            </nav>
+
+            <div className="flex items-center gap-0.5 md:gap-1.5">
+              <Link
+                to="/search"
+                className={`hidden h-10 w-[220px] items-center gap-2 rounded-full border px-3 text-sm lg:flex ${
+                  overHero
+                    ? 'border-ink/50 bg-ink/10 hover:bg-ink/20'
+                    : 'border-line-strong bg-paper text-ash hover:border-ink'
+                }`}
+              >
+                <Search aria-hidden className="size-4" strokeWidth={1.6} />
+                Search
+                <kbd className={`label ml-auto ${overHero ? 'text-ink/75' : ''}`}>⌘K</kbd>
+              </Link>
+              <Link to="/search" aria-label="Search" className={`${iconLink} hidden md:flex lg:hidden`}>
+                <Search className="size-[22px]" strokeWidth={1.6} />
+              </Link>
+              <Link to="/account?tab=wishlist" aria-label="Wishlist" className={`${iconLink} hidden md:flex`}>
+                <Heart className="size-[22px]" strokeWidth={1.6} />
+              </Link>
+              <Link
+                to="/account"
+                aria-label="Account"
+                aria-current={section === 'account' ? 'page' : undefined}
+                className={`${iconLink} hidden md:flex`}
+              >
+                <User className="size-[22px]" strokeWidth={1.6} />
+              </Link>
+              {deep?.action === 'share' && (
+                <Button variant="ghost" size="icon" className="size-11 md:hidden" aria-label="Share" onClick={share}>
+                  <Share className="size-[22px]" strokeWidth={1.6} />
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="icon"
+                className={`relative size-11 ${heroBtn} ${deep?.action === 'share' ? 'max-md:hidden' : ''}`}
+                aria-label={`Cart, ${count} items`}
+                onClick={() => setOpen(true)}
+              >
+                <ShoppingBag className="size-[22px]" strokeWidth={1.6} />
+                {count > 0 && (
+                  <span className="absolute top-1.5 right-1 flex min-w-4 items-center justify-center rounded-full bg-cherry px-1 text-[11px] font-semibold text-stone">
+                    {count}
+                  </span>
+                )}
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        <main id="main" ref={main} tabIndex={-1} className="flex-1">
+          <div key={pathname} className="page-in">
+            <Outlet />
+          </div>
+        </main>
+
+        <footer className="rule-lit bg-deep text-[15px] text-ink/80">
+          <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-4 gap-y-7 px-6 pt-18 pb-10 md:grid-cols-6 md:gap-9 md:px-14 md:pt-16">
+            <div className="col-span-2 flex flex-col gap-4 border-b border-ink/15 pb-7 md:max-w-[360px] md:border-0 md:pb-0">
+              <img
+                src="/images/logo.webp"
+                alt="Gustavo Coffee Roastery"
+                className="logo h-[26px] w-fit md:h-[30px]"
+              />
+              <p className="leading-[1.6]">
+                gustavoroastery@gmail.com
+                <br />
+                WhatsApp +62 877 7748 4358
+                <br />
+                Monday – Saturday · closed Sundays
+              </p>
+            </div>
+            {FOOTER.map((group) => (
+              <nav key={group.title} aria-label={group.title} className="flex flex-col gap-1 md:gap-3">
+                <span className="label text-ink/55">{group.title}</span>
+                {group.links.map((l) => (
+                  <Link key={l.label} to={l.to} className="flex min-h-11 items-center text-ink/90 hover:text-ink md:min-h-0">
+                    {l.label}
+                  </Link>
+                ))}
+              </nav>
+            ))}
+          </div>
+          <div className="mx-auto flex max-w-[1360px] flex-wrap justify-between gap-3 border-t border-ink/15 px-6 pt-5 pb-8 md:px-14">
+            <span className="label text-ink/55">© Gustavo Coffee Roastery</span>
+            <span className="label text-ink/55">ID / EN</span>
+          </div>
+        </footer>
+      </div>
+
+      {!deep?.hideTabs && (
+        <nav
+          aria-label="Primary"
+          className="sticky bottom-0 z-40 flex border-t bg-stone/95 px-1 pt-1 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
+        >
+          {TABS.map(({ to, label, icon: Icon, section: s }) => (
+            <Link
+              key={to}
+              to={to}
+              aria-current={s === section ? (pathname === to ? 'page' : 'true') : undefined}
+              data-active={s === section || undefined}
+              className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ash data-active:text-ink"
+            >
+              <Icon className="size-[22px]" strokeWidth={1.6} />
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      <CartDrawer />
+    </div>
+  )
+}

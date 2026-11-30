@@ -1,0 +1,307 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@theme {
+  --color-flavor-fruity: #f2c9b4;
+  --color-flavor-floral: #dcd2ea;
+  --color-flavor-bright: #f3dc8c;
+  --color-flavor-choc: #eecaa4;
+  --color-flavor-clean: #cbdfd4;
+  --color-flavor-bold: #e0d2bf;
+
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-heading: "Bricolage Grotesque Variable", "Instrument Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --shadow-panel: -12px 0 40px rgb(0 0 0 / 0.45);
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-foreground-soft: var(--foreground-soft);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-band: var(--band);
+  --color-deep: var(--deep);
+  --color-shelf: var(--surface);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-crema: var(--crema);
+  --color-cream: var(--cream);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-stone: var(--background);
+  --color-paper: var(--surface);
+  --color-sand: var(--muted);
+  --color-line: var(--border);
+  --color-line-strong: var(--input);
+  --color-ash: var(--muted-foreground);
+  --color-ink-2: var(--foreground-soft);
+  --color-ink: var(--foreground);
+  --color-roast: var(--band);
+  --color-cherry: var(--brand);
+  --color-cherry-deep: var(--brand-deep);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: dark;
+  --black-deep: #000000;
+  --black-band: #060606;
+  --black-ground: #0b0b0b;
+  --black-shelf: #141414;
+  --black-overlay: #1c1c1c;
+  --background: var(--black-ground);
+  --surface: var(--black-shelf);
+  --surface-elevated: var(--black-overlay);
+  --band: var(--black-band);
+  --deep: var(--black-deep);
+  --cream: #f6f1e9;
+  --foreground: var(--cream);
+  --foreground-soft: #c9c3b9;
+  --muted: #1f1f1f;
+  --muted-foreground: #9c968d;
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--foreground);
+  --primary: var(--crema);
+  --primary-foreground: var(--background);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --brand: #ffa5cf;
+  --brand-deep: #6e1a45;
+  --crema: var(--brand);
+  --destructive: #ff6b6b;
+  --success: #8fb08b;
+  --warning: #e3b04b;
+  --border: #2a2a2a;
+  --input: #6e6e6e;
+  --ring: var(--crema);
+  --radius: 0.25rem;
+
+  --light-pool: color-mix(in oklab, var(--cream) 9%, transparent);
+  --light-catch: color-mix(in oklab, var(--cream) 30%, transparent);
+  --light-pink: color-mix(in oklab, var(--brand) 14%, transparent);
+  --shadow-contact: 0 24px 32px -18px rgb(0 0 0 / 0.95), 0 3px 8px rgb(0 0 0 / 0.55);
+  --spill-fruity: color-mix(in oklab, var(--color-flavor-fruity) 50%, transparent);
+  --spill-floral: color-mix(in oklab, var(--color-flavor-floral) 54%, transparent);
+  --spill-bright: color-mix(in oklab, var(--color-flavor-bright) 44%, transparent);
+  --spill-choc: color-mix(in oklab, var(--color-flavor-choc) 46%, transparent);
+  --spill-clean: color-mix(in oklab, var(--color-flavor-clean) 52%, transparent);
+  --spill-bold: color-mix(in oklab, var(--color-flavor-bold) 42%, transparent);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans antialiased;
+    scrollbar-color: var(--input) var(--background);
+    caret-color: var(--crema);
+  }
+  ::selection {
+    background: var(--brand-deep);
+    color: var(--foreground);
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  [class*="bg-flavor-"] {
+    --foreground: #0b0b0b;
+    --foreground-soft: #2e2a26;
+    --muted-foreground: #2e2a26;
+    color: var(--foreground);
+  }
+  h1, h2, h3 {
+    @apply font-heading font-semibold tracking-tight;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+  :is(h1, main)[tabindex="-1"]:focus {
+    outline: none;
+  }
+  :is(button, a[href], summary, select, label[for], label:has(input), [role="button"], [role="tab"], [role="switch"], input:is([type="checkbox"], [type="radio"])):not(:disabled) {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .label {
+    @apply font-mono text-[11px] font-normal uppercase tracking-[0.08em] text-ash;
+  }
+
+  .hit {
+    position: relative;
+  }
+  .hit::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
+
+  .stage {
+    --spill-a: var(--light-pool);
+    --spill-b: var(--light-pool);
+    background:
+      radial-gradient(ellipse 62% 48% at 50% 40%, var(--light-pool), transparent 72%),
+      radial-gradient(ellipse 75% 42% at 22% 104%, var(--spill-a), transparent 74%),
+      radial-gradient(ellipse 75% 42% at 78% 104%, var(--spill-b), transparent 74%),
+      var(--surface);
+  }
+  .stage-label {
+    box-shadow: var(--shadow-contact);
+  }
+  .rule-lit {
+    border-top: 1px solid var(--border);
+    border-image: linear-gradient(90deg, var(--border), var(--light-catch) 50%, var(--border)) 1;
+  }
+
+  .room {
+    --lamp: var(--light-pool);
+    background:
+      radial-gradient(ellipse 70% 60% at 50% 0%, var(--lamp), transparent 72%),
+      var(--band);
+  }
+
+  .pink-band {
+    --ring: var(--background);
+    background: var(--brand);
+    color: var(--background);
+  }
+
+  .name-display {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: clamp(2.5rem, 11vw, 3.25rem);
+    line-height: 0.94;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  @media (min-width: 768px) {
+    .name-display {
+      font-size: clamp(3.25rem, 5.2vw, 5rem);
+    }
+  }
+
+  .logo {
+    filter: invert(0.93) sepia(0.2);
+  }
+
+  .photo {
+    filter: sepia(0.32) saturate(1.3) hue-rotate(-10deg) contrast(1.06) brightness(1.03);
+  }
+  .grain {
+    position: relative;
+    overflow: hidden;
+  }
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("/images/grain.webp") repeat;
+    background-size: 160px;
+    mix-blend-mode: overlay;
+    opacity: 0.3;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.page-in {
+  animation: page-in 200ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+
+@keyframes light-up {
+  from {
+    opacity: 0;
+  }
+}
+.light-up {
+  animation: light-up 400ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(*) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+@keyframes date-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.date-in {
+  animation: date-in 280ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+
+.overflow-x-auto :focus-visible,
+.overflow-x-auto :focus-visible::after {
+  outline-offset: -2px;
+}

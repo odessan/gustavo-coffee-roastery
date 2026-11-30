@@ -1,0 +1,147 @@
+
+export type FlavorFamily = 'fruity' | 'floral' | 'bright' | 'choc' | 'clean' | 'bold'
+
+export type RoastCategory = 'filter' | 'espresso'
+
+export type Size = '100g' | '200g' | '500g' | '1kg'
+
+export type Grind = 'whole-bean' | 'coarse' | 'medium' | 'fine'
+
+export interface Coffee {
+  slug: string
+  name: string
+  category: RoastCategory
+  country: string
+  region: string
+  altitude: string
+  variety: string
+  process: string
+  roast: string
+  notes: string[]
+  flavorFamilies: FlavorFamily[]
+  price: number
+  compareAtPrice?: number
+  image: string
+  isNew: boolean
+  sizes: Size[]
+  producer?: string
+  harvest?: string
+  roastedOn?: string
+  recipes?: Partial<Record<BrewMethod, BrewRecipe>>
+}
+
+export type BrewMethod = 'V60' | 'Kalita' | 'AeroPress'
+
+export interface BrewRecipe {
+  dose?: string
+  water?: string
+  ratio?: string
+  grind?: string
+  temperature?: string
+  time?: string
+}
+
+export interface RelatedCoffee {
+  coffee: Coffee
+  reason: string
+}
+
+export interface CartLine {
+  slug: string
+  size: Size
+  grind: Grind
+  qty: number
+}
+
+type ArticleCategory ='coffee-knowledge' | 'brewing' | 'origins' | 'producers' | 'roasting' | 'news' | 'recipes'
+
+export type ArticleBlock = { type: 'p' | 'h2' | 'quote'; text: string } | { type: 'coffee'; slug: string }
+
+export interface Article {
+  slug: string
+  title: string
+  category: ArticleCategory
+  readingMinutes: number
+  excerpt: string
+  author?: string
+  date?: string
+  photo?: string
+  body?: ArticleBlock[]
+  coffees?: string[]
+}
+
+export interface SearchResults {
+  coffees: Coffee[]
+  articles: Article[]
+}
+
+export interface BrewGuide {
+  method: string
+  title: string
+  kicker: string
+  intro: string
+  photo: string
+  recipe: { label: string; value: string; note?: string }[]
+  equipment: string[]
+  steps: { at: string; title: string; text: string }[]
+  fixes: { title: string; intro?: string; tips: string[]; tone: 'sour' | 'bitter' | 'plain' }[]
+  suits:{ category: RoastCategory; flavors: FlavorFamily[] }
+  next?: { method: string; name: string; text: string; image: string; alt: string }
+}
+
+export interface WholesaleInquiry {
+  name: string
+  company: string
+  email: string
+  phone: string
+  businessType?: string
+  city: string
+  setup?: string
+  volume?: string
+  notes: string
+}
+
+export interface Customer {
+  name: string
+  email: string
+  sample?: boolean
+}
+
+export type OrderStatus = 'paid' | 'roasting' | 'shipped' | 'delivered'
+
+export interface Order {
+  id: string
+  placedAt: string
+  status: OrderStatus
+  lines: (CartLine & { price: number })[]
+  total: number
+}
+
+export interface HelpTopic {
+  slug: string
+  title: string
+  intro: string
+  layout: 'sections' | 'faq'
+  items: { title: string; text: string; link?: { to: string; label: string } }[]
+}
+
+export type Frequency = 'weekly' | 'biweekly' | 'monthly'
+
+export interface SubscriptionPlan {
+  coffee: string
+  size: Size
+  grind: Grind
+  qty: number
+  every: Frequency
+}
+
+export type SubscriptionStatus = 'active' | 'paused' | 'cancelled'
+
+export interface Subscription extends SubscriptionPlan {
+  id: string
+  status: SubscriptionStatus
+  next: string
+  skipped: string[]
+  pausedUntil?: string
+  sample?: boolean
+}

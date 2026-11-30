@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0b0b" />
+    <meta name="description" content="Specialty coffee, carefully sourced and roasted. Mostly Indonesian lots from Kerinci, Bali, Aceh, Jambi and East Java." />
+    <title>Gustavo Coffee Roastery</title>
+    <script>
+      ;(function () {
+        var p = location.pathname, m = p.match(/^\/coffee\/([a-z0-9-]+)\/?$/)
+        var src = p === '/' ? '/images/roastery-kalita.webp' : m ? '/images/coffees/' + m[1] + '.webp' : null
+        var set = p === '/' ? '/images/roastery-kalita-640.webp 640w, /images/roastery-kalita.webp 1024w' : null
+        if (!src) return
+        var l = document.createElement('link')
+        l.rel = 'preload'; l.as = 'image'; l.href = src; l.setAttribute('fetchpriority', 'high')
+        if (set) { l.setAttribute('imagesrcset', set); l.setAttribute('imagesizes', '100vw') }
+        document.head.appendChild(l)
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

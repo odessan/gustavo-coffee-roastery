@@ -1,0 +1,202 @@
+import { AlertCircle, CreditCard, Lock, Truck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { getCoffees } from '@/api'
+import { useCart } from '@/cart/cart-context'
+import { Field } from '@/components/common/field'
+import { Ph } from '@/components/common/ph'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { WHATSAPP_URL } from '@/lib/contact'
+import { formatIDR } from '@/lib/format'
+import { grindLabel, sizeLabel } from '@/lib/options'
+import type { Coffee } from '@/types'
+
+const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
+const h2 = 'font-heading text-[22px] leading-tight font-semibold tracking-[-0.015em] md:text-2xl'
+
+export function CheckoutPage() {
+  const { lines, count, setOpen } = useCart()
+  const [params] = useSearchParams()
+  const [coffees, setCoffees] = useState<Coffee[]>()
+  useEffect(() => {
+    getCoffees().then(setCoffees)
+  }, [])
+
+  if (!coffees) return null
+  const items = lines.flatMap((line) => {
+    const coffee = coffees.find((c) => c.slug === line.slug)
+    return coffee ? [{ line, coffee }] : []
+  })
+
+  if (!items.length) {
+    return (
+      <section className={`${wrap} flex flex-col items-start gap-4 py-16 md:py-24`}>
+        <h1 className="text-4xl md:text-6xl">Nothing to check out yet</h1>
+        <p className="text-ink-2">Your cart is empty. Two questions and we'll match you to a coffee.</p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Button asChild className="h-12 px-5 text-[15px]">
+            <Link to="/find">Find your coffee</Link>
+          </Button>
+          <Link to="/shop" className="hit text-[15px] text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink">
+            or browse all coffee
+          </Link>
+        </div>
+      </section>
+    )
+  }
+
+  const subtotal = items.reduce((sum, { line, coffee }) => sum + coffee.price * line.qty, 0)
+
+  const submit = (
+    <div className="flex flex-col gap-3">
+      <Button disabled className="h-13 gap-2 text-base" aria-describedby="not-connected">
+        <Lock aria-hidden className="size-[18px]" strokeWidth={1.6} />
+        Pay {formatIDR(subtotal)} + shipping
+      </Button>
+      <p id="not-connected" className="text-center font-mono text-[11px] tracking-[0.02em] text-ash">
+        Opens when payments are connected. Nothing is charged.
+      </p>
+    </div>
+  )
+
+  return (
+    <div className={`${wrap} pt-8 pb-14 md:pt-[clamp(40px,5vw,80px)] md:pb-[clamp(96px,10vw,160px)]`}>
+      <h1 className="text-[36px] leading-none tracking-[-0.03em] md:text-[clamp(40px,4.4vw,64px)]">Check out</h1>
+
+      {params.get('payment') === 'failed' && (
+        <div role="alert" className="mt-6 flex max-w-[640px] gap-4 rounded-lg border border-destructive/40 bg-paper p-4 md:mt-8 md:p-5">
+          <AlertCircle aria-hidden className="mt-0.5 size-[22px] flex-none text-destructive" strokeWidth={1.6} />
+          <div className="flex flex-col gap-1">
+            <p className="font-semibold">Payment didn't go through</p>
+            <p className="text-[15px] leading-[1.55] text-ink-2">
+              You haven't been charged. Your cart is saved: try again or pick another payment method.
+            </p>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
+              Need help? WhatsApp us
+            </a>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-8 grid gap-12 md:mt-12 md:grid-cols-[minmax(0,1fr)_minmax(0,460px)] md:items-start md:gap-[clamp(32px,5vw,88px)]">
+        <aside className="flex flex-col gap-8 md:sticky md:top-28 md:col-start-2 md:row-start-1">
+          <section aria-labelledby="order-title" className="flex flex-col border-y-2 border-ink pt-4 pb-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="order-title" className="font-heading text-xl font-semibold tracking-[-0.01em]">
+                Your order <span className="font-mono text-sm font-normal text-ash">({count})</span>
+              </h2>
+              <button type="button" onClick={() => setOpen(true)} className="hit text-[15px] font-medium text-cherry hover:text-ink">
+                Edit cart
+              </button>
+            </div>
+            <ul className="mt-5 flex flex-col gap-4">
+              {items.map(({ line, coffee }) => (
+                <li key={`${line.slug}-${line.size}-${line.grind}`} className="flex items-center gap-3.5">
+                  <img src={coffee.image} alt="" className="size-14 flex-none rounded-lg object-cover" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="truncate font-heading text-base font-semibold tracking-[-0.01em]">{coffee.name}</span>
+                    <span className="text-[13px] text-ash">
+                      {sizeLabel(line.size)} · {grindLabel(line.grind)} · × {line.qty}
+                    </span>
+                  </div>
+                  <span className="font-mono text-sm whitespace-nowrap tabular-nums">{formatIDR(coffee.price * line.qty)}</span>
+                </li>
+              ))}
+            </ul>
+            <dl aria-label="What you pay" className="mt-7 flex flex-col gap-2 font-mono text-[13px] tabular-nums md:text-sm">
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="label">Subtotal</dt>
+                <dd>{formatIDR(subtotal)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="label">Shipping</dt>
+                <dd className="text-right text-ash">[Rate after your address]</dd>
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-line pt-3.5 text-[15px]">
+                <dt className="font-sans font-semibold">Total</dt>
+                <dd className="text-right">
+                  {formatIDR(subtotal)} <span className="text-ash">+ shipping</span>
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <p className="-mt-4 text-[13px] text-ash">
+            <Ph text="Every size uses the listed price [per-size prices to confirm]." />
+          </p>
+
+          <div className="hidden md:block">{submit}</div>
+        </aside>
+
+        <div className="flex flex-col gap-12 md:col-start-1 md:row-start-1">
+          <section aria-labelledby="contact-title" className="flex flex-col gap-5">
+            <div className="flex flex-col gap-1.5">
+              <h2 id="contact-title" className={h2}>
+                Contact
+              </h2>
+              <p className="text-[15px] text-ink-2">
+                For your receipt and courier updates. No account needed.{' '}
+                <Link to="/account" className="text-cherry hover:text-ink">
+                  Sign in
+                </Link>
+              </p>
+            </div>
+            <div className="grid gap-3.5 md:grid-cols-2">
+              <Field label="Email" name="email" type="email" autoComplete="email" required />
+              <Field label="Phone (WhatsApp)" name="phone" type="tel" autoComplete="tel" inputMode="tel" required />
+            </div>
+          </section>
+
+          <section aria-labelledby="ship-title" className="flex flex-col gap-5">
+            <h2 id="ship-title" className={h2}>
+              Delivery
+            </h2>
+            <div className="grid gap-3.5 md:grid-cols-2">
+              <Field label="Full name" name="name" autoComplete="name" required className="md:col-span-2" />
+              <Field label="Street address" name="address" autoComplete="street-address" required className="md:col-span-2" />
+              <Field label="City" name="city" autoComplete="address-level2" required />
+              <Field label="Postal code" name="postal" autoComplete="postal-code" inputMode="numeric" required />
+              <label className="flex flex-col gap-2.5 text-[13px] font-medium md:col-span-2">
+                Note for the courier (optional)
+                <Textarea name="note" rows={3} className="border-line-strong bg-paper px-3.5 py-3 text-base font-normal md:text-base" />
+              </label>
+            </div>
+          </section>
+
+          <section aria-labelledby="courier-title" className="flex flex-col gap-5">
+            <h2 id="courier-title" className={h2}>
+              Courier
+            </h2>
+            <div className="flex flex-col gap-3 rounded-lg border border-dashed border-line-strong bg-band p-5">
+              <span className="flex items-center gap-3 font-medium">
+                <Truck aria-hidden className="size-5 text-crema" strokeWidth={1.6} />
+                Live rates · not connected yet
+              </span>
+              <p className="text-[15px] leading-[1.55] text-ink-2">
+                <Ph text="Courier choices and prices for your address appear here. Couriers [to confirm]. Roasting and shipping Mon–Sat; cut-off [to confirm]." />
+              </p>
+            </div>
+          </section>
+
+          <section aria-labelledby="payment-title" className="flex flex-col gap-5">
+            <h2 id="payment-title" className={h2}>
+              Payment
+            </h2>
+            <div className="flex flex-col gap-3 rounded-lg border border-dashed border-line-strong bg-band p-5">
+              <span className="flex items-center gap-3 font-medium">
+                <CreditCard aria-hidden className="size-5 text-crema" strokeWidth={1.6} />
+                Midtrans · not connected yet
+              </span>
+              <p className="text-[15px] leading-[1.55] text-ink-2">
+                <Ph text="You'll pay in a secure Midtrans window. Methods [QRIS, e-wallets, virtual account, cards: to confirm]." />
+              </p>
+            </div>
+          </section>
+
+          <div className="md:hidden">{submit}</div>
+        </div>
+      </div>
+    </div>
+  )
+}

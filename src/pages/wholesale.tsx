@@ -1,0 +1,274 @@
+import { ArrowRight, Mail, MessageCircle } from 'lucide-react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import { getCoffees, sendWholesaleInquiry } from '@/api'
+import { Field } from '@/components/common/field'
+import { LeaveGuard } from '@/components/common/leave-guard'
+import { PhotoHero, heroPill, heroPillIcon } from '@/components/common/photo-hero'
+import { PhotoPlaceholder } from '@/components/common/photo-placeholder'
+import { Textarea } from '@/components/ui/textarea'
+import { EMAIL, WHATSAPP_NUMBER, WHATSAPP_URL } from '@/lib/contact'
+import type { Coffee, WholesaleInquiry } from '@/types'
+
+
+const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
+const h2 = 'text-[28px] leading-[1.1] tracking-[-0.015em] md:text-[clamp(28px,3vw,44px)] md:leading-[1.05] md:tracking-[-0.02em]'
+const PARTNER_TYPES = ['Cafés', 'Restaurants', 'Hotels', 'Offices', 'Barbershops', 'Padel venues']
+const LOTS = [
+  { slug: 'peach-jelly', use: 'Filter · crowd-pleaser' },
+  { slug: 'sweet-iced-tea', use: 'Filter · iced menus' },
+  { slug: 'abdul-aziz-thohari', use: 'Filter · signature brew bar' },
+]
+const BUSINESS_TYPES = ['Café', 'Restaurant', 'Hotel', 'Office', 'Retail', 'Barbershop', 'Padel venue', 'Other']
+const SETUPS = ['Espresso machine', 'Manual brew bar', 'Batch brewer', 'Starting from scratch']
+const VOLUMES = ['Under 10 kg', '10–30 kg', '30–60 kg', 'Over 60 kg', 'Not sure yet']
+
+export function WholesalePage() {
+  const [coffees, setCoffees] = useState<Coffee[]>([])
+  useEffect(() => {
+    getCoffees().then(setCoffees)
+  }, [])
+  const lots = LOTS.flatMap((l) => {
+    const coffee = coffees.find((c) => c.slug === l.slug)
+    return coffee ? [{ ...l, coffee }] : []
+  })
+
+  return (
+    <>
+      <PhotoHero
+        image={{
+          src: 'https://images.unsplash.com/photo-1551462577-9aaf3ff5d927?auto=format&fit=crop&w=1920&q=75',
+          alt: 'A barista pouring steamed milk into a glass at an espresso machine',
+        }}
+        kicker="Wholesale · cafés, hotels, offices"
+        title="Coffee for your café, restaurant, hotel, or padel court."
+        text="We partner with forward-thinking businesses to bring high-quality coffee to every cup."
+      >
+        <a href="#inquiry" className={heroPill}>
+          Talk to our team
+          <span aria-hidden className={heroPillIcon}>
+            <ArrowRight className="size-5" strokeWidth={1.6} />
+          </span>
+        </a>
+        <a href={WHATSAPP_URL} className="hit text-[15px] font-medium underline underline-offset-4">
+          or WhatsApp {WHATSAPP_NUMBER}
+        </a>
+      </PhotoHero>
+
+      <section className={`${wrap} flex flex-col gap-[22px] pt-6 md:flex-row md:flex-wrap md:items-center md:gap-4 md:pt-[clamp(24px,3vw,40px)]`}>
+        <h2 className="label md:mr-3">Who we roast for</h2>
+        <ul className="flex flex-wrap gap-2 md:contents">
+          {PARTNER_TYPES.map((t) => (
+            <li key={t} className="flex h-10 items-center rounded-full border border-line bg-paper px-3.5 text-sm md:h-[42px] md:px-[18px] md:text-[15px]">
+              {t}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={`${wrap} flex flex-col gap-[22px] pt-10 md:gap-8 md:pt-[clamp(56px,6vw,96px)]`}>
+        <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-6">
+          <div className="flex flex-col gap-2.5 md:gap-3">
+            <span className="label">Wholesale coffee</span>
+            <h2 className={h2}>Current lots for partners</h2>
+          </div>
+          <p className="order-last max-w-[46ch] text-[13px] leading-[1.7] text-ink-2 md:order-none md:text-[15px]">
+            Wholesale pricing by volume, shared after a quick call. [Confirm which lots are available wholesale.]
+          </p>
+        </div>
+        <ul className="-mx-6 flex gap-3 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-[repeat(auto-fit,minmax(240px,1fr))] md:gap-7 md:overflow-visible md:px-0">
+          <li className="flex w-50 flex-none flex-col gap-3 md:w-auto">
+            <PhotoPlaceholder className="aspect-square">[House espresso]</PhotoPlaceholder>
+            <b className="md:font-heading md:text-xl md:font-semibold">[Espresso blend]</b>
+            <span className="text-[13px] text-ink-2 md:text-[15px]">For milk drinks</span>
+          </li>
+          {lots.map(({ coffee: c, use }) => (
+            <li key={c.slug} className="w-50 flex-none md:w-auto">
+              <Link to={`/coffee/${c.slug}`} className="group flex flex-col gap-3">
+                <img src={c.image} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                <b className="group-hover:underline md:font-heading md:text-xl md:font-semibold">{c.name}</b>
+                <span className="text-[13px] text-ink-2 md:text-[15px]">{use}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={`${wrap} flex flex-col gap-5 pt-18 md:pt-[clamp(56px,6vw,96px)]`}>
+        <h2 className="label">
+          Our partners<span className="hidden md:inline"> · shown with permission</span>
+        </h2>
+        <div className="grid grid-cols-3 gap-1.5 md:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] md:gap-2.5">
+          {Array.from({ length: 6 }, (_, i) => (
+            <PhotoPlaceholder key={i} className={`h-16 p-3 text-[11px] md:h-22 ${i > 2 ? 'hidden md:flex' : ''}`}>
+              [Logo]
+            </PhotoPlaceholder>
+          ))}
+        </div>
+        <span className="text-xs text-ash md:hidden">Shown only with each partner's permission.</span>
+      </section>
+
+      <section id="inquiry" className={`${wrap} scroll-mt-20 pt-18 pb-14 md:pt-[clamp(56px,6vw,96px)] md:pb-[clamp(72px,7vw,112px)]`}>
+        <div className="flex flex-col overflow-hidden rounded-lg border border-line bg-paper md:flex-row md:flex-wrap">
+          <aside className="flex min-w-0 flex-col justify-between gap-[22px] room px-[22px] py-7 text-ink/90 md:flex-[1_1_340px] md:gap-10 md:p-[clamp(32px,4vw,56px)]">
+            <div className="flex flex-col gap-3.5 md:gap-[18px]">
+              <span className="label text-ink/65">Wholesale inquiry</span>
+              <h2 className={`${h2} text-ink`}>Let's talk coffee for your business</h2>
+              <p className="text-[15px] leading-[1.7] text-ink/80 md:text-[17px] md:leading-[1.75]">
+                A few details help us suggest the right coffees for your menu and equipment. No commitment.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 md:gap-2.5">
+              <span className="label hidden text-ink/65 md:block">Prefer to talk directly?</span>
+              <ContactLink href={WHATSAPP_URL} icon={<MessageCircle />} title="WhatsApp" detail={WHATSAPP_NUMBER} />
+              <ContactLink href={`mailto:${EMAIL}`} icon={<Mail />} title="Email" detail={EMAIL} />
+              <span className="pt-1 text-xs text-ink/60 md:pt-1.5 md:text-[13px]">
+                Monday – Saturday · [typical reply time]
+              </span>
+            </div>
+          </aside>
+          <InquiryForm />
+        </div>
+      </section>
+    </>
+  )
+}
+
+function ContactLink({ href, icon, title, detail }: { href: string; icon: ReactNode; title: string; detail: string }) {
+  return (
+    <a
+      href={href}
+      className="flex min-h-15 items-center gap-3 rounded-lg border border-ink/20 px-3.5 py-3 text-ink transition-colors duration-160 ease-out hover:border-ink/60 [&>svg]:size-5 [&>svg]:flex-none [&>svg]:stroke-[1.6]"
+    >
+      {icon}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <b className="text-[15px] font-semibold">{title}</b>
+        <span className="text-[13px] [overflow-wrap:anywhere] text-ink/80 md:text-sm">{detail}</span>
+      </span>
+      <span aria-hidden>→</span>
+    </a>
+  )
+}
+
+function InquiryForm() {
+  const [continueUrl, setContinueUrl] = useState<string>()
+  const [dirty, setDirty] = useState(false)
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setDirty(false)
+    const f = new FormData(e.currentTarget)
+    const get = (k: string) => (f.get(k) as string | null) ?? ''
+    const inquiry: WholesaleInquiry = {
+      name: get('name'),
+      company: get('company'),
+      email: get('email'),
+      phone: get('phone'),
+      businessType: get('businessType') || undefined,
+      city: get('city'),
+      setup: get('setup') || undefined,
+      volume: get('volume') || undefined,
+      notes: get('notes'),
+    }
+    const { continueUrl } = await sendWholesaleInquiry(inquiry)
+    if (continueUrl) window.open(continueUrl, '_blank', 'noopener')
+    setContinueUrl(continueUrl ?? '')
+  }
+
+  const pane = 'flex min-w-0 flex-col px-5 py-7 md:flex-[1.5_1_480px] md:p-[clamp(32px,4vw,56px)]'
+
+  if (continueUrl !== undefined) {
+    return (
+      <div className={`${pane} justify-center gap-4`} role="status">
+        <span className="label">Inquiry ready</span>
+        <h3 className="font-heading text-2xl font-semibold md:text-3xl">
+          {continueUrl ? 'Almost there: send it in WhatsApp.' : 'Thanks, we have your inquiry.'}
+        </h3>
+        <p className="leading-[1.7] text-ink-2">
+          {continueUrl
+            ? 'We opened WhatsApp with your details filled in. Press send there and we’ll reply Monday to Saturday.'
+            : 'We’ll reply by email or WhatsApp, Monday to Saturday.'}
+        </p>
+        {continueUrl && (
+          <a href={continueUrl} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start font-medium text-cherry">
+            WhatsApp didn’t open? Open it here →
+          </a>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <form onSubmit={submit} onChange={() => setDirty(true)} className={`${pane} gap-8 md:gap-9`}>
+      <LeaveGuard when={dirty} what="Your inquiry" />
+      <Step n={1} title="About you">
+        <div className="grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
+          <Field label="Your name" name="name" autoComplete="name" required />
+          <Field label="Company" name="company" autoComplete="organization" />
+          <Field label="Email" name="email" type="email" autoComplete="email" required />
+          <Field label="Phone / WhatsApp" name="phone" type="tel" autoComplete="tel" placeholder="+62" />
+        </div>
+      </Step>
+      <Step n={2} title="Your business">
+        <Pills name="businessType" label="Business type" options={BUSINESS_TYPES} hideLabel />
+        <Field label="City" name="city" autoComplete="address-level2" placeholder="e.g. Jakarta" className="md:max-w-[360px]" />
+      </Step>
+      <Step n={3} title="Your coffee">
+        <Pills name="setup" label="Current setup" options={SETUPS} />
+        <Pills name="volume" label="Estimated monthly volume" options={VOLUMES} />
+        <label className="flex flex-col gap-2.5 text-[13px] font-medium">
+          Anything else?
+          <Textarea
+            name="notes"
+            placeholder="Menu, opening date, the coffees you like…"
+            className="min-h-[110px] border-line-strong bg-paper px-3.5 py-3 text-base font-normal md:text-base"
+          />
+        </label>
+      </Step>
+      <div className="flex flex-col gap-3 border-t border-line pt-[22px] md:flex-row md:flex-wrap md:items-center md:gap-5 md:pt-6">
+        <button
+          type="submit"
+          className="flex h-[54px] items-center justify-center gap-2.5 rounded-lg px-7 font-medium md:h-14 bg-primary text-primary-foreground transition-colors duration-160 ease-out hover:bg-primary/85 md:gap-3"
+        >
+          Send inquiry
+          <ArrowRight className="size-[18px]" strokeWidth={1.6} />
+        </button>
+        <span className="text-center text-[13px] leading-normal text-ink-2 md:text-left md:text-sm">
+          We'll reply by email or WhatsApp. Your details are only used for this inquiry.
+        </span>
+      </div>
+    </form>
+  )
+}
+
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-4">
+      <legend className="mb-4 flex items-center gap-2.5 font-heading text-xl font-semibold">
+        <span className="flex size-[26px] items-center justify-center rounded-full bg-ink font-mono text-xs font-medium text-stone">
+          {n}
+        </span>
+        {title}
+      </legend>
+      {children}
+    </fieldset>
+  )
+}
+
+function Pills({ name, label, options, hideLabel }: { name: string; label: string; options: string[]; hideLabel?: boolean }) {
+  return (
+    <fieldset className="flex min-w-0 flex-col">
+      <legend className={hideLabel ? 'sr-only' : 'mb-2.5 text-[13px] font-medium'}>{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <label key={o} className="cursor-pointer">
+            <input type="radio" name={name} value={o} className="peer sr-only" />
+            <span className="flex h-11 items-center rounded-full border border-line-strong px-4 text-sm transition-colors duration-160 ease-out peer-checked:border-ink peer-checked:bg-ink peer-checked:text-stone peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink hover:border-ink">
+              {o}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
