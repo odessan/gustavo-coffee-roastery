@@ -1,9 +1,108 @@
 # Gustavo Coffee Roastery — website
 
-Front end for the gustavocoffeeroastery.com redesign. React, TypeScript, Vite, Tailwind CSS v4, shadcn/ui and React Router. Mock data only until the backend exists.
+Front end for the redesigned [gustavocoffeeroastery.com](https://gustavocoffeeroastery.com), an Indonesian specialty coffee roaster. Shop, product pages, coffee finder, subscriptions, brewing guides, journal, wholesale inquiries and customer accounts.
+
+**Status:** every page is built and runs on mock data. There is no backend yet. Checkout stops at the review step, and payment stays disabled until a payment provider is connected.
+
+## Tech stack
+
+| Area | Tool | Version |
+| --- | --- | --- |
+| UI | [React](https://react.dev) | 19.3 |
+| Language | [TypeScript](https://www.typescriptlang.org) | 6.0 |
+| Build and dev server | [Vite](https://vite.dev) | 8.3 |
+| Routing | [React Router](https://reactrouter.com) (data mode, `createBrowserRouter`) | 8.4 |
+| Styling | [Tailwind CSS](https://tailwindcss.com) (config in CSS, `src/index.css`) | 4.3 |
+| Components | [shadcn/ui](https://ui.shadcn.com) on [Radix UI](https://www.radix-ui.com) | Radix 1.7 |
+| Icons | [Lucide](https://lucide.dev) | 1.55 |
+| Toasts | [Sonner](https://sonner.emilkowal.ski) | 2.0 |
+| Fonts | [Fontsource](https://fontsource.org), self-hosted: Bricolage Grotesque, Instrument Sans, IBM Plex Mono | 5.3 |
+| Linting | [Oxlint](https://oxc.rs/docs/guide/usage/linter) | 1.87 |
+
+Versions are the ones installed from `package-lock.json`.
+
+Planned backend: Express + MongoDB, with Midtrans for payments and RajaOngkir for shipping rates. None of it is built yet.
+
+## Requirements
+
+- Node.js 20.19+ or 22.12+ (Vite 8 needs one of these; developed on Node 24)
+- npm
+
+## Getting started
 
 ```bash
 npm install
 npm run dev
 ```
 
+The dev server prints the local URL (by default http://localhost:5173).
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the Vite dev server with hot reload |
+| `npm run build` | Type-checks, then builds for production into `dist/` |
+| `npm run preview` | Serves the production build locally |
+| `npm run typecheck` | Type-checks only (`tsc -b`) |
+| `npm run lint` | Runs Oxlint; any warning fails |
+
+Run type checks through `npm run typecheck`, not a global `tsc`: an older TypeScript on your PATH will report false errors.
+
+## Project structure
+
+```
+src/
+  api/index.ts          the only place the UI gets data from (mock today, real API later)
+  data/mock/            mock coffees, articles, brew guides, help topics, sample account data
+  types.ts              domain types the UI depends on
+  cart/                 cart state, kept in localStorage until a backend owns carts
+  components/
+    ui/                 shadcn/ui components (generated, restyled through tokens)
+    layout/             site layout: header, footer, mobile menu, tab bar, cart drawer
+    coffee/             product card, label stage
+    common/             shared form fields, photo hero, placeholders, origin map
+    journal/            article card
+    subscription/       subscription builder pieces and coffee picker
+  pages/                one file per route
+  lib/                  navigation, formatting, shared lists (flavours, processes, grinds)
+  routes.tsx            route table
+  index.css             design tokens and Tailwind theme
+public/images/          logo, coffee label images, roastery photos, textures
+```
+
+## Pages
+
+| Route | Page |
+| --- | --- |
+| `/` | Home |
+| `/shop`, `/coffee/:slug` | Shop and product page |
+| `/find` | Find your coffee (quiz) |
+| `/search` | Site search |
+| `/subscribe`, `/subscribe/build`, `/subscribe/checkout`, `/subscribe/manage` | Coffee subscription |
+| `/checkout` | Checkout (stops at review) |
+| `/learn/brew/:method` | Brewing guide |
+| `/journal`, `/journal/:slug` | Journal |
+| `/about`, `/expertise` | Our story, our expertise |
+| `/wholesale` | Wholesale and inquiry form |
+| `/account` | Customer account (sample data) |
+| `/help/:topic` | Shipping, returns, FAQ |
+
+## Working on the code
+
+- **Data goes through `src/api/`.** Components never import from `src/data/mock/` (the linter blocks it). To connect the backend, replace the function bodies in `src/api/index.ts`; the UI doesn't change.
+- **No invented business facts.** Anything Gustavo hasn't confirmed (prices per size, policies, producers, recipes) shows as a visible `[placeholder]`.
+- **Design tokens only.** Use the Tailwind theme names (`bg-stone`, `text-ink`, `bg-cherry`, `font-heading`, ...). No raw hex colours or new fonts in components.
+- **Mobile first.** Build at 390 px, then enhance from 768 px. Touch targets are at least 44 px.
+- **Accessible by default.** Semantic elements, real buttons and links, labelled inputs, visible focus, and `prefers-reduced-motion` respected.
+- **Add UI components with** `npx shadcn@latest add <component>`.
+
+## Deployment notes
+
+- This is a client-rendered single-page app. The host must serve `index.html` for every path (SPA fallback), or deep links will 404.
+- Unknown URLs show the site's 404 page, but the server still answers HTTP 200 until there is server rendering or a host rule.
+- For search ranking, plan to move to server rendering or pre-rendering before launch.
+
+## License
+
+Private repository. Not licensed for reuse.
