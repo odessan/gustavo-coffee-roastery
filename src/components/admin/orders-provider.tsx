@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { getAdminOrders, updateOrderStatus } from '@/api/admin'
+import { useAdminProducts } from '@/components/admin/products-provider'
 import { cn } from '@/lib/utils'
 import type { AdminOrder, AdminOrderStatus } from '@/types'
 
@@ -30,6 +31,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const [ticks, setTickMap] = useState<Record<string, boolean>>({})
   const [tracking, setTrackingAll] = useState<Record<string, string>>({})
   const [toast, setToast] = useState<OrdersState['toast']>()
+  const { reload } = useAdminProducts()
 
   useEffect(() => {
     getAdminOrders().then(setOrders)
@@ -47,9 +49,10 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       updateOrderStatus(changes).then((next) => {
         setOrders(next)
         setToast({ message, undo })
+        reload()
       })
     },
-    [orders],
+    [orders, reload],
   )
 
   const value = useMemo<OrdersState>(
@@ -64,11 +67,14 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       toast,
       undo: () => {
         if (!toast) return
-        updateOrderStatus(toast.undo).then(setOrders)
+        updateOrderStatus(toast.undo).then((next) => {
+          setOrders(next)
+          reload()
+        })
         setToast(undefined)
       },
     }),
-    [orders, setStatus, ticks, tracking, toast],
+    [orders, setStatus, ticks, tracking, toast, reload],
   )
 
   return <OrdersContext value={value}>{children}</OrdersContext>
@@ -83,7 +89,7 @@ export function UndoToast({ toast }: { toast?: { message: string; undo?: () => v
       {toast && (
         <div
           className={cn(
-            'bg-roast pointer-events-auto flex min-h-14 min-w-0 items-center gap-4 rounded-[4px] py-1.5 pl-4 text-sm shadow-[0_16px_40px_rgb(23_21_18/0.3)] max-md:w-full max-md:justify-between',
+            'bg-roast pointer-events-auto flex min-h-14 min-w-0 items-center gap-4 rounded-[4px] py-1.5 pl-4 text-sm elevation-float max-md:w-full max-md:justify-between',
             toast.undo ? 'pr-1.5' : 'pr-5',
           )}
         >

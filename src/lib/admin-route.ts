@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { redirect, useSearchParams, type LoaderFunctionArgs } from 'react-router'
 import { getAdminSession } from '@/api/admin'
 
@@ -24,4 +24,10 @@ export function useUrlFilters() {
     setParams(next, { replace: true, preventScrollReset: true })
   }
   return { params, set, clear: () => setParams({}, { replace: true, preventScrollReset: true }) }
+}
+
+export function useLast<T>(value: T | undefined) {
+  const [last, setLast] = useState(value)
+  if (value !== undefined && value !== last) setLast(value)
+  return value ?? last
 }

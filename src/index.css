@@ -145,6 +145,23 @@
   --ring: var(--foreground);
   caret-color: var(--brand);
   scrollbar-color: var(--input) transparent;
+  --elevation-panel: -24px 0 64px rgb(23 21 18 / 0.22);
+  --elevation-sheet: 0 -16px 48px rgb(23 21 18 / 0.25);
+  --elevation-float: 0 16px 40px rgb(23 21 18 / 0.3);
+  --elevation-menu: 0 8px 24px rgb(23 21 18 / 0.16);
+}
+
+@utility elevation-panel {
+  box-shadow: var(--elevation-panel);
+}
+@utility elevation-sheet {
+  box-shadow: var(--elevation-sheet);
+}
+@utility elevation-float {
+  box-shadow: var(--elevation-float);
+}
+@utility elevation-menu {
+  box-shadow: var(--elevation-menu);
 }
 :root:has(.admin) ::selection {
   background: var(--foreground);

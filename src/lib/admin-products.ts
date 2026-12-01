@@ -37,6 +37,35 @@ export function stockTotal(p: AdminProduct) {
   return counts.length ? counts.reduce((a, b) => a + b, 0) : undefined
 }
 
+export type StockLevel = 'in' | 'low' | 'out'
+
+export function stockLevel(p: AdminProduct): StockLevel | undefined {
+  const n = stockTotal(p)
+  if (n === undefined) return undefined
+  return n <= 0 ? 'out' : n <= (p.lowStockAlert ?? 10) ? 'low' : 'in'
+}
+
+export const STOCK_LEVEL: Record<StockLevel, { label: string; pill: string }> = {
+  in: { label: 'In stock', pill: 'border-sand bg-sand text-ink' },
+  low: { label: 'Low stock', pill: 'border-cherry bg-paper text-cherry' },
+  out: { label: 'Sold out', pill: 'border-ink bg-ink text-paper' },
+}
+
+export const stockPill = 'rounded-full border px-[9px] py-[3px] font-mono text-[11px] tracking-[0.06em] whitespace-nowrap uppercase'
+
+export function shelfLabel(products: AdminProduct[] | undefined, slug: string, size: Size) {
+  const p = products?.find((x) => x.slug === slug)
+  const n = p?.sizes[size].stock
+  if (!p || n === undefined) return '[Stock count]'
+  if (n <= 0) return `${n} · empty`
+  const level = stockLevel(p)
+  return level === 'low' || level === 'out' ? `${n} · low` : String(n)
+}
+
+export const restockIntent: { slug?: string } = {}
+
+export const tracked = (products: AdminProduct[]) => products.filter((p) => p.status !== 'draft')
+
 export const origin = (p: AdminProduct) => [p.region, p.country].filter(Boolean).join(' · ')
 
 export const slugify = (s: string) =>
@@ -50,14 +79,16 @@ export function filterProducts(products: AdminProduct[], params: URLSearchParams
   const q = (params.get('q') ?? '').trim().toLowerCase()
   const category = params.get('category') ?? 'all'
   const status = params.get('status') ?? 'all'
+  const stock = params.get('stock') ?? 'all'
   const sort = params.get('sort') ?? 'name'
   const rows = products.filter(
     (p) =>
       (category === 'all' || p.category === category) &&
       (status === 'all' || p.status === status) &&
+      (stock === 'all' || stockLevel(p) === stock) &&
       (!q || [p.name, p.region, p.country, p.process, ...p.notes].join(' ').toLowerCase().includes(q)),
   )
   const byName = (a: AdminProduct, b: AdminProduct) => +a.name.startsWith('[') - +b.name.startsWith('[') || a.name.localeCompare(b.name)
-  const price = (p: AdminProduct) => listedPrice(p) ?? Infinity
-  return rows.sort((a, b) => (sort === 'price' && price(a) !== price(b) ? price(a) - price(b) : byName(a, b)))
+  const by = (p: AdminProduct) => (sort === 'price' ? listedPrice(p) : sort === 'stock' ? stockTotal(p) : undefined) ?? Infinity
+  return rows.sort((a, b) => by(a) - by(b) || byName(a, b))
 }

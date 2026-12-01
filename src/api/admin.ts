@@ -1,12 +1,14 @@
 import { sampleAdminOrders } from '@/data/mock/admin-orders'
 import { draftProducts } from '@/data/mock/admin-products'
+import { sampleStock, sampleStockMoves } from '@/data/mock/admin-stock'
 import { coffees } from '@/data/mock/coffees'
 import { ADMIN_FLOW } from '@/lib/admin'
-import type { AdminOrder, AdminOrderStatus, AdminProduct, AdminSession, Coffee, Size } from '@/types'
+import type { AdminOrder, AdminOrderStatus, AdminProduct, AdminSession, Coffee, Size, StockEntry } from '@/types'
 
 const SESSION = 'gustavo-admin-session'
 const ORDERS = 'gustavo-admin-orders'
 const PRODUCTS = 'gustavo-admin-products'
+const STOCK = 'gustavo-admin-stock'
 
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
 
@@ -76,7 +78,8 @@ export async function updateOrderStatus(
   changes: { id: string; status: AdminOrderStatus; tracking?: string }[],
 ): Promise<AdminOrder[]> {
   const now = new Date().toISOString()
-  const orders = (await getAdminOrders()).map((o) => {
+  const before = await getAdminOrders()
+  const orders = before.map((o) => {
     const c = changes.find((x) => x.id === o.id)
     if (!c) return o
     const upTo = ADMIN_FLOW.indexOf(c.status)
@@ -84,6 +87,19 @@ export async function updateOrderStatus(
     return { ...o, status: c.status, history, tracking: c.tracking ?? o.tracking }
   })
   write(sessionStorage, ORDERS, orders)
+
+  const out = (s: AdminOrderStatus) => ADMIN_FLOW.indexOf(s) >= ADMIN_FLOW.indexOf('packed')
+  for (const o of before) {
+    const c = changes.find((x) => x.id === o.id)
+    if (!c || out(o.status) === out(c.status)) continue
+    const products = await getAdminProducts()
+    const counted = o.lines.filter((l) => products.find((p) => p.slug === l.slug)?.sizes[l.size].stock !== undefined)
+    if (counted.length)
+      await recordStock(
+        counted.map((l) => ({ slug: l.slug, size: l.size, delta: out(c.status) ? -l.qty : l.qty })),
+        out(c.status) ? `Order ${o.id} packed` : `Order ${o.id} moved back to paid`,
+      )
+  }
   return orders
 }
 
@@ -107,7 +123,10 @@ function fromCoffee(c: Coffee): AdminProduct {
     flavorFamilies: c.flavorFamilies,
     profile: {},
     sizes: Object.fromEntries(
-      SIZES.map((s) => [s, s === '200g' ? { on: true, price: c.price, oldPrice: c.compareAtPrice } : { on: c.sizes.includes(s) }]),
+      SIZES.map((s, i) => [
+        s,
+        { ...(s === '200g' ? { on: true, price: c.price, oldPrice: c.compareAtPrice } : { on: c.sizes.includes(s) }), stock: sampleStock[c.slug]?.[i] },
+      ]),
     ) as AdminProduct['sizes'],
     listed: '200g',
     grinds: ['whole-bean', 'coarse', 'medium', 'fine'],
@@ -137,4 +156,58 @@ export async function saveAdminProduct(product: AdminProduct, previousSlug?: str
 
 export async function deleteAdminProduct(slug: string): Promise<AdminProduct[]> {
   return putProducts((await getAdminProducts()).filter((p) => p.slug !== slug))
+}
+
+export type StockMove = { slug: string; size: Size; delta: number }
+export type StockState = { products: AdminProduct[]; history: StockEntry[] }
+
+function sampleHistory(): StockEntry[] {
+  const name = (slug: string) => coffees.find((c) => c.slug === slug)!.name
+  const manual = sampleStockMoves.map((m, i) => ({ id: `sample-${i}`, at: stamp(0, m.at), slug: m.slug, name: name(m.slug), size: m.size, delta: m.delta, reason: m.reason }))
+  const packed = sampleOrders().flatMap((o) =>
+    o.lines.map((l, i) => ({ id: `${o.id}-${i}`, at: o.history.packed ?? '', slug: l.slug, name: l.name, size: l.size, delta: -l.qty, reason: `Order ${o.id} packed` })),
+  )
+  return [...manual, ...packed.filter((e) => e.at)].sort((a, b) => b.at.localeCompare(a.at))
+}
+
+export async function getStockHistory(): Promise<StockEntry[]> {
+  return read<StockEntry[]>(sessionStorage, STOCK) ?? sampleHistory()
+}
+
+function applyMoves(products: AdminProduct[], moves: StockMove[]) {
+  return products.map((p) => {
+    const mine = moves.filter((m) => m.slug === p.slug)
+    if (!mine.length) return p
+    const sizes = { ...p.sizes }
+    for (const m of mine) sizes[m.size] = { ...sizes[m.size], stock: (sizes[m.size].stock ?? 0) + m.delta }
+    return { ...p, sizes }
+  })
+}
+
+async function recordStock(moves: StockMove[], reason: string) {
+  const [products, history] = await Promise.all([getAdminProducts(), getStockHistory()])
+  const at = new Date().toISOString()
+  const entries = moves.map((m) => ({ ...m, id: crypto.randomUUID(), at, name: products.find((p) => p.slug === m.slug)!.name, reason }))
+  const next = { products: await putProducts(applyMoves(products, moves)), history: [...entries, ...history] }
+  write(sessionStorage, STOCK, next.history)
+  return { ...next, ids: entries.map((e) => e.id) }
+}
+
+export async function adjustStock(moves: StockMove[], reason: string): Promise<StockState & { ids: string[] }> {
+  const products = await getAdminProducts()
+  for (const m of moves) {
+    const p = products.find((x) => x.slug === m.slug)
+    if (!p || !Number.isInteger(m.delta) || m.delta === 0) throw new Error('Pick a coffee and a whole number of bags.')
+    const onHand = p.sizes[m.size].stock ?? 0
+    if (onHand + m.delta < 0) throw new Error(`Only ${onHand} bags of ${m.size} on hand.`)
+  }
+  return recordStock(moves, reason)
+}
+
+export async function undoStock(ids: string[]): Promise<StockState> {
+  const [products, history] = await Promise.all([getAdminProducts(), getStockHistory()])
+  const undone = history.filter((e) => ids.includes(e.id)).map((e) => ({ ...e, delta: -e.delta }))
+  const next = { products: await putProducts(applyMoves(products, undone)), history: history.filter((e) => !ids.includes(e.id)) }
+  write(sessionStorage, STOCK, next.history)
+  return next
 }

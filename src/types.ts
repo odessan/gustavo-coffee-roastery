@@ -182,6 +182,16 @@ export interface ProductSize {
   stock?: number
 }
 
+export interface StockEntry {
+  id: string
+  at: string
+  slug: string
+  name: string
+  size: Size
+  delta: number
+  reason: string
+}
+
 export interface FlavorProfile {
   acidity?: number
   sweetness?: number

@@ -3,12 +3,14 @@ import { Link } from 'react-router'
 import { Check, Package, Plus, Printer, ShoppingBag, Truck, type LucideIcon } from 'lucide-react'
 import { SampleChip, Thumb } from '@/components/admin/order-parts'
 import { useAdminOrders } from '@/components/admin/orders-provider'
-import { ADMIN_FLOW, bagCount, btnGhost, btnInk, grindShort, itemsTotal, kg, plural, roastSheet, shelfLabel, whenPlaced, type RoastLine } from '@/lib/admin'
+import { useAdminProducts } from '@/components/admin/products-provider'
+import { ADMIN_FLOW, bagCount, btnGhost, btnInk, grindShort, itemsTotal, kg, plural, roastSheet, whenPlaced, type RoastLine } from '@/lib/admin'
+import { restockIntent, shelfLabel, STOCK_LEVEL, stockLevel, stockPill, stockTotal, tracked } from '@/lib/admin-products'
 import { useAdminTitle } from '@/lib/admin-route'
 import { formatIDR } from '@/lib/format'
 import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
-import type { AdminOrder, AdminOrderStatus } from '@/types'
+import type { AdminOrder, AdminOrderStatus, AdminProduct } from '@/types'
 
 const DAY = 86_400_000
 const card = 'rounded-[4px] border bg-paper'
@@ -37,6 +39,7 @@ function useRoastTicks(rows: RoastLine[]) {
 function DesktopDashboard({ orders }: { orders: AdminOrder[] }) {
   const sheet = roastSheet(orders)
   const { isDone, toggle, bagged } = useRoastTicks(sheet.rows)
+  const { products } = useAdminProducts()
   const cols =
     'grid grid-cols-[minmax(0,1fr)_44px_104px_80px] items-center gap-4 @min-[760px]:grid-cols-[minmax(220px,2fr)_72px_120px_64px_120px_minmax(110px,1fr)] @min-[760px]:gap-5'
   const wideOnly = 'hidden @min-[760px]:block'
@@ -126,7 +129,7 @@ function DesktopDashboard({ orders }: { orders: AdminOrder[] }) {
                       ×{r.n}
                     </span>
                     <span role="cell" className="text-right font-mono text-[13px] text-ash">
-                      {shelfLabel(undefined)}
+                      {shelfLabel(products, r.slug, r.size)}
                     </span>
                     <span role="cell" className="flex flex-wrap gap-x-3">
                       {r.orderIds.map((id) => (
@@ -238,7 +241,14 @@ function EmptySheet() {
 
 const inLast = (o: AdminOrder, days: number) => Date.now() - Date.parse(o.placedAt) < days * DAY
 
-function stats(orders: AdminOrder[]) {
+const needRestock = (products: AdminProduct[] | undefined) =>
+  tracked(products ?? [])
+    .filter((p) => stockLevel(p) === 'low' || stockLevel(p) === 'out')
+    .sort((a, b) => stockTotal(a)! - stockTotal(b)!)
+
+function stats(orders: AdminOrder[], products: AdminProduct[] | undefined) {
+  const restock = needRestock(products)
+  const out = restock.filter((p) => stockLevel(p) === 'out').length
   const recent = orders.filter((o) => inLast(o, 30))
   const revenue = recent.reduce((n, o) => n + itemsTotal(o), 0)
   const bags = recent.reduce((n, o) => n + bagCount(o), 0)
@@ -251,17 +261,18 @@ function stats(orders: AdminOrder[]) {
       value: recent.length ? formatIDR(Math.round(revenue / recent.length)) : '–',
       note: recent.length ? `${(bags / recent.length).toLocaleString('en-US', { maximumFractionDigits: 1 })} bags per order` : '',
     },
-    { label: 'Stock alerts', value: '[Stock alerts]', note: 'Needs shelf stock from Inventory' },
+    { label: 'Stock alerts', value: plural(restock.length, 'coffee'), note: out ? `${out} sold out` : 'None sold out', alert: restock.length > 0 },
   ]
 }
 
 function Stats({ orders }: { orders: AdminOrder[] }) {
+  const { products } = useAdminProducts()
   return (
     <section aria-label="Last 30 days" className={cn(card, 'grid grid-cols-2 xl:grid-cols-4')}>
-      {stats(orders).map((k, i) => (
+      {stats(orders, products).map((k, i) => (
         <div key={k.label} className={cn('flex flex-col gap-1.5 px-6 py-5', i % 2 && 'border-l', i > 1 && 'max-xl:border-t', i === 2 && 'xl:border-l')}>
           <span className="text-[13px] text-ink-2">{k.label}</span>
-          <span className={cn('font-heading text-[26px] leading-[1.1] tracking-[-0.025em]', k.value.startsWith('[') && 'text-ash')}>{k.value}</span>
+          <span className={cn('font-heading text-[26px] leading-[1.1] tracking-[-0.025em]', k.alert && 'text-cherry')}>{k.value}</span>
           <span className="text-[13px] text-ash">{k.note}</span>
         </div>
       ))}
@@ -311,6 +322,8 @@ function OrdersChart({ orders }: { orders: AdminOrder[] }) {
 }
 
 function Restock({ phone }: { phone?: boolean }) {
+  const { products } = useAdminProducts()
+  const rows = needRestock(products)
   return (
     <section aria-labelledby="att-h" className={cn('flex flex-col gap-3', !phone && cn(card, 'gap-4.5 p-7'))}>
       <div className={cn('flex items-baseline justify-between gap-3', phone && 'px-2')}>
@@ -321,9 +334,29 @@ function Restock({ phone }: { phone?: boolean }) {
           Inventory
         </Link>
       </div>
-      <p className="rounded-[4px] border border-dashed border-line-strong p-5 text-sm text-ash">
-        [Coffees at 10 bags or fewer, and sold out ones, list here once Inventory keeps shelf stock.]
-      </p>
+      {rows.length === 0 ? (
+        <p className="rounded-[4px] border border-dashed border-line-strong p-5 text-sm text-ink-2">Nothing to restock. Every coffee is above its low-stock alert.</p>
+      ) : (
+        <ul className={cn('flex flex-col', phone && 'gap-2')}>
+          {rows.map((p) => {
+            const level = stockLevel(p)!
+            return (
+              <li key={p.slug} className={cn('flex items-center gap-3.5', phone ? cn(card, 'py-2.5 pr-2.5 pl-3') : 'border-t border-sand py-3')}>
+                {p.image && <Thumb src={p.image} className={phone ? 'size-13' : 'size-11'} />}
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                  <span className="font-semibold">{p.name}</span>
+                  <span className={cn(stockPill, STOCK_LEVEL[level].pill)}>
+                    {level === 'out' ? 'Sold out' : 'Low'} · {plural(stockTotal(p)!, 'bag')}
+                  </span>
+                </div>
+                <Link to="/admin/inventory" onClick={() => (restockIntent.slug = p.slug)} className={cn(btnGhost, 'shrink-0 px-3.5 text-[13px]')}>
+                  Restock<span className="sr-only"> {p.name}</span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </section>
   )
 }
@@ -413,6 +446,7 @@ function TopSellers({ orders }: { orders: AdminOrder[] }) {
 
 function PhoneDashboard({ orders }: { orders: AdminOrder[] }) {
   const sheet = roastSheet(orders)
+  const { products } = useAdminProducts()
   return (
     <div className="flex flex-col gap-6 px-4 pt-7 pb-8">
       <div className="flex flex-col gap-2 px-2">
@@ -469,11 +503,11 @@ function PhoneDashboard({ orders }: { orders: AdminOrder[] }) {
           Last 30 days
         </h2>
         <dl>
-          {stats(orders).map((k) => (
+          {stats(orders, products).map((k) => (
             <div key={k.label} className="flex items-baseline justify-between gap-3 border-t border-sand py-3">
               <dt className="text-sm text-ink-2">{k.label}</dt>
               <dd className="flex flex-col items-end text-right">
-                <span className={cn('font-mono font-medium', k.value.startsWith('[') && 'text-ash')}>{k.value}</span>
+                <span className={cn('font-mono font-medium', k.alert && 'text-cherry')}>{k.value}</span>
                 <span className="text-xs text-ash">{k.note}</span>
               </dd>
             </div>

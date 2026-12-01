@@ -87,7 +87,7 @@ function OrderPanel({ order }: { order: AdminOrder }) {
           e.preventDefault()
           document.querySelector<HTMLElement>(`[data-order="${order.id}"]`)?.focus({ preventScroll: true })
         }}
-        className="admin w-full gap-0 border-0 bg-paper p-0 text-[15px] shadow-[-24px_0_64px_rgb(23_21_18/0.22)] sm:max-w-[480px]"
+        className="admin w-full gap-0 border-0 bg-paper p-0 text-[15px] elevation-panel sm:max-w-[480px]"
       >
         <div className="flex items-start justify-between gap-3 border-b py-5 pr-5 pl-8">
           <div className="flex flex-col gap-2.5 pt-2">

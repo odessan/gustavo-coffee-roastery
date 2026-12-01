@@ -90,7 +90,9 @@ public/images/          logo, coffee label images, roastery photos, textures
 | `/help/:topic` | Shipping, returns, FAQ |
 | `/admin/sign-in` | Store admin sign-in (mock: any email and password, not secure) |
 | `/admin/orders`, `/admin/orders/:id` | Store admin orders (sample data) |
-| `/admin/products`, `/admin/products/new`, `/admin/products/:slug` | Store admin products: list, add and edit coffee (edits stay in this browser tab until a backend exists); Inventory, Categories, Settings and Help are placeholders |
+| `/admin/products`, `/admin/products/new`, `/admin/products/:slug` | Store admin products: list, add and edit coffee (edits stay in this browser tab until a backend exists) |
+| `/admin/inventory` | Store admin stock by size: adjust, log a roast batch, stock history (sample stock; packing an order takes its bags out) |
+| `/admin/categories`, `/admin/settings`, `/admin/help` | Placeholders, not built yet |
 
 ## Working on the code
 

@@ -3,7 +3,9 @@ import { Link } from 'react-router'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { NoIndex } from '@/components/admin/admin-layout'
 import { OrdersProvider, useAdminOrders } from '@/components/admin/orders-provider'
-import { grindShort, roastSheet, shelfLabel, weight } from '@/lib/admin'
+import { ProductsProvider, useAdminProducts } from '@/components/admin/products-provider'
+import { shelfLabel } from '@/lib/admin-products'
+import { grindShort, roastSheet, weight } from '@/lib/admin'
 import { useAdminTitle } from '@/lib/admin-route'
 import { cn } from '@/lib/utils'
 
@@ -13,9 +15,11 @@ const td = 'border-b border-line-strong px-2 py-[7px] align-middle'
 
 export function RoastSheetPage() {
   return (
-    <OrdersProvider>
-      <RoastSheet />
-    </OrdersProvider>
+    <ProductsProvider>
+      <OrdersProvider>
+        <RoastSheet />
+      </OrdersProvider>
+    </ProductsProvider>
   )
 }
 
@@ -43,7 +47,7 @@ function RoastSheet() {
       </div>
 
       {orders && (
-        <article className="mx-auto my-6 flex w-full max-w-[794px] flex-col gap-6 bg-white px-5 py-8 text-[13px] leading-[1.4] shadow-[0_1px_3px_rgb(23_21_18/0.15)] sm:px-[72px] sm:py-[72px] print:m-0 print:max-w-none print:p-0 print:shadow-none">
+        <article className="mx-auto my-6 flex w-full max-w-[794px] flex-col gap-6 bg-white px-5 py-8 text-[13px] leading-[1.4] shadow-[0_1px_3px] shadow-ink/15 sm:px-[72px] sm:py-[72px] print:m-0 print:max-w-none print:p-0 print:shadow-none">
           <header className="flex items-end justify-between gap-6 border-b-2 border-ink pb-4">
             <div className="flex flex-col gap-1.5">
               <h1 className="text-[40px] leading-none tracking-[-0.02em]">Roast sheet</h1>
@@ -67,6 +71,7 @@ function RoastSheet() {
 
 function Body({ orders }: { orders: NonNullable<ReturnType<typeof useAdminOrders>['orders']> }) {
   const sheet = roastSheet(orders)
+  const { products } = useAdminProducts()
   if (!sheet.rows.length) return <p className="py-10 text-center text-base">Nothing to roast or pack yet: no paid orders are waiting.</p>
 
   return (
@@ -116,7 +121,7 @@ function Body({ orders }: { orders: NonNullable<ReturnType<typeof useAdminOrders
                   <td className={td}>{grindShort(r.grind)}</td>
                   <td className={cn(td, 'text-right font-mono text-base font-medium')}>{r.n}</td>
                   <td className={cn(td, 'text-right font-mono font-medium')}>{weight(r.grams)}</td>
-                  <td className={cn(td, 'text-right font-mono text-ink-2')}>{shelfLabel(undefined)}</td>
+                  <td className={cn(td, 'text-right font-mono text-ink-2')}>{shelfLabel(products, r.slug, r.size)}</td>
                   <td className={cn(td, 'font-mono')}>{r.orderIds.join(', ')}</td>
                 </tr>
               ))}

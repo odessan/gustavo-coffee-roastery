@@ -117,6 +117,3 @@ export function roastSheet(orders: AdminOrder[]) {
 
 export const kg = (g: number) => (g / 1000).toLocaleString('en-US', { maximumFractionDigits: 2 })
 export const weight = (g: number) => (g >= 1000 ? `${kg(g)} kg` : `${g} g`)
-
-const LOW_STOCK = 10
-export const shelfLabel = (n: number | undefined) => (n === undefined ? '[Stock count]' : n <= LOW_STOCK ? `${n} · low` : String(n))

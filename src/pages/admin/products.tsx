@@ -7,8 +7,8 @@ import { useAdminProducts } from '@/components/admin/products-provider'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { btnGhost, btnInk, fieldClass, pillBtn } from '@/lib/admin'
-import { filterProducts, listedPrice, origin, STATUS_TEXT, stockTotal } from '@/lib/admin-products'
-import { useAdminTitle, useUrlFilters } from '@/lib/admin-route'
+import { filterProducts, listedPrice, origin, STATUS_TEXT, STOCK_LEVEL, stockLevel, stockPill, stockTotal } from '@/lib/admin-products'
+import { useAdminTitle, useLast, useUrlFilters } from '@/lib/admin-route'
 import { formatIDR } from '@/lib/format'
 import { useSheetHistory } from '@/lib/nav'
 import { useMedia } from '@/lib/use-media'
@@ -20,8 +20,6 @@ const CATEGORIES = [
   ['filter', 'Filter coffee'],
   ['espresso', 'Espresso'],
 ] as const
-
-const LOW = 10
 
 export function ProductsPage() {
   const { products } = useAdminProducts()
@@ -36,12 +34,6 @@ export function ProductsPage() {
       <DeleteDialog product={del} onClose={() => setDel(undefined)} opener={opener} />
     </>
   )
-}
-
-function useLast<T>(value: T | undefined) {
-  const [last, setLast] = useState(value)
-  if (value !== undefined && value !== last) setLast(value)
-  return value ?? last
 }
 
 function DeleteDialog({ product: open, onClose, opener }: { product?: AdminProduct; onClose: () => void; opener: RefObject<HTMLElement | null> }) {
@@ -84,13 +76,12 @@ const price = (p: AdminProduct) => {
 const notes = (p: AdminProduct) => p.notes.join(' · ') || '[Tasting notes]'
 
 function StockCell({ p, count, short }: { p: AdminProduct; count?: boolean; short?: boolean }) {
-  const n = stockTotal(p)
-  if (n === undefined) return <span className="font-mono text-xs whitespace-nowrap text-ash">{short ? '[Stock]' : '[Stock count]'}</span>
-  const [label, cls] = n === 0 ? ['Sold out', 'border-ink bg-ink text-paper'] : n <= (p.lowStockAlert ?? LOW) ? ['Low stock', 'border-cherry bg-paper text-cherry'] : ['In stock', 'border-sand bg-sand text-ink']
+  const level = stockLevel(p)
+  if (!level) return <span className="font-mono text-xs whitespace-nowrap text-ash">{short ? '[Stock]' : '[Stock count]'}</span>
   return (
     <span className="flex flex-col items-start gap-1.5">
-      <span className={cn('rounded-full border px-[9px] py-[3px] font-mono text-[11px] tracking-[0.06em] whitespace-nowrap uppercase', cls)}>{label}</span>
-      {count && <span className="font-mono text-xs text-ash">{n} bags</span>}
+      <span className={cn(stockPill, STOCK_LEVEL[level].pill)}>{STOCK_LEVEL[level].label}</span>
+      {count && <span className="font-mono text-xs text-ash">{stockTotal(p)} bags</span>}
     </span>
   )
 }
@@ -118,7 +109,7 @@ function ShopSwitch({ p, onToggle }: { p: AdminProduct; onToggle: () => void }) 
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={`${p.name} on the shop`} onClick={onToggle} className="group/sw flex min-h-11 items-center gap-2.5 text-sm">
       <span className={cn('flex h-[18px] w-8 shrink-0 rounded-full p-0.5 transition-colors duration-150 motion-reduce:transition-none', on ? 'bg-ink group-hover/sw:bg-ink-2' : 'bg-line-strong group-hover/sw:bg-ash')}>
-        <span className={cn('size-3.5 rounded-full bg-paper shadow-[0_1px_2px_rgb(23_21_18/0.25)] transition-transform duration-150 motion-reduce:transition-none', on && 'translate-x-3.5')} />
+        <span className={cn('size-3.5 rounded-full bg-paper shadow-[0_1px_2px] shadow-ink/25 transition-transform duration-150 motion-reduce:transition-none', on && 'translate-x-3.5')} />
       </span>
       <span aria-hidden="true" className={on ? 'text-ink-2' : 'font-medium text-ink'}>
         {on ? 'On shop' : 'Hidden'}
@@ -186,9 +177,19 @@ function Selects({ phone }: { phone?: boolean }) {
         </Select>
       </label>
       <label className="flex items-center gap-2 text-sm text-ink-2">
+        Stock
+        <Select plain={phone} value={params.get('stock') ?? 'all'} onChange={(e) => set('stock', e.target.value, 'all')} className={select}>
+          <option value="all">All</option>
+          <option value="in">In stock</option>
+          <option value="low">Low stock</option>
+          <option value="out">Sold out</option>
+        </Select>
+      </label>
+      <label className="flex items-center gap-2 text-sm text-ink-2">
         Sort
         <Select plain={phone} value={params.get('sort') ?? 'name'} onChange={(e) => set('sort', e.target.value, 'name')} className={select}>
           <option value="name">Name A–Z</option>
+          <option value="stock">Stock, lowest{phone ? '' : ' first'}</option>
           <option value="price">Price, lowest{phone ? '' : ' first'}</option>
         </Select>
       </label>
@@ -199,7 +200,7 @@ function Selects({ phone }: { phone?: boolean }) {
 function NoMatch({ phone }: { phone?: boolean }) {
   const { params, set, clear } = useUrlFilters()
   const q = (params.get('q') ?? '').trim()
-  const others = ['status', 'category'].filter((k) => params.has(k))
+  const others = ['status', 'stock', 'category'].filter((k) => params.has(k))
   if (q && !others.length)
     return (
       <div role="status" className={cn('flex flex-col items-center gap-2.5 text-center', phone ? 'mx-4 mt-2 rounded-[4px] border border-dashed border-line-strong px-5 py-7' : 'px-6 py-18')}>
@@ -213,7 +214,7 @@ function NoMatch({ phone }: { phone?: boolean }) {
         </Link>
       </div>
     )
-  const blockers = [q && `the search “${q}”`, params.has('status') && 'the status filter', params.has('category') && 'the category'].filter(Boolean)
+  const blockers = [q && `the search “${q}”`, params.has('status') && 'the status filter', params.has('stock') && 'the stock filter', params.has('category') && 'the category'].filter(Boolean)
   return (
     <div role="status" className={cn('flex flex-col items-center gap-3 text-center', phone ? 'mx-4 mt-2 rounded-[4px] border border-dashed border-line-strong px-5 py-7' : 'px-6 py-18')}>
       <h2 className="text-2xl">Nothing fits those filters</h2>
@@ -406,7 +407,9 @@ function DesktopProducts({ products, onDelete }: { products: AdminProduct[]; onD
           <span>
             Showing <strong className="font-semibold text-ink">{rows.length}</strong> of {products.length}
           </span>
-          <span className="text-[13px]">Stock counts arrive with Inventory.</span>
+          <Link to="/admin/inventory" className="flex min-h-11 items-center text-[13px] font-medium text-cherry underline underline-offset-3 hover:text-ink">
+            Stock by size in Inventory
+          </Link>
         </div>
       </section>
     </div>
@@ -430,7 +433,7 @@ function PhoneProducts({ products, onDelete, opener }: { products: AdminProduct[
       <div className="px-6">
         <CategoryPills products={products} />
       </div>
-      <div className="flex min-h-11 items-center justify-between gap-3 px-6">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 px-6">
         <Selects phone />
       </div>
       {rows.length === 0 ? (
@@ -484,7 +487,7 @@ function ActionsSheet({ product, setProduct, onDelete }: { product?: AdminProduc
         onClickCapture={sheet.onClickCapture}
         onOpenAutoFocus={sheet.onOpenAutoFocus}
         onCloseAutoFocus={sheet.onCloseAutoFocus}
-        className="admin gap-0 rounded-t-xl border-0 px-5 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] text-[15px] shadow-[0_-16px_48px_rgb(23_21_18/0.25)] md:hidden"
+        className="admin gap-0 rounded-t-xl border-0 px-5 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] text-[15px] elevation-sheet md:hidden"
       >
         <span aria-hidden="true" className="mx-auto mt-1 mb-2.5 h-1 w-10 rounded-full bg-line-strong" />
         <div className="flex items-center justify-between gap-3 pb-2">

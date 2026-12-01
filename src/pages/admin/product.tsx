@@ -162,7 +162,7 @@ const star = (
 const optional = <span className="font-normal text-ash"> · optional</span>
 const card = 'flex flex-col rounded-[4px] border bg-paper'
 const btnSaved = cn(btn, 'border-success bg-success text-stone')
-const floatBar = 'bg-roast flex flex-wrap items-center gap-x-5 rounded-[4px] px-4 shadow-[0_16px_40px_rgb(23_21_18/0.3)] md:px-5'
+const floatBar = 'bg-roast flex flex-wrap items-center gap-x-5 rounded-[4px] px-4 elevation-float md:px-5'
 const sec = cn(card, 'gap-6 p-5 md:p-8')
 const field = cn(fieldClass, 'w-full border')
 const errText = 'flex items-center gap-1.5 text-[13px] text-cherry'
@@ -451,7 +451,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
                 roastIndex === i ? 'border-2 border-ink bg-paper' : 'border-line bg-stone hover:bg-sand',
               )}
             >
-              <span className={cn('size-7 rounded-full shadow-[inset_0_0_0_1px_rgb(23_21_18/0.12)]', ROAST_TONE[i])} />
+              <span className={cn('size-7 rounded-full shadow-[inset_0_0_0_1px] shadow-ink/12', ROAST_TONE[i])} />
               <span aria-hidden={!wide} className="text-center text-xs leading-tight font-medium md:text-[13px]">
                 {wide ? r : ROAST_SHORT[i]}
               </span>
@@ -523,7 +523,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
                 onClick={() => up({ flavorFamilies: toggle(f.flavorFamilies, x.family) })}
                 className={cn('inline-flex min-h-11 items-center gap-2 rounded-full border pr-4 pl-3 text-sm font-medium text-ink', on ? cn(x.bg, 'border-ink') : 'border-line-strong bg-paper hover:bg-sand')}
               >
-                <span className={cn('size-3.5 rounded-full shadow-[inset_0_0_0_1px_rgb(23_21_18/0.2)]', x.bg)} />
+                <span className={cn('size-3.5 rounded-full shadow-[inset_0_0_0_1px] shadow-ink/20', x.bg)} />
                 {x.label}
               </button>
             )
@@ -768,7 +768,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
               className="relative flex h-11 w-12 shrink-0 items-center justify-center"
             >
               <span className={cn('flex h-6.5 w-11 rounded-full p-[3px] transition-colors duration-150', f[k] ? 'bg-ink' : 'bg-line-strong')}>
-                <span className={cn('size-5 rounded-full bg-paper shadow-[0_1px_2px_rgb(23_21_18/0.25)] transition-transform duration-150 motion-reduce:transition-none', f[k] && 'translate-x-[18px]')} />
+                <span className={cn('size-5 rounded-full bg-paper shadow-[0_1px_2px] shadow-ink/25 transition-transform duration-150 motion-reduce:transition-none', f[k] && 'translate-x-[18px]')} />
               </span>
             </button>
           </li>

@@ -56,11 +56,11 @@ export function NoIndex() {
 export function AdminLayout() {
   const session = useLoaderData() as AdminSession
   return (
-    <OrdersProvider>
-      <ProductsProvider>
+    <ProductsProvider>
+      <OrdersProvider>
         <Shell session={session} />
-      </ProductsProvider>
-    </OrdersProvider>
+      </OrdersProvider>
+    </ProductsProvider>
   )
 }
 
@@ -223,7 +223,7 @@ function AccountMenu({ session }: { session: AdminSession }) {
         </span>
         <ChevronsUpDown className="size-4 shrink-0 text-ink-2" />
       </summary>
-      <div className="absolute inset-x-0 top-[calc(100%+8px)] z-10 rounded-[4px] bg-paper p-1.5 shadow-[0_8px_24px_rgb(23_21_18/0.16)] sidebar:top-auto sidebar:bottom-[calc(100%+8px)]">
+      <div className="absolute inset-x-0 top-[calc(100%+8px)] z-10 rounded-[4px] bg-paper p-1.5 elevation-menu sidebar:top-auto sidebar:bottom-[calc(100%+8px)]">
         <button type="button" onClick={signOut} className={cn(navItem({ isActive: false }), 'w-full')}>
           <LogOut className="size-5" />
           Sign out
@@ -298,7 +298,7 @@ function MoreSheet({ open, setOpen, session }: { open: boolean; setOpen: (o: boo
         onClickCapture={sheet.onClickCapture}
         onOpenAutoFocus={sheet.onOpenAutoFocus}
         onCloseAutoFocus={sheet.onCloseAutoFocus}
-        className="admin gap-0 rounded-t-xl border-0 px-5 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] text-[15px] shadow-[0_-16px_48px_rgb(23_21_18/0.25)] md:hidden"
+        className="admin gap-0 rounded-t-xl border-0 px-5 pt-2 pb-[max(16px,env(safe-area-inset-bottom))] text-[15px] elevation-sheet md:hidden"
       >
         <span aria-hidden="true" className="mx-auto mt-1 mb-2.5 h-1 w-10 rounded-full bg-line-strong" />
         <div className="flex items-center justify-between gap-3 pb-2">
