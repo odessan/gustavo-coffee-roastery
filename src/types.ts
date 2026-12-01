@@ -123,6 +123,7 @@ export interface PlacedOrder extends Order {
   shipping?: number
   contact: { email: string; phone: string }
   address: { name: string; street: string; city: string; postal: string; note?: string }
+  tracking?: string
   sample?: boolean
 }
 

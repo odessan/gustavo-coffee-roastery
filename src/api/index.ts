@@ -1,4 +1,4 @@
-import { sampleCustomer, sampleOrders, samplePlacedOrder } from '@/data/mock/account'
+import { sampleCustomer, sampleOrders, samplePlacedOrders } from '@/data/mock/account'
 import { articles } from '@/data/mock/articles'
 import { brewGuides } from '@/data/mock/brew-guides'
 import { coffees } from '@/data/mock/coffees'
@@ -133,16 +133,29 @@ export async function signOut(): Promise<void> {
 export async function getOrders(): Promise<Order[]> {
   if (!(await getCustomer())?.sample) return []
   return [
-    samplePlacedOrder,
+    ...samplePlacedOrders,
     ...sampleOrders.map((o) => {
       const lines = o.lines.map((l) => ({ ...l, price: coffees.find((c) => c.slug === l.slug)?.price ?? 0 }))
       return { ...o, lines, total: lines.reduce((sum, l) => sum + l.price * l.qty, 0) }
     }),
-  ]
+  ].sort((a, b) => b.id.localeCompare(a.id))
 }
 
 export async function getPlacedOrder(id: string): Promise<PlacedOrder | undefined> {
-  return samplePlacedOrder.id === id ? samplePlacedOrder : undefined
+  return samplePlacedOrders.find((o) => o.id === id)
+}
+
+const phoneDigits = (s: string) => s.replace(/\D/g, '').replace(/^0/, '62')
+
+export async function findOrder(number: string, emailOrPhone: string): Promise<PlacedOrder | undefined> {
+  const id = number.trim().replace(/^#/, '').toUpperCase()
+  const contact = emailOrPhone.trim().toLowerCase()
+  const phone = phoneDigits(contact)
+  return samplePlacedOrders.find(
+    (o) =>
+      o.id === id &&
+      (contact.includes('@') ? o.contact.email.toLowerCase() === contact : phone.length >= 8 && phone === phoneDigits(o.contact.phone)),
+  )
 }
 
 const SUBS = 'gustavo-subscriptions'

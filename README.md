@@ -63,6 +63,7 @@ src/
     coffee/             product card, label stage
     common/             shared form fields, photo hero, placeholders, origin map
     journal/            article card
+    order/              order status and receipt (confirmation and tracking)
     subscription/       subscription builder pieces and coffee picker
     admin/              store admin layout, orders and products state, shared parts
   pages/                one file per route (admin pages in pages/admin/)
@@ -82,7 +83,8 @@ public/images/          logo, coffee label images, roastery photos, textures
 | `/search` | Site search |
 | `/subscribe`, `/subscribe/build`, `/subscribe/checkout`, `/subscribe/manage` | Coffee subscription |
 | `/checkout` | Checkout (stops at review) |
-| `/order/:id/thanks` | Order confirmation (sample order `GCR-0003`; any other id shows "Order not found") |
+| `/order/:id/thanks` | Order confirmation (sample orders `GCR-0003`, `GCR-0001`; any other id shows "Order not found") |
+| `/order/track` | Guest order tracking by order number + email or phone (sample: `GCR-0003` or `GCR-0001` with `rani@example.com`) |
 | `/learn/brew/:method` | Brewing guide |
 | `/journal`, `/journal/:slug` | Journal |
 | `/about`, `/expertise` | Our story, our expertise |

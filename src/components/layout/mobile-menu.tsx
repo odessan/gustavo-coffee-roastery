@@ -52,7 +52,7 @@ const SECTIONS: { id: Section; title: string; links: { to: string; label: string
       { to: '/help/shipping', label: 'Shipping' },
       { to: '/help/returns', label: 'Returns' },
       { to: '/help/faq', label: 'FAQ' },
-      { to: '/account', label: 'Track order' },
+      { to: '/order/track', label: 'Track order' },
       { to: WHATSAPP_URL, label: 'WhatsApp us' },
     ],
   },

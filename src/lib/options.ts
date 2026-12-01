@@ -1,4 +1,4 @@
-import type { Grind, Size } from '@/types'
+import type { Grind, OrderStatus, Size } from '@/types'
 
 export const GRINDS: { id: Exclude<Grind, 'whole-bean'>; label: string; hint: string }[] = [
   { id: 'coarse', label: 'Coarse', hint: 'French press, cold brew' },
@@ -9,3 +9,10 @@ export const GRINDS: { id: Exclude<Grind, 'whole-bean'>; label: string; hint: st
 export const sizeLabel = (s: Size) => s.replace(/(\d)([a-z])/, '$1 $2')
 export const grindLabel = (g: Grind) =>
   g === 'whole-bean' ? 'Whole bean' : `${GRINDS.find((x) => x.id === g)?.label} grind`
+
+export const ORDER_STEPS: { status: OrderStatus; label: string; detail: string }[] = [
+  { status: 'paid', label: 'Paid', detail: '' },
+  { status: 'roasting', label: 'Roasting', detail: 'Roasting and shipping happen Mon–Sat.' },
+  { status: 'shipped', label: 'Shipped', detail: 'Dispatch [time to confirm] by [courier to confirm]. Order cut-off [to confirm].' },
+  { status: 'delivered', label: 'Delivered', detail: '[Delivery time to confirm]' },
+]

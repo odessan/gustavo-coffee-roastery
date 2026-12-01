@@ -65,7 +65,7 @@ const FOOTER = [
     links: [
       { to: '/help/shipping', label: 'Shipping' },
       { to: '/help/returns', label: 'Returns' },
-      { to: '/account', label: 'Track order' },
+      { to: '/order/track', label: 'Track order' },
       { to: '/help/faq', label: 'FAQ' },
     ],
   },
