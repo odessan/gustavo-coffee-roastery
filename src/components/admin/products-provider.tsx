@@ -64,15 +64,23 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
       toast,
       reload,
       save: async (product, previousSlug) => setProducts(await saveAdminProduct(product, previousSlug)),
-      remove: (product) =>
+      remove: (product) => {
+        const at = products?.findIndex((p) => p.slug === product.slug) ?? -1
         deleteAdminProduct(product.slug).then((next) => {
           setProducts(next)
-          setToast({ message: `${product.name} deleted`, undo: undoWith(() => saveAdminProduct(product)) })
-        }),
+          setToast({ message: `${product.name} deleted`, undo: undoWith(() => saveAdminProduct(product, undefined, at < 0 ? Infinity : at)) })
+        })
+      },
       setStatus: (product, status, message) =>
         saveAdminProduct({ ...product, status }, product.slug).then((next) => {
           setProducts(next)
-          setToast({ message, undo: undoWith(() => saveAdminProduct(product, product.slug)) })
+          setToast({
+            message,
+            undo: undoWith(async () => {
+              const now = (await getAdminProducts()).find((p) => p.slug === product.slug)
+              return now ? saveAdminProduct({ ...now, status: product.status }, product.slug) : getAdminProducts()
+            }),
+          })
         }),
       adjust: async (moves, reason, message) => {
         const next = await adjustStock(moves, reason)

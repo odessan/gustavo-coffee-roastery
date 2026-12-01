@@ -8,6 +8,7 @@ export function ConfirmDialog({
   body,
   cancel = 'Cancel',
   ok,
+  okClass = btnDanger,
   onOk,
   onClose,
   returnFocus,
@@ -18,6 +19,7 @@ export function ConfirmDialog({
   body: string
   cancel?: string
   ok: string
+  okClass?: string
   onOk: () => void
   onClose: () => void
   returnFocus?: RefObject<HTMLElement | null>
@@ -40,7 +42,7 @@ export function ConfirmDialog({
             {cancel}
           </button>
           {children}
-          <button type="button" onClick={onOk} className={btnDanger}>
+          <button type="button" onClick={onOk} className={okClass}>
             {ok}
           </button>
         </div>

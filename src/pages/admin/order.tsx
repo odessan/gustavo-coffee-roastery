@@ -56,6 +56,7 @@ export function OrderPage() {
   const { orders } = useAdminOrders()
   const wide = useMedia('(min-width: 768px)')
   const order = orders?.find((o) => o.id === id)
+  if (!orders) return null
   if (!order) {
     return (
       <div className="flex flex-col items-start gap-4 p-6">

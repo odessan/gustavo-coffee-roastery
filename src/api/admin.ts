@@ -25,6 +25,16 @@ function read<T>(store: Storage, key: string): T | undefined {
   }
 }
 
+function list<T>(store: Storage, key: string): T[] | undefined {
+  const value = read<unknown>(store, key)
+  return Array.isArray(value) ? (value as T[]) : undefined
+}
+
+function object<T>(store: Storage, key: string): T | undefined {
+  const value = read<unknown>(store, key)
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as T) : undefined
+}
+
 function write(store: Storage, key: string, value: unknown) {
   try {
     store.setItem(key, JSON.stringify(value))
@@ -40,7 +50,7 @@ export async function adminSignIn(email: string, password: string, keep: boolean
 }
 
 export async function getAdminSession(): Promise<AdminSession | undefined> {
-  return read<AdminSession>(sessionStorage, SESSION) ?? read<AdminSession>(localStorage, SESSION)
+  return object<AdminSession>(sessionStorage, SESSION) ?? object<AdminSession>(localStorage, SESSION)
 }
 
 export async function adminSignOut(): Promise<void> {
@@ -76,7 +86,7 @@ function sampleOrders(): AdminOrder[] {
 }
 
 export async function getAdminOrders(): Promise<AdminOrder[]> {
-  return read<AdminOrder[]>(sessionStorage, ORDERS) ?? sampleOrders()
+  return list<AdminOrder>(sessionStorage, ORDERS) ?? sampleOrders()
 }
 
 export async function updateOrderStatus(
@@ -89,7 +99,8 @@ export async function updateOrderStatus(
     if (!c) return o
     const upTo = ADMIN_FLOW.indexOf(c.status)
     const history = Object.fromEntries(ADMIN_FLOW.slice(0, upTo + 1).map((s) => [s, o.history[s] ?? now]))
-    return { ...o, status: c.status, history, tracking: c.tracking ?? o.tracking }
+    const shipped = upTo >= ADMIN_FLOW.indexOf('shipped')
+    return { ...o, status: c.status, history, tracking: shipped ? (c.tracking ?? o.tracking) : undefined }
   })
   write(sessionStorage, ORDERS, orders)
 
@@ -144,7 +155,7 @@ function fromCoffee(c: Coffee): AdminProduct {
 }
 
 export async function getAdminProducts(): Promise<AdminProduct[]> {
-  return read<AdminProduct[]>(sessionStorage, PRODUCTS) ?? [...coffees.map(fromCoffee), ...draftProducts]
+  return list<AdminProduct>(sessionStorage, PRODUCTS) ?? [...coffees.map(fromCoffee), ...draftProducts]
 }
 
 async function putProducts(products: AdminProduct[]) {
@@ -152,11 +163,11 @@ async function putProducts(products: AdminProduct[]) {
   return products
 }
 
-export async function saveAdminProduct(product: AdminProduct, previousSlug?: string): Promise<AdminProduct[]> {
+export async function saveAdminProduct(product: AdminProduct, previousSlug?: string, at = Infinity): Promise<AdminProduct[]> {
   const all = await getAdminProducts()
   if (all.some((p) => p.slug === product.slug && p.slug !== previousSlug)) throw new Error('That web address is already used by another coffee.')
   const i = all.findIndex((p) => p.slug === previousSlug)
-  return putProducts(i < 0 ? [...all, product] : all.with(i, product))
+  return putProducts(i < 0 ? all.toSpliced(Math.min(at, all.length), 0, product) : all.with(i, product))
 }
 
 export async function deleteAdminProduct(slug: string): Promise<AdminProduct[]> {
@@ -176,7 +187,7 @@ function sampleHistory(): StockEntry[] {
 }
 
 export async function getStockHistory(): Promise<StockEntry[]> {
-  return read<StockEntry[]>(sessionStorage, STOCK) ?? sampleHistory()
+  return list<StockEntry>(sessionStorage, STOCK) ?? sampleHistory()
 }
 
 function applyMoves(products: AdminProduct[], moves: StockMove[]) {
@@ -218,7 +229,7 @@ export async function undoStock(ids: string[]): Promise<StockState> {
 }
 
 export async function getCategories(): Promise<AdminCategory[]> {
-  return read<AdminCategory[]>(sessionStorage, CATEGORIES) ?? sampleCategories
+  return list<AdminCategory>(sessionStorage, CATEGORIES) ?? sampleCategories
 }
 
 export async function saveCategories(categories: AdminCategory[]): Promise<AdminCategory[]> {
@@ -239,7 +250,7 @@ export function settingsErrors(s: StoreSettings) {
 }
 
 export async function getSettings(): Promise<StoreSettings> {
-  return { ...defaultSettings, ...read<StoreSettings>(sessionStorage, SETTINGS) }
+  return { ...defaultSettings, ...object<StoreSettings>(sessionStorage, SETTINGS) }
 }
 
 export async function saveSettings(settings: StoreSettings): Promise<StoreSettings> {

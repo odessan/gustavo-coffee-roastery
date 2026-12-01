@@ -169,6 +169,7 @@ export function SignInPage() {
                 If <strong className="font-semibold text-ink">{email.trim()}</strong> has an admin account, a reset link is on its way. It
                 can take a few minutes; check spam too.
               </p>
+              <p className="text-sm text-ash">Sample admin: accounts aren't connected yet, so no email is sent.</p>
             </div>
             <button type="button" onClick={() => go('signin')} className={btn}>
               Back to sign in

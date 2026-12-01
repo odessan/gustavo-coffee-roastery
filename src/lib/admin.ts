@@ -49,11 +49,11 @@ const DAY = 86_400_000
 export function filterOrders(orders: AdminOrder[], params: URLSearchParams) {
   const status = params.get('status') ?? 'all'
   const q = (params.get('q') ?? '').trim().toLowerCase()
-  const today = params.get('placed') === 'today'
+  const placed = params.get('placed')
   return orders.filter(
     (o) =>
       (status === 'all' || o.status === status) &&
-      (today ? isToday(o.placedAt) : Date.now() - Date.parse(o.placedAt) < 30 * DAY) &&
+      (placed === 'all' || (placed === 'today' ? isToday(o.placedAt) : Date.now() - Date.parse(o.placedAt) < 30 * DAY)) &&
       (!q || `${o.id} ${o.customer.name} ${o.customer.city}`.toLowerCase().includes(q)),
   )
 }

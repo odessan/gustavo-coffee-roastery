@@ -1,17 +1,21 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useParams } from 'react-router'
 import { ChevronRight, Search } from 'lucide-react'
 import { useAdminTitle, useUrlFilters } from '@/lib/admin-route'
 import {LineList, SampleChip, StatusPill, Thumb, TickLines} from '@/components/admin/order-parts'
+import { ConfirmDialog } from '@/components/admin/confirm-dialog'
 import { useAdminOrders } from '@/components/admin/orders-provider'
 import { Select } from '@/components/admin/select'
 import { Input } from '@/components/ui/input'
 import { bagCount, fieldClass, filterOrders, grindShort, itemsTotal, plural, STATUS_LABEL, whenPlaced } from '@/lib/admin'
-import { actionBtn, packLabel, pillBtn, roastSheet, untickedCount } from '@/lib/admin'
+import { actionBtn, btnInk, packLabel, pillBtn, roastSheet, untickedCount } from '@/lib/admin'
 import { formatIDR } from '@/lib/format'
 import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
 import type { AdminOrder, AdminOrderStatus } from '@/types'
+
+const rowCols =
+  'grid grid-cols-[104px_minmax(0,1fr)_minmax(0,1fr)_auto_24px] gap-4 pr-5 @min-[880px]:grid-cols-[132px_minmax(170px,1.4fr)_150px_130px_150px_24px] @min-[880px]:gap-5 @min-[880px]:pr-6'
 
 const TABS: [AdminOrderStatus | 'all', string][] = [
   ['all', 'All'],
@@ -66,13 +70,16 @@ function StatusPills({ orders, onPick }: { orders: AdminOrder[]; onPick?: () => 
 }
 
 function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
-  const { setStatus } = useAdminOrders()
+  const { setStatus, ticks } = useAdminOrders()
   const { params, set, clear } = useFilters()
   const { search } = useLocation()
   const [picked, setPicked] = useState<string[]>([])
+  const [confirming, setConfirming] = useState(false)
+  const bulkRef = useRef<HTMLButtonElement>(null)
   const queue = roastSheet(orders)
   const visible = filterOrders(orders, params)
   const pickedPaid = orders.filter((o) => picked.includes(o.id) && o.status === 'paid')
+  const unticked = pickedPaid.reduce((n, o) => n + untickedCount(o, ticks), 0)
   const allSelected = visible.length > 0 && visible.every((o) => picked.includes(o.id))
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
 
@@ -107,7 +114,7 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
               To pack: {plural(queue.bags, 'bag')} across {plural(queue.orders, 'order')}
             </h2>
             <Link to="/admin" className="text-sm font-medium underline underline-offset-3">
-              Open the roast sheet
+              Open Roast day
             </Link>
           </div>
           <ul className="flex flex-wrap gap-2">
@@ -127,7 +134,7 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
 
       <StatusPills orders={orders} onPick={() => setPicked([])} />
 
-      <section aria-label="Order list" className="min-w-0 rounded-[4px] border bg-paper">
+      <section aria-label="Order list" className="@container min-w-0 rounded-[4px] border bg-paper">
         <div className="flex flex-wrap gap-3 border-b px-6 py-4">
           <label className="relative block max-w-[520px] flex-[1_1_260px]">
             <span className="sr-only">Search orders</span>
@@ -149,6 +156,7 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
             >
               <option value="30">Last 30 days</option>
               <option value="today">Today</option>
+              <option value="all">All time</option>
             </Select>
           </label>
         </div>
@@ -157,15 +165,10 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
           <div role="region" aria-label="Bulk actions" className="flex flex-wrap items-center gap-3 border-b bg-sand px-6 py-3">
             <span className="font-semibold">{picked.length} selected</span>
             <button
+              ref={bulkRef}
               type="button"
               disabled={!pickedPaid.length}
-              onClick={() => {
-                setStatus(
-                  pickedPaid.map((o) => ({ id: o.id, status: 'packed' })),
-                  `${plural(pickedPaid.length, 'order')} marked packed`,
-                )
-                setPicked([])
-              }}
+              onClick={() => setConfirming(true)}
               className="min-h-11 rounded-[4px] border border-ink bg-ink px-4.5 text-sm font-semibold text-stone hover:bg-ink-2 disabled:border-dashed disabled:border-line-strong disabled:bg-sand disabled:text-ink-2"
             >
               Mark {pickedPaid.length} packed
@@ -175,9 +178,29 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
             </button>
           </div>
         )}
+        <ConfirmDialog
+          open={confirming}
+          title={`Mark ${plural(pickedPaid.length, 'order')} packed?`}
+          body={`${plural(pickedPaid.reduce((n, o) => n + bagCount(o), 0), 'bag')} in ${pickedPaid.map((o) => o.id).join(', ')}. ${
+            unticked ? `${plural(unticked, 'line')} not ticked as bagged on Roast day yet. ` : ''
+          }Their bags come off the shelf.`}
+          cancel="Keep packing"
+          ok={`Mark ${pickedPaid.length} packed`}
+          okClass={btnInk}
+          returnFocus={bulkRef}
+          onClose={() => setConfirming(false)}
+          onOk={() => {
+            setStatus(
+              pickedPaid.map((o) => ({ id: o.id, status: 'packed' })),
+              `${plural(pickedPaid.length, 'order')} marked packed`,
+            )
+            setConfirming(false)
+            setPicked([])
+          }}
+        />
 
         <div className="overflow-x-auto">
-          <div className="min-w-[900px]">
+          <div className="min-w-[560px]">
             <div className="grid grid-cols-[56px_minmax(0,1fr)] items-center border-b">
               <label className="flex min-h-11 items-center justify-center">
                 <input
@@ -188,11 +211,11 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
                 />
                 <span className="sr-only">Select all shown orders</span>
               </label>
-              <div aria-hidden="true" className="label grid grid-cols-[132px_minmax(170px,1.4fr)_150px_130px_150px_24px] gap-5 py-3 pr-6">
+              <div aria-hidden="true" className={cn(rowCols, 'label py-3')}>
                 <span>Order</span>
                 <span>Customer</span>
                 <span>Items</span>
-                <span className="text-right">Items total</span>
+                <span className="hidden text-right @min-[880px]:block">Items total</span>
                 <span>Status</span>
               </div>
             </div>
@@ -222,7 +245,7 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
                       preventScrollReset
                       data-order={o.id}
                       aria-label={`Open order ${o.id}, ${o.customer.name}, ${STATUS_LABEL[o.status]}`}
-                      className="grid grid-cols-[132px_minmax(170px,1.4fr)_150px_130px_150px_24px] items-center gap-5 py-4.5 pr-6 text-ink"
+                      className={cn(rowCols, 'items-center py-4.5 text-ink')}
                     >
                       <span className="flex flex-col gap-0.5">
                         <span className="font-mono text-sm font-medium">{o.id}</span>
@@ -233,14 +256,17 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
                         <span className="text-[13px] text-ash">{o.customer.city}</span>
                       </span>
                       <span className="flex items-center gap-2.5">
-                        <span className="flex">
+                        <span className="hidden @min-[880px]:flex">
                           {o.lines.slice(0, 3).map((l, i) => (
                             <Thumb key={i} src={l.image} className={cn('size-10 border-2 border-paper', i && '-ml-3.5')} />
                           ))}
                         </span>
-                        <span className="text-[13px] text-ink-2">{plural(bagCount(o), 'bag')}</span>
+                        <span className="flex flex-col gap-0.5">
+                          <span className="text-[13px] text-ink-2">{plural(bagCount(o), 'bag')}</span>
+                          <span className="font-mono text-sm font-medium @min-[880px]:hidden">{formatIDR(itemsTotal(o))}</span>
+                        </span>
                       </span>
-                      <span className="text-right font-mono text-sm font-medium">{formatIDR(itemsTotal(o))}</span>
+                      <span className="hidden text-right font-mono text-sm font-medium @min-[880px]:block">{formatIDR(itemsTotal(o))}</span>
                       <span>
                         <StatusPill status={o.status} />
                       </span>
@@ -253,7 +279,8 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
           </div>
         </div>
         <p className="px-6 py-4 text-sm text-ash">
-          Showing <strong className="font-semibold text-ink">{visible.length}</strong> recent orders
+          Showing <strong className="font-semibold text-ink">{plural(visible.length, 'order')}</strong>
+          {params.get('placed') === 'all' ? '' : params.get('placed') === 'today' ? ' from today' : ' from the last 30 days'}
         </p>
       </section>
     </div>
