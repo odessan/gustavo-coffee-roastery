@@ -4,6 +4,7 @@ import { GRINDS } from '@/lib/options'
 import type { CartLine } from '@/types'
 
 const KEY = 'gustavo-cart'
+const CLEARED = 'gustavo-cart-cleared-for'
 export const MAX_QTY = 10
 const SIZES: unknown[] = ['100g', '200g', '500g', '1kg']
 const GRIND_IDS: unknown[] = ['whole-bean', ...GRINDS.map((g) => g.id)]
@@ -21,6 +22,7 @@ interface CartState {
   add: (line: CartLine) => void
   setQty: (index: number, qty: number) => void
   remove: (index: number) => void
+  clearForOrder: (orderId: string) => void
 }
 
 const CartContext = createContext<CartState | null>(null)
@@ -65,10 +67,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const remove = (index: number) => setLines((prev) => prev.filter((_, i) => i !== index))
 
+  const clearForOrder = (orderId: string) => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(CLEARED) ?? '[]')
+      const done = Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : []
+      if (done.includes(orderId)) return
+      localStorage.setItem(CLEARED, JSON.stringify([...done, orderId].slice(-20)))
+    } catch {
+      return
+    }
+    setLines([])
+  }
+
   const count = lines.reduce((n, l) => n + l.qty, 0)
 
   return (
-    <CartContext.Provider value={{ lines, count, open, setOpen, add, setQty, remove }}>
+    <CartContext.Provider value={{ lines, count, open, setOpen, add, setQty, remove, clearForOrder }}>
       {children}
     </CartContext.Provider>
   )

@@ -82,6 +82,7 @@ public/images/          logo, coffee label images, roastery photos, textures
 | `/search` | Site search |
 | `/subscribe`, `/subscribe/build`, `/subscribe/checkout`, `/subscribe/manage` | Coffee subscription |
 | `/checkout` | Checkout (stops at review) |
+| `/order/:id/thanks` | Order confirmation (sample order `GCR-0003`; any other id shows "Order not found") |
 | `/learn/brew/:method` | Brewing guide |
 | `/journal`, `/journal/:slug` | Journal |
 | `/about`, `/expertise` | Our story, our expertise |

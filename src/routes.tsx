@@ -113,6 +113,11 @@ export const router = createBrowserRouter([
             lazy: page(() => import('@/pages/checkout'), 'CheckoutPage'),
             handle: nav({ section: 'shop', title: 'Checkout', deep: { label: 'Checkout', parent: '/shop' } }),
           },
+          {
+            path: 'order/:id/thanks',
+            lazy: page(() => import('@/pages/order-thanks'), 'OrderThanksPage'),
+            handle: nav({ section: 'shop', deep: { label: 'Shop', parent: '/shop' } }),
+          },
           { path: '*', lazy: page(() => import('@/pages/not-found'), 'NotFoundPage'), handle: nav({ title: 'Page not found' }) },
         ],
       },

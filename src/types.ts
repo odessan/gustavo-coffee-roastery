@@ -117,6 +117,15 @@ export interface Order {
   total: number
 }
 
+export interface PlacedOrder extends Order {
+  lines: (CartLine & { price: number; name: string; image: string })[]
+  subtotal: number
+  shipping?: number
+  contact: { email: string; phone: string }
+  address: { name: string; street: string; city: string; postal: string; note?: string }
+  sample?: boolean
+}
+
 export interface HelpTopic {
   slug: string
   title: string

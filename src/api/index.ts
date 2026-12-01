@@ -1,4 +1,4 @@
-import { sampleCustomer, sampleOrders } from '@/data/mock/account'
+import { sampleCustomer, sampleOrders, samplePlacedOrder } from '@/data/mock/account'
 import { articles } from '@/data/mock/articles'
 import { brewGuides } from '@/data/mock/brew-guides'
 import { coffees } from '@/data/mock/coffees'
@@ -13,6 +13,7 @@ import type {
   Customer,
   HelpTopic,
   Order,
+  PlacedOrder,
   RelatedCoffee,
   SearchResults,
   Subscription,
@@ -131,10 +132,17 @@ export async function signOut(): Promise<void> {
 
 export async function getOrders(): Promise<Order[]> {
   if (!(await getCustomer())?.sample) return []
-  return sampleOrders.map((o) => {
-    const lines = o.lines.map((l) => ({ ...l, price: coffees.find((c) => c.slug === l.slug)?.price ?? 0 }))
-    return { ...o, lines, total: lines.reduce((sum, l) => sum + l.price * l.qty, 0) }
-  })
+  return [
+    samplePlacedOrder,
+    ...sampleOrders.map((o) => {
+      const lines = o.lines.map((l) => ({ ...l, price: coffees.find((c) => c.slug === l.slug)?.price ?? 0 }))
+      return { ...o, lines, total: lines.reduce((sum, l) => sum + l.price * l.qty, 0) }
+    }),
+  ]
+}
+
+export async function getPlacedOrder(id: string): Promise<PlacedOrder | undefined> {
+  return samplePlacedOrder.id === id ? samplePlacedOrder : undefined
 }
 
 const SUBS = 'gustavo-subscriptions'
