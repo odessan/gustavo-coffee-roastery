@@ -14,7 +14,6 @@ import {
   Bean,
   ChevronRight,
   ChevronsUpDown,
-  CircleHelp,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -86,7 +85,7 @@ function Shell({ session }: { session: AdminSession }) {
               More
             </button>
           ) : (
-            <NavLink to="/admin" className="flex min-h-11 items-center">
+            <NavLink to="/admin" end className="flex min-h-11 items-center">
               <img src="/images/logo.webp" alt="Gustavo Coffee Roastery, admin home" className="h-[34px] w-auto" />
             </NavLink>
           )}
@@ -146,7 +145,6 @@ const GROUPS: { label: string; items: Item[] }[] = [
     label: 'Store',
     items: [
       { to: '/admin/settings', label: 'Settings', icon: SlidersHorizontal },
-      { to: '/admin/help', label: 'Help', icon: CircleHelp },
     ],
   },
 ]
@@ -163,7 +161,7 @@ function Sidebar({ session }: { session: AdminSession }) {
   return (
     <aside className="hidden flex-col gap-3 border-b bg-paper p-4 md:flex sidebar:sticky sidebar:top-0 sidebar:h-dvh sidebar:w-66 sidebar:shrink-0 sidebar:gap-9 sidebar:overflow-y-auto sidebar:border-r sidebar:border-b-0 sidebar:px-5 sidebar:pt-7 sidebar:pb-2">
       <div className="flex items-center justify-between gap-3 px-1">
-        <NavLink to="/admin" className="flex min-h-11 items-center">
+        <NavLink to="/admin" end className="flex min-h-11 items-center">
           <img src="/images/logo.webp" alt="Gustavo Coffee Roastery, admin home" className="h-[38px] w-auto sidebar:h-[46px]" />
         </NavLink>
         <span className="label rounded-full border border-line-strong px-2.5 py-1 text-ink-2">Admin</span>
@@ -288,12 +286,11 @@ function TabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: () => void })
   )
 }
 
-const MORE_PATHS = ['/admin/categories', '/admin/settings', '/admin/help']
+const MORE_PATHS = ['/admin/categories', '/admin/settings']
 
 const moreLinks: Item[] = [
   { to: '/admin/categories', label: 'Categories', icon: Tag },
   { to: '/admin/settings', label: 'Settings', icon: SlidersHorizontal },
-  { to: '/admin/help', label: 'Help', icon: CircleHelp },
 ]
 
 const moreRow = 'flex min-h-15 w-full items-center gap-3.5 border-t border-sand pr-2 pl-1 text-base font-medium text-ink'
