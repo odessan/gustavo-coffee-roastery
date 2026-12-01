@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { redirect, type LoaderFunctionArgs } from 'react-router'
+import { redirect, useSearchParams, type LoaderFunctionArgs } from 'react-router'
 import { getAdminSession } from '@/api/admin'
 
 export async function adminLoader({ request }: LoaderFunctionArgs) {
@@ -13,4 +13,15 @@ export function useAdminTitle(title: string) {
   useEffect(() => {
     document.title = `${title} · Admin · Gustavo Coffee Roastery`
   }, [title])
+}
+
+export function useUrlFilters() {
+  const [params, setParams] = useSearchParams()
+  const set = (key: string, value: string, fallback: string) => {
+    const next = new URLSearchParams(params)
+    if (value === fallback) next.delete(key)
+    else next.set(key, value)
+    setParams(next, { replace: true, preventScrollReset: true })
+  }
+  return { params, set, clear: () => setParams({}, { replace: true, preventScrollReset: true }) }
 }

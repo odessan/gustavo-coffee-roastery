@@ -150,7 +150,8 @@
   background: var(--foreground);
   color: var(--background);
 }
-:root:has(.admin) [data-slot="sheet-overlay"] {
+:root:has(.admin) [data-slot="sheet-overlay"],
+:root:has(.admin) [data-slot="dialog-overlay"] {
   background: color-mix(in oklab, var(--deep) 45%, transparent);
   backdrop-filter: none;
 }
@@ -168,10 +169,14 @@
 }
 .admin .bg-roast {
   --background: #1d1a17;
+  --surface: #1d1a17;
+  --muted: color-mix(in oklab, #f3f1ec 12%, #1d1a17);
   --foreground: #f3f1ec;
   --foreground-soft: #d9d4ca;
   --muted-foreground: #bdb6a9;
   --border: #4b463e;
+  --input: #6e685e;
+  --brand: color-mix(in oklab, #8c2a1b 40%, #f3f1ec);
   --ring: #f3f1ec;
   color: var(--foreground);
 }

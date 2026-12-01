@@ -9,6 +9,7 @@ const page =
   async () => ({ Component: (await load())[name] as React.ComponentType })
 
 const admin = (title: string, deep?: boolean) => ({ title, deep })
+const productForm = page(() => import('@/pages/admin/product'), 'ProductFormPage')
 const notBuilt = page(() => import('@/pages/admin/not-built'), 'NotBuiltPage')
 
 export const router = createBrowserRouter([
@@ -28,7 +29,9 @@ export const router = createBrowserRouter([
     },
     children: [
       { index: true, lazy: page(() => import('@/pages/admin/dashboard'), 'DashboardPage'), handle: admin('Roast day') },
-      { path: 'products', lazy: notBuilt, handle: admin('Products') },
+      { path: 'products', lazy: page(() => import('@/pages/admin/products'), 'ProductsPage'), handle: admin('Products') },
+      { path: 'products/new', lazy: productForm, handle: admin('Add coffee', true) },
+      { path: 'products/:slug', lazy: productForm, handle: admin('Edit coffee', true) },
       { path: 'inventory', lazy: notBuilt, handle: admin('Inventory') },
       { path: 'categories', lazy: notBuilt, handle: admin('Categories') },
       { path: 'settings', lazy: notBuilt, handle: admin('Settings') },

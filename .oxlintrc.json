@@ -22,7 +22,7 @@
       "rules": { "no-restricted-imports": "off" }
     },
     {
-      "files": ["src/components/ui/**", "src/cart/cart-context.tsx", "src/components/admin/orders-provider.tsx"],
+      "files": ["src/components/ui/**", "src/cart/cart-context.tsx", "src/components/admin/orders-provider.tsx", "src/components/admin/products-provider.tsx"],
       "rules": { "react/only-export-components": "off" }
     }
   ]

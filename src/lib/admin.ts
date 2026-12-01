@@ -59,6 +59,14 @@ export function filterOrders(orders: AdminOrder[], params: URLSearchParams) {
 
 export const untickedCount = (o: AdminOrder, ticks: Record<string, boolean>) => o.lines.filter((_, i) => !ticks[`${o.id}:${i}`]).length
 
+export const pillBtn =
+  'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-paper px-4 text-sm font-medium transition-colors duration-150 hover:bg-sand aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-stone'
+
+export const btn = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-[4px] border px-[18px] text-sm font-semibold whitespace-nowrap transition-colors duration-150'
+export const btnInk = cn(btn, 'border-ink bg-ink text-stone hover:bg-ink-2 disabled:border-dashed disabled:border-line-strong disabled:bg-sand disabled:text-ink-2')
+export const btnGhost = cn(btn, 'border-line-strong bg-paper text-ink hover:bg-sand disabled:opacity-50')
+export const btnDanger = cn(btn, 'border-cherry bg-cherry text-paper hover:border-roast hover:bg-roast')
+
 export const actionBtn = (blocked: boolean) =>
   cn(
     'flex min-h-13 w-full items-center justify-center rounded-[4px] border font-semibold transition-colors duration-150',

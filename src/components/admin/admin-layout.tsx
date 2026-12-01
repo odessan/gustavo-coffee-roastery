@@ -24,9 +24,9 @@ import {
   Tag,
   X,
 } from 'lucide-react'
-import { getCoffees } from '@/api'
 import { adminSignOut } from '@/api/admin'
 import { OrdersProvider, UndoToast, useAdminOrders } from '@/components/admin/orders-provider'
+import { ProductsProvider, useAdminProducts } from '@/components/admin/products-provider'
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { useSheetHistory } from '@/lib/nav'
 import { cn } from '@/lib/utils'
@@ -57,7 +57,9 @@ export function AdminLayout() {
   const session = useLoaderData() as AdminSession
   return (
     <OrdersProvider>
-      <Shell session={session} />
+      <ProductsProvider>
+        <Shell session={session} />
+      </ProductsProvider>
     </OrdersProvider>
   )
 }
@@ -65,6 +67,8 @@ export function AdminLayout() {
 function Shell({ session }: { session: AdminSession }) {
   const { deep } = useHandle()
   const [more, setMore] = useState(false)
+  const orders = useAdminOrders()
+  const { toast } = useAdminProducts()
 
   return (
     <div className="admin min-h-dvh bg-stone text-[15px] leading-normal text-ink md:flex md:flex-col sidebar:flex-row">
@@ -92,7 +96,7 @@ function Shell({ session }: { session: AdminSession }) {
       </main>
       {!deep && <TabBar moreOpen={more} onMore={() => setMore(true)} />}
       <MoreSheet open={more} setOpen={setMore} session={session} />
-      <UndoToast />
+      <UndoToast toast={toast ?? (orders.toast && { message: orders.toast.message, undo: orders.undo })} />
     </div>
   )
 }
@@ -110,11 +114,8 @@ function Initials({ className }: { className?: string }) {
 
 function useCounts() {
   const { orders } = useAdminOrders()
-  const [products, setProducts] = useState<number>()
-  useEffect(() => {
-    getCoffees().then((c) => setProducts(c.length))
-  }, [])
-  return { products, toPack: orders?.filter((o) => o.status === 'paid').length }
+  const { products } = useAdminProducts()
+  return { products: products?.length, toPack: orders?.filter((o) => o.status === 'paid').length }
 }
 
 type Item = { to: string; label: string; icon: ComponentType<{ className?: string }>; end?: boolean }
@@ -148,7 +149,7 @@ const navItem = ({ isActive }: { isActive: boolean }) =>
 function Sidebar({ session }: { session: AdminSession }) {
   const { products, toPack } = useCounts()
   return (
-    <aside className="hidden flex-col gap-3 border-b bg-paper p-4 md:flex sidebar:sticky sidebar:top-0 sidebar:h-dvh sidebar:w-66 sidebar:shrink-0 sidebar:gap-9 sidebar:overflow-y-auto sidebar:border-r sidebar:border-b-0 sidebar:px-5 sidebar:py-7">
+    <aside className="hidden flex-col gap-3 border-b bg-paper p-4 md:flex sidebar:sticky sidebar:top-0 sidebar:h-dvh sidebar:w-66 sidebar:shrink-0 sidebar:gap-9 sidebar:overflow-y-auto sidebar:border-r sidebar:border-b-0 sidebar:px-5 sidebar:pt-7 sidebar:pb-2">
       <div className="flex items-center justify-between gap-3 px-1">
         <NavLink to="/admin" className="flex min-h-11 items-center">
           <img src="/images/logo.webp" alt="Gustavo Coffee Roastery, admin home" className="h-[38px] w-auto sidebar:h-[46px]" />
@@ -174,7 +175,7 @@ function Sidebar({ session }: { session: AdminSession }) {
           </div>
         ))}
       </nav>
-      <div className="flex items-center gap-4 sidebar:mt-auto sidebar:flex-col sidebar:items-stretch">
+      <div className="flex items-center gap-4 sidebar:mt-auto sidebar:flex-col sidebar:items-stretch sidebar:gap-4">
         <a
           href="/"
           target="_blank"
@@ -184,7 +185,9 @@ function Sidebar({ session }: { session: AdminSession }) {
           View storefront<span className="sr-only"> (opens in a new tab)</span>
           <ArrowUpRight className="ml-auto size-4" />
         </a>
-        <AccountMenu session={session} />
+        <div className="contents sidebar:-mx-5 sidebar:block sidebar:border-t sidebar:px-3 sidebar:pt-2">
+          <AccountMenu session={session} />
+        </div>
       </div>
     </aside>
   )

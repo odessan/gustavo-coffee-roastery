@@ -64,7 +64,7 @@ src/
     common/             shared form fields, photo hero, placeholders, origin map
     journal/            article card
     subscription/       subscription builder pieces and coffee picker
-    admin/              store admin layout, orders state and order parts
+    admin/              store admin layout, orders and products state, shared parts
   pages/                one file per route (admin pages in pages/admin/)
   lib/                  navigation, formatting, shared lists (flavours, processes, grinds)
   routes.tsx            route table
@@ -89,7 +89,8 @@ public/images/          logo, coffee label images, roastery photos, textures
 | `/account` | Customer account (sample data) |
 | `/help/:topic` | Shipping, returns, FAQ |
 | `/admin/sign-in` | Store admin sign-in (mock: any email and password, not secure) |
-| `/admin/orders`, `/admin/orders/:id` | Store admin orders (sample data); other admin pages are placeholders |
+| `/admin/orders`, `/admin/orders/:id` | Store admin orders (sample data) |
+| `/admin/products`, `/admin/products/new`, `/admin/products/:slug` | Store admin products: list, add and edit coffee (edits stay in this browser tab until a backend exists); Inventory, Categories, Settings and Help are placeholders |
 
 ## Working on the code
 

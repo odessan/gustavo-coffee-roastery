@@ -172,3 +172,44 @@ export interface AdminOrder {
 export interface AdminSession {
   email: string
 }
+
+export type ProductStatus = 'live' | 'hidden' | 'draft'
+
+export interface ProductSize {
+  on: boolean
+  price?: number
+  oldPrice?: number
+  stock?: number
+}
+
+export interface FlavorProfile {
+  acidity?: number
+  sweetness?: number
+  body?: number
+}
+
+export interface AdminProduct {
+  slug: string
+  name: string
+  category: RoastCategory | ''
+  description: string
+  country: string
+  region: string
+  altitude: string
+  variety: string
+  producer: string
+  harvest: string
+  process: string
+  roast: string
+  notes: string[]
+  flavorFamilies: FlavorFamily[]
+  profile: FlavorProfile
+  sizes: Record<Size, ProductSize>
+  listed: Size
+  grinds: Grind[]
+  status: ProductStatus
+  isNew: boolean
+  lowStockEmail: boolean
+  lowStockAlert?: number
+  image?: string
+}

@@ -2,8 +2,10 @@ import { useBeforeUnload, useBlocker } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
-export function LeaveGuard({ when, what }: { when: boolean; what: string }) {
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => when && currentLocation.pathname !== nextLocation.pathname)
+export function LeaveGuard({ when, what, text }: { when: boolean; what?: string; text?: string }) {
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) => when && currentLocation.pathname !== nextLocation.pathname && !nextLocation.state?.skipGuard,
+  )
   useBeforeUnload((e) => {
     if (when) e.preventDefault()
   })
@@ -14,7 +16,7 @@ export function LeaveGuard({ when, what }: { when: boolean; what: string }) {
         <div className="flex flex-col gap-2">
           <DialogTitle className="font-heading text-[22px] font-semibold">Leave this page?</DialogTitle>
           <DialogDescription className="text-[15px] leading-[1.55] text-ink-2">
-            {what} isn’t sent yet. If you leave, what you typed is lost.
+            {text ?? `${what} isn’t sent yet. If you leave, what you typed is lost.`}
           </DialogDescription>
         </div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

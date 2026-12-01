@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { getAdminOrders, updateOrderStatus } from '@/api/admin'
+import { cn } from '@/lib/utils'
 import type { AdminOrder, AdminOrderStatus } from '@/types'
 
 type Change = { id: string; status: AdminOrderStatus; tracking?: string }
@@ -73,20 +74,25 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   return <OrdersContext value={value}>{children}</OrdersContext>
 }
 
-export function UndoToast() {
-  const { toast, undo } = useAdminOrders()
+export function UndoToast({ toast }: { toast?: { message: string; undo?: () => void } }) {
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 flex justify-center md:bottom-8">
+    <div
+      role="status"
+      className="pointer-events-none fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 flex justify-center md:bottom-8 [:root:has([data-save-bar])_&]:bottom-[calc(140px+env(safe-area-inset-bottom))] md:[:root:has([data-save-bar])_&]:bottom-28"
+    >
       {toast && (
-        <div className="bg-roast pointer-events-auto flex min-w-0 items-center gap-4 rounded-[4px] py-1.5 pr-1.5 pl-4 text-sm shadow-[0_16px_40px_rgb(23_21_18/0.3)] max-md:w-full max-md:justify-between">
+        <div
+          className={cn(
+            'bg-roast pointer-events-auto flex min-h-14 min-w-0 items-center gap-4 rounded-[4px] py-1.5 pl-4 text-sm shadow-[0_16px_40px_rgb(23_21_18/0.3)] max-md:w-full max-md:justify-between',
+            toast.undo ? 'pr-1.5' : 'pr-5',
+          )}
+        >
           <span>{toast.message}</span>
-          <button
-            type="button"
-            onClick={undo}
-            className="min-h-11 shrink-0 rounded-[4px] bg-ink px-4 font-semibold text-stone"
-          >
-            Undo
-          </button>
+          {toast.undo && (
+            <button type="button" onClick={toast.undo} className="min-h-11 shrink-0 rounded-[4px] bg-ink px-4 font-semibold text-stone">
+              Undo
+            </button>
+          )}
         </div>
       )}
     </div>

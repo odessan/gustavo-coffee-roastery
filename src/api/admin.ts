@@ -1,10 +1,12 @@
 import { sampleAdminOrders } from '@/data/mock/admin-orders'
+import { draftProducts } from '@/data/mock/admin-products'
 import { coffees } from '@/data/mock/coffees'
 import { ADMIN_FLOW } from '@/lib/admin'
-import type { AdminOrder, AdminOrderStatus, AdminSession } from '@/types'
+import type { AdminOrder, AdminOrderStatus, AdminProduct, AdminSession, Coffee, Size } from '@/types'
 
 const SESSION = 'gustavo-admin-session'
 const ORDERS = 'gustavo-admin-orders'
+const PRODUCTS = 'gustavo-admin-products'
 
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
 
@@ -83,4 +85,56 @@ export async function updateOrderStatus(
   })
   write(sessionStorage, ORDERS, orders)
   return orders
+}
+
+const SIZES: Size[] = ['100g', '200g', '500g', '1kg']
+
+function fromCoffee(c: Coffee): AdminProduct {
+  return {
+    slug: c.slug,
+    name: c.name,
+    category: c.category,
+    description: '',
+    country: c.country,
+    region: c.region,
+    altitude: c.altitude,
+    variety: c.variety,
+    producer: c.producer ?? '',
+    harvest: c.harvest ?? '',
+    process: c.process,
+    roast: c.roast,
+    notes: c.notes,
+    flavorFamilies: c.flavorFamilies,
+    profile: {},
+    sizes: Object.fromEntries(
+      SIZES.map((s) => [s, s === '200g' ? { on: true, price: c.price, oldPrice: c.compareAtPrice } : { on: c.sizes.includes(s) }]),
+    ) as AdminProduct['sizes'],
+    listed: '200g',
+    grinds: ['whole-bean', 'coarse', 'medium', 'fine'],
+    status: 'live',
+    isNew: c.isNew,
+    lowStockEmail: true,
+    lowStockAlert: 10,
+    image: c.image,
+  }
+}
+
+export async function getAdminProducts(): Promise<AdminProduct[]> {
+  return read<AdminProduct[]>(sessionStorage, PRODUCTS) ?? [...coffees.map(fromCoffee), ...draftProducts]
+}
+
+async function putProducts(products: AdminProduct[]) {
+  sessionStorage.setItem(PRODUCTS, JSON.stringify(products))
+  return products
+}
+
+export async function saveAdminProduct(product: AdminProduct, previousSlug?: string): Promise<AdminProduct[]> {
+  const all = await getAdminProducts()
+  if (all.some((p) => p.slug === product.slug && p.slug !== previousSlug)) throw new Error('That web address is already used by another coffee.')
+  const i = all.findIndex((p) => p.slug === previousSlug)
+  return putProducts(i < 0 ? [...all, product] : all.with(i, product))
+}
+
+export async function deleteAdminProduct(slug: string): Promise<AdminProduct[]> {
+  return putProducts((await getAdminProducts()).filter((p) => p.slug !== slug))
 }

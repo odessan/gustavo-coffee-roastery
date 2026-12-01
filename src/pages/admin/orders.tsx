@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { Link, Outlet, useLocation, useParams, useSearchParams } from 'react-router'
+import { Link, Outlet, useLocation, useParams } from 'react-router'
 import { ChevronRight, Search } from 'lucide-react'
-import { useAdminTitle } from '@/lib/admin-route'
+import { useAdminTitle, useUrlFilters } from '@/lib/admin-route'
 import {LineList, SampleChip, StatusPill, Thumb, TickLines} from '@/components/admin/order-parts'
 import { useAdminOrders } from '@/components/admin/orders-provider'
+import { Select } from '@/components/admin/select'
 import { Input } from '@/components/ui/input'
 import { bagCount, fieldClass, filterOrders, grindShort, itemsTotal, plural, STATUS_LABEL, whenPlaced } from '@/lib/admin'
-import { actionBtn, packLabel, roastSheet, untickedCount } from '@/lib/admin'
+import { actionBtn, packLabel, pillBtn, roastSheet, untickedCount } from '@/lib/admin'
 import { formatIDR } from '@/lib/format'
 import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
@@ -19,8 +20,6 @@ const TABS: [AdminOrderStatus | 'all', string][] = [
   ['shipped', 'Shipped'],
   ['delivered', 'Delivered'],
 ]
-
-const pill = 'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-paper px-4 text-sm font-medium transition-colors duration-150 hover:bg-sand aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-stone'
 
 export function OrdersPage() {
   const { orders } = useAdminOrders()
@@ -39,14 +38,8 @@ export function OrdersPage() {
 }
 
 function useFilters() {
-  const [params, setParams] = useSearchParams()
-  const set = (key: string, value: string, fallback: string) => {
-    const next = new URLSearchParams(params)
-    if (value === fallback) next.delete(key)
-    else next.set(key, value)
-    setParams(next, { replace: true, preventScrollReset: true })
-  }
-  return { params, status: params.get('status') ?? 'all', set, clear: () => setParams({}, { replace: true, preventScrollReset: true }) }
+  const filters = useUrlFilters()
+  return { ...filters, status: filters.params.get('status') ?? 'all' }
 }
 
 function StatusPills({ orders, onPick }: { orders: AdminOrder[]; onPick?: () => void }) {
@@ -62,7 +55,7 @@ function StatusPills({ orders, onPick }: { orders: AdminOrder[]; onPick?: () => 
             set('status', id, 'all')
             onPick?.()
           }}
-          className={pill}
+          className={pillBtn}
         >
           {label}
           <span className="font-mono text-xs opacity-70">{orders.filter((o) => id === 'all' || o.status === id).length}</span>
@@ -149,14 +142,14 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
           </label>
           <label className="ml-auto flex items-center gap-2 text-sm text-ink-2">
             Placed
-            <select
+            <Select
               value={params.get('placed') ?? '30'}
               onChange={(e) => set('placed', e.target.value, '30')}
               className="min-h-11 rounded-[4px] border border-line-strong bg-paper px-3 text-sm text-ink"
             >
               <option value="30">Last 30 days</option>
               <option value="today">Today</option>
-            </select>
+            </Select>
           </label>
         </div>
 

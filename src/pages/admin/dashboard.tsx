@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Check, Package, Printer, ShoppingBag, Truck, type LucideIcon } from 'lucide-react'
+import { Check, Package, Plus, Printer, ShoppingBag, Truck, type LucideIcon } from 'lucide-react'
 import { SampleChip, Thumb } from '@/components/admin/order-parts'
 import { useAdminOrders } from '@/components/admin/orders-provider'
-import { ADMIN_FLOW, bagCount, grindShort, itemsTotal, kg, plural, roastSheet, shelfLabel, whenPlaced, type RoastLine } from '@/lib/admin'
+import { ADMIN_FLOW, bagCount, btnGhost, btnInk, grindShort, itemsTotal, kg, plural, roastSheet, shelfLabel, whenPlaced, type RoastLine } from '@/lib/admin'
 import { useAdminTitle } from '@/lib/admin-route'
 import { formatIDR } from '@/lib/format'
 import { useMedia } from '@/lib/use-media'
@@ -12,9 +12,6 @@ import type { AdminOrder, AdminOrderStatus } from '@/types'
 
 const DAY = 86_400_000
 const card = 'rounded-[4px] border bg-paper'
-const btn = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-[4px] border px-[18px] text-sm font-semibold whitespace-nowrap transition-colors duration-150'
-const btnInk = cn(btn, 'border-ink bg-ink text-stone hover:bg-ink-2')
-const btnGhost = cn(btn, 'border-line-strong bg-paper text-ink hover:bg-sand')
 const link = 'font-medium text-cherry underline underline-offset-3 hover:text-ink'
 
 const today = () => new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -40,7 +37,9 @@ function useRoastTicks(rows: RoastLine[]) {
 function DesktopDashboard({ orders }: { orders: AdminOrder[] }) {
   const sheet = roastSheet(orders)
   const { isDone, toggle, bagged } = useRoastTicks(sheet.rows)
-  const cols = 'grid grid-cols-[minmax(220px,2fr)_72px_120px_64px_120px_minmax(110px,1fr)] items-center gap-5'
+  const cols =
+    'grid grid-cols-[minmax(0,1fr)_44px_104px_80px] items-center gap-4 @min-[760px]:grid-cols-[minmax(220px,2fr)_72px_120px_64px_120px_minmax(110px,1fr)] @min-[760px]:gap-5'
+  const wideOnly = 'hidden @min-[760px]:block'
 
   return (
     <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-8 px-[clamp(20px,4vw,56px)] pt-11 pb-18">
@@ -60,6 +59,10 @@ function DesktopDashboard({ orders }: { orders: AdminOrder[] }) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <SampleChip>Sample orders</SampleChip>
+          <Link to="/admin/products/new" className={btnGhost}>
+            <Plus className="size-[18px]" />
+            Add coffee
+          </Link>
           <Link to="/admin/roast-sheet" className={btnInk}>
             <Printer className="size-[18px]" />
             Print roast sheet
@@ -81,12 +84,16 @@ function DesktopDashboard({ orders }: { orders: AdminOrder[] }) {
             <SheetTotals bags={sheet.bags} grams={sheet.grams} orders={sheet.orders} />
           </div>
 
-          <div className="overflow-x-auto">
-            <div role="table" aria-label="Roast sheet" className="min-w-[760px]">
+          <div className="@container">
+            <div role="table" aria-label="Roast sheet">
               <div role="row" className={cn(cols, 'label pb-2.5')}>
                 <span role="columnheader">Coffee</span>
-                <span role="columnheader">Size</span>
-                <span role="columnheader">Grind</span>
+                <span role="columnheader" className={wideOnly}>
+                  Size
+                </span>
+                <span role="columnheader" className={wideOnly}>
+                  Grind
+                </span>
                 <span role="columnheader" className="text-right">
                   Bags
                 </span>
@@ -104,15 +111,15 @@ function DesktopDashboard({ orders }: { orders: AdminOrder[] }) {
                       <Thumb src={r.image} className="size-11" />
                       <span className={cn('text-base font-semibold', done && 'text-ash line-through')}>
                         {r.name}
-                        <span className="sr-only">
-                          , {r.size}, {grindShort(r.grind)}
+                        <span className="block text-[13px] font-normal text-ink-2 @min-[760px]:sr-only">
+                          <span className="font-mono">{r.size}</span> · {grindShort(r.grind)}
                         </span>
                       </span>
                     </label>
-                    <span role="cell" className="font-mono text-sm">
+                    <span role="cell" className={cn(wideOnly, 'font-mono text-sm')}>
                       {r.size}
                     </span>
-                    <span role="cell" className="text-sm text-ink-2">
+                    <span role="cell" className={cn(wideOnly, 'text-sm text-ink-2')}>
                       {grindShort(r.grind)}
                     </span>
                     <span role="cell" className="text-right font-mono text-lg font-medium">
@@ -429,11 +436,11 @@ function PhoneDashboard({ orders }: { orders: AdminOrder[] }) {
         <EmptySheet />
       ) : (
         <section aria-labelledby="rq-h" className="bg-roast flex flex-col gap-3.5 rounded-[4px] px-5 pt-5.5 pb-5">
-          <div className="flex items-baseline justify-between gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h2 id="rq-h" className="text-2xl">
               Roast and pack
             </h2>
-            <span className="font-mono text-sm text-ink-2">
+            <span className="font-mono text-sm whitespace-nowrap text-ink-2">
               {plural(sheet.bags, 'bag')} · {kg(sheet.grams)} kg
             </span>
           </div>
