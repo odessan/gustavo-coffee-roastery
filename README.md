@@ -93,7 +93,7 @@ public/images/          logo, coffee label images, roastery photos, textures
 | `/admin/products`, `/admin/products/new`, `/admin/products/:slug` | Store admin products: list, add and edit coffee (edits stay in this browser tab until a backend exists) |
 | `/admin/inventory` | Store admin stock by size: adjust, log a roast batch, stock history (sample stock; packing an order takes its bags out) |
 | `/admin/categories` | Store admin categories: rename, shop pill label, web address, description, show on shop, reorder, add, delete when empty (edits stay in this browser tab until a backend exists) |
-| `/admin/settings` | Placeholder, not built yet |
+| `/admin/settings` | Store admin settings: store details, price format, shipping (live rates or flat zones, cut-off, free-shipping threshold), payment methods, staff, notification emails. Shipping and payment are not connected; edits stay in this browser tab until a backend exists |
 | `/admin/help` | Placeholder, not planned (skipped) |
 
 ## Working on the code

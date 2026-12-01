@@ -1,17 +1,19 @@
 import { sampleCategories } from '@/data/mock/admin-categories'
+import { defaultSettings } from '@/data/mock/admin-settings'
 import { sampleAdminOrders } from '@/data/mock/admin-orders'
 import { draftProducts } from '@/data/mock/admin-products'
 import { sampleStock, sampleStockMoves } from '@/data/mock/admin-stock'
 import { coffees } from '@/data/mock/coffees'
 import { ADMIN_FLOW } from '@/lib/admin'
 import { categoryProblem, categorySlug } from '@/lib/admin-products'
-import type { AdminCategory, AdminOrder, AdminOrderStatus, AdminProduct, AdminSession, Coffee, Size, StockEntry } from '@/types'
+import type { AdminCategory, AdminOrder, AdminOrderStatus, AdminProduct, AdminSession, Coffee, Size, StockEntry, StoreSettings } from '@/types'
 
 const SESSION = 'gustavo-admin-session'
 const ORDERS = 'gustavo-admin-orders'
 const PRODUCTS = 'gustavo-admin-products'
 const STOCK = 'gustavo-admin-stock'
 const CATEGORIES = 'gustavo-admin-categories'
+const SETTINGS = 'gustavo-admin-settings'
 
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
 
@@ -225,5 +227,35 @@ export async function saveCategories(categories: AdminCategory[]): Promise<Admin
   if ((await getAdminProducts()).some((p) => p.category && !kept.has(p.category))) throw new Error('A deleted category still has coffees. Move them first.')
   const next = categories.map((c) => ({ ...c, name: c.name.trim(), pill: c.pill.trim(), slug: categorySlug(c), description: c.description.trim() }))
   write(sessionStorage, CATEGORIES, next)
+  return next
+}
+
+export function settingsErrors(s: StoreSettings) {
+  const errors: Partial<Record<'name' | 'email' | 'notifyEmail', string>> = {}
+  if (!s.name.trim()) errors.name = 'Enter the store name.'
+  if (!isEmail(s.email)) errors.email = 'Enter an email address like name@example.com.'
+  if (s.notifyEmail.trim() && !isEmail(s.notifyEmail)) errors.notifyEmail = 'Enter an email address, or leave it empty.'
+  return errors
+}
+
+export async function getSettings(): Promise<StoreSettings> {
+  return { ...defaultSettings, ...read<StoreSettings>(sessionStorage, SETTINGS) }
+}
+
+export async function saveSettings(settings: StoreSettings): Promise<StoreSettings> {
+  if (Object.keys(settingsErrors(settings)).length) throw new Error('Fix the fields marked in red, then save again.')
+  const trim = (v: string) => v.trim()
+  const next = {
+    ...settings,
+    name: trim(settings.name),
+    email: trim(settings.email),
+    whatsapp: trim(settings.whatsapp),
+    days: trim(settings.days),
+    address: trim(settings.address),
+    city: trim(settings.city),
+    notifyEmail: trim(settings.notifyEmail),
+    zones: settings.zones.map((z) => ({ ...z, name: trim(z.name), days: trim(z.days) })),
+  }
+  write(sessionStorage, SETTINGS, next)
   return next
 }

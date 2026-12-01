@@ -232,3 +232,30 @@ export interface AdminCategory {
   description: string
   show: boolean
 }
+
+export type PaymentMethod = 'qris' | 'ewallet' | 'va' | 'card'
+export type AdminNotice = 'low' | 'sold' | 'paid' | 'sheet'
+
+export interface ShippingZone {
+  id: string
+  name: string
+  rate?: number
+  days: string
+}
+
+export interface StoreSettings {
+  name: string
+  email: string
+  whatsapp: string
+  days: string
+  address: string
+  city: string
+  priceFormat: 'dot' | 'comma'
+  rates: 'flat' | 'live'
+  zones: ShippingZone[]
+  cutoff: string
+  freeOver?: number
+  methods: PaymentMethod[]
+  notifyEmail: string
+  notices: Record<AdminNotice, boolean>
+}

@@ -1,3 +1,4 @@
+import type { ChangeEvent } from 'react'
 import { cn } from '@/lib/utils'
 import type { AdminOrder, AdminOrderStatus, Grind, Size } from '@/types'
 
@@ -119,3 +120,25 @@ export function roastSheet(orders: AdminOrder[]) {
 
 export const kg = (g: number) => (g / 1000).toLocaleString('en-US', { maximumFractionDigits: 2 })
 export const weight = (g: number) => (g >= 1000 ? `${kg(g)} kg` : `${g} g`)
+
+export const moneyText = (n?: number) => (n === undefined ? '' : n.toLocaleString('id-ID'))
+export const parseMoney = (s: string) => (s.replace(/\D/g, '') ? Number(s.replace(/\D/g, '')) : undefined)
+const digitsOf = (s: string) => s.replace(/\D/g, '')
+
+export function money(e: ChangeEvent<HTMLInputElement>, prev: string) {
+  const el = e.target
+  let digits = digitsOf(el.value)
+  let caret = digitsOf(el.value.slice(0, el.selectionStart ?? el.value.length)).length
+  const kind = (e.nativeEvent as InputEvent).inputType
+  if (digits === digitsOf(prev) && el.value.length < prev.length) {
+    if (kind === 'deleteContentBackward' && caret > 0) caret -= 1
+    if (kind === 'deleteContentBackward' || kind === 'deleteContentForward') digits = digits.slice(0, caret) + digits.slice(caret + 1)
+  }
+  const next = moneyText(parseMoney(digits.slice(0, 12)))
+  requestAnimationFrame(() => {
+    let i = 0
+    for (let seen = 0; i < next.length && seen < caret; i++) if (/\d/.test(next[i])) seen++
+    if (document.activeElement === el) el.setSelectionRange(i, i)
+  })
+  return next
+}

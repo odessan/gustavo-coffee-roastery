@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useNavigation, useParams, useSearchParams } from 'react-router'
 import { Check, ChevronLeft, ImagePlus, Plus, TriangleAlert, X } from 'lucide-react'
 import { ConfirmDialog } from '@/components/admin/confirm-dialog'
 import { Select } from '@/components/admin/select'
 import { useAdminProducts } from '@/components/admin/products-provider'
 import { LeaveGuard } from '@/components/common/leave-guard'
-import { btnGhost, btnInk, btnSaved, fieldClass, floatBar, grindShort, pillBtn, plural } from '@/lib/admin'
+import { btnGhost, btnInk, btnSaved, fieldClass, floatBar, grindShort, money, moneyText, parseMoney, pillBtn, plural } from '@/lib/admin'
 import { BASES, composeProcess, parseProcess, ROAST_SHORT, ROAST_TONE, ROASTS, SIZES, slugify, STATUS_HINT, STATUS_TEXT } from '@/lib/admin-products'
 import { useAdminTitle } from '@/lib/admin-route'
 import { FLAVORS } from '@/lib/flavors'
@@ -53,28 +53,6 @@ const PROFILE: [keyof FlavorProfile, string, string, string][] = [
   ['body', 'Body', 'Tea-like', 'Heavy'],
 ]
 
-const num = (n?: number) => (n === undefined ? '' : n.toLocaleString('id-ID'))
-const parse = (s: string) => (s.replace(/\D/g, '') ? Number(s.replace(/\D/g, '')) : undefined)
-const digitsOf = (s: string) => s.replace(/\D/g, '')
-
-function money(e: ChangeEvent<HTMLInputElement>, prev: string) {
-  const el = e.target
-  let digits = digitsOf(el.value)
-  let caret = digitsOf(el.value.slice(0, el.selectionStart ?? el.value.length)).length
-  const kind = (e.nativeEvent as InputEvent).inputType
-  if (digits === digitsOf(prev) && el.value.length < prev.length) {
-    if (kind === 'deleteContentBackward' && caret > 0) caret -= 1
-    if (kind === 'deleteContentBackward' || kind === 'deleteContentForward') digits = digits.slice(0, caret) + digits.slice(caret + 1)
-  }
-  const next = num(parse(digits.slice(0, 12)))
-  requestAnimationFrame(() => {
-    let i = 0
-    for (let seen = 0; i < next.length && seen < caret; i++) if (/\d/.test(next[i])) seen++
-    if (document.activeElement === el) el.setSelectionRange(i, i)
-  })
-  return next
-}
-
 function toForm(p?: AdminProduct): Form {
   const proc = parseProcess(p?.process ?? '')
   return {
@@ -96,7 +74,7 @@ function toForm(p?: AdminProduct): Form {
     sizes: Object.fromEntries(
       SIZES.map((s) => {
         const z = p?.sizes[s] ?? { on: s === '200g' }
-        return [s, { on: z.on, price: num(z.price), oldPrice: num(z.oldPrice), stock: z.stock === undefined ? '' : String(z.stock) }]
+        return [s, { on: z.on, price: moneyText(z.price), oldPrice: moneyText(z.oldPrice), stock: z.stock === undefined ? '' : String(z.stock) }]
       }),
     ) as Form['sizes'],
     listed: p?.listed ?? '200g',
@@ -116,9 +94,9 @@ function toProduct(f: Form): AdminProduct {
     name: f.name.trim(),
     process: composeProcess({ base, coferment, infused }),
     sizes: Object.fromEntries(
-      SIZES.map((s) => [s, { on: sizes[s].on, price: parse(sizes[s].price), oldPrice: parse(sizes[s].oldPrice), stock: parse(sizes[s].stock) }]),
+      SIZES.map((s) => [s, { on: sizes[s].on, price: parseMoney(sizes[s].price), oldPrice: parseMoney(sizes[s].oldPrice), stock: parseMoney(sizes[s].stock) }]),
     ) as AdminProduct['sizes'],
-    lowStockAlert: parse(lowStockAlert),
+    lowStockAlert: parseMoney(lowStockAlert),
   }
 }
 
@@ -704,8 +682,8 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
           <span className="text-[13px] text-ash">Process: {process || '[Process]'}</span>
           <div className="flex items-end justify-between pt-2">
             <span className="flex flex-col">
-              <span className="font-mono text-[15px] font-medium">{parse(listedSize.price) !== undefined ? `from ${formatIDR(parse(listedSize.price)!)}` : '[Price]'}</span>
-              {parse(listedSize.oldPrice) !== undefined && <span className="font-mono text-xs text-ash line-through">{formatIDR(parse(listedSize.oldPrice)!)}</span>}
+              <span className="font-mono text-[15px] font-medium">{parseMoney(listedSize.price) !== undefined ? `from ${formatIDR(parseMoney(listedSize.price)!)}` : '[Price]'}</span>
+              {parseMoney(listedSize.oldPrice) !== undefined && <span className="font-mono text-xs text-ash line-through">{formatIDR(parseMoney(listedSize.oldPrice)!)}</span>}
             </span>
             <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-full bg-ink text-stone">
               <Plus className="size-5" />

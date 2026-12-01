@@ -34,7 +34,7 @@ export const router = createBrowserRouter([
       { path: 'products/:slug', lazy: productForm, handle: admin('Edit coffee', true) },
       { path: 'inventory', lazy: page(() => import('@/pages/admin/inventory'), 'InventoryPage'), handle: admin('Inventory') },
       { path: 'categories', lazy: page(() => import('@/pages/admin/categories'), 'CategoriesPage'), handle: admin('Categories') },
-      { path: 'settings', lazy: notBuilt, handle: admin('Settings') },
+      { path: 'settings', lazy: page(() => import('@/pages/admin/settings'), 'SettingsPage'), handle: admin('Settings') },
       { path: 'help', lazy: notBuilt, handle: admin('Help') },
       {
         path: 'orders',
