@@ -84,7 +84,7 @@ export function UndoToast({ toast }: { toast?: { message: string; undo?: () => v
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 flex justify-center md:bottom-8 [:root:has([data-save-bar])_&]:bottom-[calc(140px+env(safe-area-inset-bottom))] md:[:root:has([data-save-bar])_&]:bottom-28"
+      className="pointer-events-none fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 flex justify-center md:bottom-8 [:root:has([data-save-bar])_&]:bottom-[calc(140px+env(safe-area-inset-bottom))] md:[:root:has([data-save-bar])_&]:bottom-28 [:root:has([data-save-bar=tabs])_&]:bottom-[calc(160px+env(safe-area-inset-bottom))]!"
     >
       {toast && (
         <div

@@ -92,7 +92,9 @@ public/images/          logo, coffee label images, roastery photos, textures
 | `/admin/orders`, `/admin/orders/:id` | Store admin orders (sample data) |
 | `/admin/products`, `/admin/products/new`, `/admin/products/:slug` | Store admin products: list, add and edit coffee (edits stay in this browser tab until a backend exists) |
 | `/admin/inventory` | Store admin stock by size: adjust, log a roast batch, stock history (sample stock; packing an order takes its bags out) |
-| `/admin/categories`, `/admin/settings`, `/admin/help` | Placeholders, not built yet |
+| `/admin/categories` | Store admin categories: rename, shop pill label, web address, description, show on shop, reorder, add, delete when empty (edits stay in this browser tab until a backend exists) |
+| `/admin/settings` | Placeholder, not built yet |
+| `/admin/help` | Placeholder, not planned (skipped) |
 
 ## Working on the code
 

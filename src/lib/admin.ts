@@ -66,6 +66,8 @@ export const btn = 'inline-flex min-h-11 items-center justify-center gap-2 round
 export const btnInk = cn(btn, 'border-ink bg-ink text-stone hover:bg-ink-2 disabled:border-dashed disabled:border-line-strong disabled:bg-sand disabled:text-ink-2')
 export const btnGhost = cn(btn, 'border-line-strong bg-paper text-ink hover:bg-sand disabled:opacity-50')
 export const btnDanger = cn(btn, 'border-cherry bg-cherry text-paper hover:border-roast hover:bg-roast')
+export const btnSaved = cn(btn, 'border-success bg-success text-stone')
+export const floatBar = 'bg-roast flex flex-wrap items-center gap-x-5 rounded-[4px] px-4 elevation-float md:px-5'
 
 export const actionBtn = (blocked: boolean) =>
   cn(

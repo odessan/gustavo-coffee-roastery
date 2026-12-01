@@ -2,7 +2,7 @@ import { useAdminOrders } from '@/components/admin/orders-provider'
 import { grindShort, STATUS_LABEL } from '@/lib/admin'
 import { formatIDR } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { AdminOrder, AdminOrderStatus } from '@/types'
+import type { AdminOrder, AdminOrderStatus, AdminProduct } from '@/types'
 
 const PILL: Record<AdminOrderStatus, string> = {
   paid: 'bg-cherry text-paper border-cherry',
@@ -21,6 +21,16 @@ export function StatusPill({ status }: { status: AdminOrderStatus }) {
 
 export function Thumb({ src, className }: { src: string; className?: string }) {
   return <img src={src} alt="" className={cn('shrink-0 rounded-[4px] bg-sand object-contain', className)} />
+}
+
+export function Label({ p, className }: { p: AdminProduct; className: string }) {
+  return p.image ? (
+    <img src={p.image} alt="" className={cn('shrink-0 rounded-[4px] bg-sand object-contain', className)} />
+  ) : (
+    <span className={cn('flex shrink-0 items-center justify-center rounded-[4px] border border-dashed border-line-strong bg-sand text-center font-mono text-[11px] text-ink-2', className)}>
+      [Label]
+    </span>
+  )
 }
 
 export function SampleChip({ children = 'Sample' }: { children?: string }) {

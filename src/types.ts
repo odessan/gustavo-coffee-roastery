@@ -201,7 +201,7 @@ export interface FlavorProfile {
 export interface AdminProduct {
   slug: string
   name: string
-  category: RoastCategory | ''
+  category: string
   description: string
   country: string
   region: string
@@ -222,4 +222,13 @@ export interface AdminProduct {
   lowStockEmail: boolean
   lowStockAlert?: number
   image?: string
+}
+
+export interface AdminCategory {
+  id: string
+  name: string
+  pill: string
+  slug: string
+  description: string
+  show: boolean
 }

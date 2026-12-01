@@ -1,4 +1,4 @@
-import type { AdminProduct, ProductStatus, Size } from '@/types'
+import type { AdminCategory, AdminProduct, ProductStatus, Size } from '@/types'
 
 export const SIZES: Size[] = ['100g', '200g', '500g', '1kg']
 
@@ -74,6 +74,14 @@ export const slugify = (s: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
+
+export const categorySlug = (c: AdminCategory) => slugify(c.slug || c.name)
+
+export function categoryProblem(c: AdminCategory, all: AdminCategory[]): 'name' | 'slug' | undefined {
+  if (!c.name.trim()) return 'name'
+  const slug = categorySlug(c)
+  if (slug === 'new' || all.some((x) => x.id !== c.id && categorySlug(x) === slug)) return 'slug'
+}
 
 export function filterProducts(products: AdminProduct[], params: URLSearchParams) {
   const q = (params.get('q') ?? '').trim().toLowerCase()

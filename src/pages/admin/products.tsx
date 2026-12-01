@@ -2,6 +2,7 @@ import { useRef, useState, type RefObject } from 'react'
 import { Link } from 'react-router'
 import { EllipsisVertical, LayoutGrid, List, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { ConfirmDialog } from '@/components/admin/confirm-dialog'
+import { Label } from '@/components/admin/order-parts'
 import { Select } from '@/components/admin/select'
 import { useAdminProducts } from '@/components/admin/products-provider'
 import { Input } from '@/components/ui/input'
@@ -14,12 +15,6 @@ import { useSheetHistory } from '@/lib/nav'
 import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
 import type { AdminProduct } from '@/types'
-
-const CATEGORIES = [
-  ['all', 'All products'],
-  ['filter', 'Filter coffee'],
-  ['espresso', 'Espresso'],
-] as const
 
 export function ProductsPage() {
   const { products } = useAdminProducts()
@@ -118,22 +113,14 @@ function ShopSwitch({ p, onToggle }: { p: AdminProduct; onToggle: () => void }) 
   )
 }
 
-function Label({ p, className }: { p: AdminProduct; className: string }) {
-  return p.image ? (
-    <img src={p.image} alt="" className={cn('shrink-0 rounded-[4px] bg-sand object-contain', className)} />
-  ) : (
-    <span className={cn('flex shrink-0 items-center justify-center rounded-[4px] border border-dashed border-line-strong bg-sand text-center font-mono text-[11px] text-ink-2', className)}>
-      [Label]
-    </span>
-  )
-}
 
 function CategoryPills({ products }: { products: AdminProduct[] }) {
   const { params, set } = useUrlFilters()
   const current = params.get('category') ?? 'all'
+  const { categories = [] } = useAdminProducts()
   return (
     <div role="group" aria-label="Category" className="flex gap-2 max-md:-mx-6 max-md:overflow-x-auto max-md:px-6 max-md:[scrollbar-width:none] md:flex-wrap">
-      {CATEGORIES.map(([id, label]) => (
+      {[['all', 'All products'], ...categories.map((c) => [c.id, c.name])].map(([id, label]) => (
         <button key={id} type="button" aria-pressed={current === id} onClick={() => set('category', id, 'all')} className={pillBtn}>
           {label}
           <span className="font-mono text-xs opacity-70">{products.filter((p) => id === 'all' || p.category === id).length}</span>

@@ -9,6 +9,7 @@ import {
   useNavigate,
 } from 'react-router'
 import {
+  ArrowLeft,
   ArrowUpRight,
   Bean,
   ChevronRight,
@@ -69,6 +70,8 @@ function Shell({ session }: { session: AdminSession }) {
   const [more, setMore] = useState(false)
   const orders = useAdminOrders()
   const { toast } = useAdminProducts()
+  const { pathname } = useLocation()
+  const morePage = MORE_PATHS.some((p) => pathname.startsWith(p))
 
   return (
     <div className="admin min-h-dvh bg-stone text-[15px] leading-normal text-ink md:flex md:flex-col sidebar:flex-row">
@@ -77,9 +80,16 @@ function Shell({ session }: { session: AdminSession }) {
       <Sidebar session={session} />
       {!deep && (
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-paper pr-3 pl-6 md:hidden">
-          <NavLink to="/admin" className="flex min-h-11 items-center">
-            <img src="/images/logo.webp" alt="Gustavo Coffee Roastery, admin home" className="h-[34px] w-auto" />
-          </NavLink>
+          {morePage ? (
+            <button type="button" aria-haspopup="dialog" onClick={() => setMore(true)} className="-ml-3 flex min-h-11 items-center gap-2 px-3 font-medium">
+              <ArrowLeft className="size-5" />
+              More
+            </button>
+          ) : (
+            <NavLink to="/admin" className="flex min-h-11 items-center">
+              <img src="/images/logo.webp" alt="Gustavo Coffee Roastery, admin home" className="h-[34px] w-auto" />
+            </NavLink>
+          )}
           <button
             type="button"
             aria-label="Account and sign out"
@@ -115,7 +125,8 @@ function Initials({ className }: { className?: string }) {
 function useCounts() {
   const { orders } = useAdminOrders()
   const { products } = useAdminProducts()
-  return { products: products?.length, toPack: orders?.filter((o) => o.status === 'paid').length }
+  const { categories } = useAdminProducts()
+  return { products: products?.length, categories: categories?.length, toPack: orders?.filter((o) => o.status === 'paid').length }
 }
 
 type Item = { to: string; label: string; icon: ComponentType<{ className?: string }>; end?: boolean }
@@ -147,7 +158,8 @@ const navItem = ({ isActive }: { isActive: boolean }) =>
   )
 
 function Sidebar({ session }: { session: AdminSession }) {
-  const { products, toPack } = useCounts()
+  const counts = useCounts()
+  const counted: Record<string, number | undefined> = { Products: counts.products, Categories: counts.categories }
   return (
     <aside className="hidden flex-col gap-3 border-b bg-paper p-4 md:flex sidebar:sticky sidebar:top-0 sidebar:h-dvh sidebar:w-66 sidebar:shrink-0 sidebar:gap-9 sidebar:overflow-y-auto sidebar:border-r sidebar:border-b-0 sidebar:px-5 sidebar:pt-7 sidebar:pb-2">
       <div className="flex items-center justify-between gap-3 px-1">
@@ -164,11 +176,9 @@ function Sidebar({ session }: { session: AdminSession }) {
               <NavLink key={to} to={to} end={end} className={navItem}>
                 <Icon className="size-5" />
                 {label}
-                {label === 'Products' && products !== undefined && (
-                  <span className="ml-auto font-mono text-xs text-ash">{products}</span>
-                )}
-                {label === 'Orders' && !!toPack && (
-                  <span className="ml-auto rounded-full bg-ink px-2 py-px font-mono text-[11px] text-stone">{toPack} to pack</span>
+                {counted[label] !== undefined && <span className="ml-auto font-mono text-xs text-ash">{counted[label]}</span>}
+                {label === 'Orders' && !!counts.toPack && (
+                  <span className="ml-auto rounded-full bg-ink px-2 py-px font-mono text-[11px] text-stone">{counts.toPack} to pack</span>
                 )}
               </NavLink>
             ))}
@@ -242,7 +252,7 @@ const tab = ({ isActive }: { isActive: boolean }) =>
 function TabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: () => void }) {
   const { toPack } = useCounts()
   const { pathname } = useLocation()
-  const moreActive = moreOpen || ['/admin/categories', '/admin/settings', '/admin/help'].some((p) => pathname.startsWith(p))
+  const moreActive = moreOpen || MORE_PATHS.some((p) => pathname.startsWith(p))
   return (
     <nav
       aria-label="Admin"
@@ -277,6 +287,8 @@ function TabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: () => void })
     </nav>
   )
 }
+
+const MORE_PATHS = ['/admin/categories', '/admin/settings', '/admin/help']
 
 const moreLinks: Item[] = [
   { to: '/admin/categories', label: 'Categories', icon: Tag },

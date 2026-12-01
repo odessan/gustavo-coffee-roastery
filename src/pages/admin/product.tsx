@@ -5,7 +5,7 @@ import { ConfirmDialog } from '@/components/admin/confirm-dialog'
 import { Select } from '@/components/admin/select'
 import { useAdminProducts } from '@/components/admin/products-provider'
 import { LeaveGuard } from '@/components/common/leave-guard'
-import { btn, btnGhost, btnInk, fieldClass, grindShort, pillBtn, plural } from '@/lib/admin'
+import { btnGhost, btnInk, btnSaved, fieldClass, floatBar, grindShort, pillBtn, plural } from '@/lib/admin'
 import { BASES, composeProcess, parseProcess, ROAST_SHORT, ROAST_TONE, ROASTS, SIZES, slugify, STATUS_HINT, STATUS_TEXT } from '@/lib/admin-products'
 import { useAdminTitle } from '@/lib/admin-route'
 import { FLAVORS } from '@/lib/flavors'
@@ -13,13 +13,13 @@ import { formatIDR } from '@/lib/format'
 import { useBack } from '@/lib/nav'
 import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
-import type { AdminProduct, FlavorFamily, FlavorProfile, Grind, ProductStatus, RoastCategory, Size } from '@/types'
+import type { AdminProduct, FlavorFamily, FlavorProfile, Grind, ProductStatus, Size } from '@/types'
 
 type SizeForm = { on: boolean; price: string; oldPrice: string; stock: string }
 
 interface Form {
   name: string
-  category: RoastCategory | ''
+  category: string
   slug: string
   description: string
   country: string
@@ -161,14 +161,12 @@ const star = (
 )
 const optional = <span className="font-normal text-ash"> · optional</span>
 const card = 'flex flex-col rounded-[4px] border bg-paper'
-const btnSaved = cn(btn, 'border-success bg-success text-stone')
-const floatBar = 'bg-roast flex flex-wrap items-center gap-x-5 rounded-[4px] px-4 elevation-float md:px-5'
 const sec = cn(card, 'gap-6 p-5 md:p-8')
 const field = cn(fieldClass, 'w-full border')
 const errText = 'flex items-center gap-1.5 text-[13px] text-cherry'
 
 function ProductForm({ product, products }: { product?: AdminProduct; products: AdminProduct[] }) {
-  const { save, remove, notify } = useAdminProducts()
+  const { save, remove, notify, categories } = useAdminProducts()
   const navigate = useNavigate()
   const back = useBack('/admin/products')
   const [params] = useSearchParams()
@@ -323,10 +321,13 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
           <input id="f-name" type="text" placeholder="As on the label, e.g. the lot name" value={f.name} onChange={(e) => up({ name: e.target.value })} className={field} {...invalid('name')} />
         </Fl>
         <Fl label={<>Category{req}</>} error={errorFor('category', 'Pick a category.')}>
-          <Select block id="f-cat" value={f.category} onChange={(e) => up({ category: e.target.value as Form['category'] })} className={field} {...invalid('category')}>
+          <Select block id="f-cat" value={f.category} onChange={(e) => up({ category: e.target.value })} className={field} {...invalid('category')}>
             <option value="">Choose a category</option>
-            <option value="filter">Filter coffee</option>
-            <option value="espresso">Espresso</option>
+            {categories?.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
           </Select>
         </Fl>
       </div>

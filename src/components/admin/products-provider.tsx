@@ -1,18 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { adjustStock, deleteAdminProduct, getAdminProducts, getStockHistory, saveAdminProduct, undoStock, type StockMove, type StockState } from '@/api/admin'
-import type { AdminProduct, ProductStatus, StockEntry } from '@/types'
+import { adjustStock, deleteAdminProduct, getAdminProducts, getCategories, getStockHistory, saveAdminProduct, saveCategories, undoStock, type StockMove, type StockState } from '@/api/admin'
+import type { AdminCategory, AdminProduct, ProductStatus, StockEntry } from '@/types'
 
 type Toast = { message: string; undo?: () => void }
 
 interface ProductsState {
   products: AdminProduct[] | undefined
   history: StockEntry[] | undefined
+  categories: AdminCategory[] | undefined
+  saveCategories: (categories: AdminCategory[]) => Promise<AdminCategory[]>
   save: (product: AdminProduct, previousSlug?: string) => Promise<void>
   remove: (product: AdminProduct) => void
   setStatus: (product: AdminProduct, status: ProductStatus, message: string) => void
   adjust: (moves: StockMove[], reason: string, message: string) => Promise<void>
   reload: () => void
-  notify: (message: string) => void
+  notify: (message: string, undo?: () => void) => void
   toast: Toast | undefined
 }
 
@@ -27,12 +29,14 @@ export function useAdminProducts() {
 export function ProductsProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<AdminProduct[]>()
   const [history, setHistory] = useState<StockEntry[]>()
+  const [categories, setCategories] = useState<AdminCategory[]>()
   const [toast, setToast] = useState<Toast>()
 
   const reload = useCallback(() => {
-    Promise.all([getAdminProducts(), getStockHistory()]).then(([p, h]) => {
+    Promise.all([getAdminProducts(), getStockHistory(), getCategories()]).then(([p, h, c]) => {
       setProducts(p)
       setHistory(h)
+      setCategories(c)
     })
   }, [])
 
@@ -56,6 +60,7 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
     return {
       products,
       history,
+      categories,
       toast,
       reload,
       save: async (product, previousSlug) => setProducts(await saveAdminProduct(product, previousSlug)),
@@ -80,9 +85,21 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
           },
         })
       },
-      notify: (message) => setToast({ message }),
+      saveCategories: async (list) => {
+        const next = await saveCategories(list)
+        setCategories(next)
+        return next
+      },
+      notify: (message, undo) =>
+        setToast({
+          message,
+          undo: undo && (() => {
+            undo()
+            setToast(undefined)
+          }),
+        }),
     }
-  }, [products, history, toast, reload])
+  }, [products, history, categories, toast, reload])
 
   return <ProductsContext value={value}>{children}</ProductsContext>
 }

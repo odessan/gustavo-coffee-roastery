@@ -1,14 +1,17 @@
+import { sampleCategories } from '@/data/mock/admin-categories'
 import { sampleAdminOrders } from '@/data/mock/admin-orders'
 import { draftProducts } from '@/data/mock/admin-products'
 import { sampleStock, sampleStockMoves } from '@/data/mock/admin-stock'
 import { coffees } from '@/data/mock/coffees'
 import { ADMIN_FLOW } from '@/lib/admin'
-import type { AdminOrder, AdminOrderStatus, AdminProduct, AdminSession, Coffee, Size, StockEntry } from '@/types'
+import { categoryProblem, categorySlug } from '@/lib/admin-products'
+import type { AdminCategory, AdminOrder, AdminOrderStatus, AdminProduct, AdminSession, Coffee, Size, StockEntry } from '@/types'
 
 const SESSION = 'gustavo-admin-session'
 const ORDERS = 'gustavo-admin-orders'
 const PRODUCTS = 'gustavo-admin-products'
 const STOCK = 'gustavo-admin-stock'
+const CATEGORIES = 'gustavo-admin-categories'
 
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
 
@@ -209,5 +212,18 @@ export async function undoStock(ids: string[]): Promise<StockState> {
   const undone = history.filter((e) => ids.includes(e.id)).map((e) => ({ ...e, delta: -e.delta }))
   const next = { products: await putProducts(applyMoves(products, undone)), history: history.filter((e) => !ids.includes(e.id)) }
   write(sessionStorage, STOCK, next.history)
+  return next
+}
+
+export async function getCategories(): Promise<AdminCategory[]> {
+  return read<AdminCategory[]>(sessionStorage, CATEGORIES) ?? sampleCategories
+}
+
+export async function saveCategories(categories: AdminCategory[]): Promise<AdminCategory[]> {
+  if (categories.some((c) => categoryProblem(c, categories))) throw new Error('Every category needs a name and its own web address.')
+  const kept = new Set(categories.map((c) => c.id))
+  if ((await getAdminProducts()).some((p) => p.category && !kept.has(p.category))) throw new Error('A deleted category still has coffees. Move them first.')
+  const next = categories.map((c) => ({ ...c, name: c.name.trim(), pill: c.pill.trim(), slug: categorySlug(c), description: c.description.trim() }))
+  write(sessionStorage, CATEGORIES, next)
   return next
 }
