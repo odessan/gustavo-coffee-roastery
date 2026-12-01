@@ -2,7 +2,7 @@ import { ArrowRight, Minus, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getCoffees, getRelatedCoffees } from '@/api'
-import { useCart } from '@/cart/cart-context'
+import { MAX_QTY, useCart } from '@/cart/cart-context'
 import { SheetGrabber } from '@/components/layout/sheet-grabber'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
@@ -155,7 +155,8 @@ export function CartDrawer() {
                         variant="ghost"
                         size="icon"
                         className="size-11 rounded-l-none hover:bg-sand"
-                        aria-label={`Increase ${coffee.name}`}
+                        aria-label={line.qty >= MAX_QTY ? `${MAX_QTY} is the most per order` : `Increase ${coffee.name}`}
+                        disabled={line.qty >= MAX_QTY}
                         onClick={() => setQty(index, line.qty + 1)}
                       >
                         <Plus className="size-4" strokeWidth={1.6} />

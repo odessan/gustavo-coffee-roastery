@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { getCoffee, getRelatedCoffees } from '@/api'
-import { useCart } from '@/cart/cart-context'
+import { MAX_QTY, useCart } from '@/cart/cart-context'
 import { Choice, Radio } from '@/components/common/choice'
 import { Ph } from '@/components/common/ph'
 import { PhotoPlaceholder } from '@/components/common/photo-placeholder'
@@ -225,8 +225,9 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
                 variant="ghost"
                 size="icon"
                 className="size-11"
-                aria-label="Increase quantity"
-                onClick={() => setQty((q) => q + 1)}
+                aria-label={qty >= MAX_QTY ? `${MAX_QTY} is the most per order` : 'Increase quantity'}
+                disabled={qty >= MAX_QTY}
+                onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
               >
                 <Plus className="size-[18px]" strokeWidth={1.6} />
               </Button>

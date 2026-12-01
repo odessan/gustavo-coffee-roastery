@@ -1,7 +1,17 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { getCoffees } from '@/api'
+import { GRINDS } from '@/lib/options'
 import type { CartLine } from '@/types'
 
 const KEY = 'gustavo-cart'
+export const MAX_QTY = 10
+const SIZES: unknown[] = ['100g', '200g', '500g', '1kg']
+const GRIND_IDS: unknown[] = ['whole-bean', ...GRINDS.map((g) => g.id)]
+
+const clamp = (qty: number) => Math.min(MAX_QTY, Math.max(1, qty))
+
+const isLine = (l: Partial<CartLine> | null) =>
+  typeof l?.slug === 'string' && SIZES.includes(l.size) && GRIND_IDS.includes(l.grind) && Number.isInteger(l.qty) && l.qty! >= 1
 
 interface CartState {
   lines: CartLine[]
@@ -17,7 +27,8 @@ const CartContext = createContext<CartState | null>(null)
 
 function load(): CartLine[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]') as CartLine[]
+    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]')
+    return Array.isArray(saved) ? saved.filter(isLine).map((l: CartLine) => ({ ...l, qty: clamp(l.qty) })) : []
   } catch {
     return []
   }
@@ -26,6 +37,13 @@ function load(): CartLine[] {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>(load)
   const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    getCoffees().then((coffees) => {
+      const known = new Set(coffees.map((c) => c.slug))
+      setLines((prev) => (prev.every((l) => known.has(l.slug)) ? prev : prev.filter((l) => known.has(l.slug))))
+    })
+  }, [])
 
   useEffect(() => {
     try {
@@ -39,12 +57,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const i = prev.findIndex(
         (l) => l.slug === line.slug && l.size === line.size && l.grind === line.grind,
       )
-      if (i === -1) return [...prev, line]
-      return prev.map((l, j) => (j === i ? { ...l, qty: l.qty + line.qty } : l))
+      if (i === -1) return [...prev, { ...line, qty: clamp(line.qty) }]
+      return prev.map((l, j) => (j === i ? { ...l, qty: clamp(l.qty + line.qty) } : l))
     })
 
-  const setQty = (index: number, qty: number) =>
-    setLines((prev) => prev.map((l, i) => (i === index ? { ...l, qty: Math.max(1, qty) } : l)))
+  const setQty = (index: number, qty: number) => setLines((prev) => prev.map((l, i) => (i === index ? { ...l, qty: clamp(qty) } : l)))
 
   const remove = (index: number) => setLines((prev) => prev.filter((_, i) => i !== index))
 

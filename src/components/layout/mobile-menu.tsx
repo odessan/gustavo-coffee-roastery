@@ -101,7 +101,7 @@ export function MobileMenu({ triggerClass }: { triggerClass: string }) {
             variant="ghost"
             size="icon"
             className={`relative ${iconBtn}`}
-            aria-label={`Cart, ${count} items`}
+            aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}
             onClick={() => close(() => setCartOpen(true))}
           >
             <ShoppingBag className="size-[22px]" strokeWidth={1.6} />

@@ -36,6 +36,19 @@ const MULTI = ['flavor', 'origin', 'process'] as const
 
 const originOf = (c: Coffee) => (c.country === 'Indonesia' ? c.region : c.country)
 
+function knownOnly(p: URLSearchParams, coffees: Coffee[]) {
+  const allowed: Record<string, string[]> = {
+    category: CATEGORIES.flatMap((c) => c.id ?? []),
+    flavor: FLAVORS.map((f) => f.family),
+    origin: coffees.map(originOf),
+    process: PROCESSES,
+    sort: SORTS.map((s) => s.id),
+  }
+  const next = new URLSearchParams()
+  for (const [key, value] of p) if (!allowed[key] || allowed[key].includes(value)) next.append(key, value)
+  return next
+}
+
 function applyFilters(coffees: Coffee[], p: URLSearchParams) {
   const category = p.get('category')
   const [flavors, origins, processes] = MULTI.map((k) => p.getAll(k))
@@ -66,6 +79,12 @@ export function ShopPage() {
   useEffect(() => {
     getCoffees().then(setCoffees)
   }, [])
+
+  useEffect(() => {
+    if (!coffees) return
+    const known = knownOnly(params, coffees)
+    if (known.toString() !== params.toString()) setParams(known, { replace: true, preventScrollReset: true })
+  }, [coffees, params, setParams])
 
   const [draft, setDraft] = useState<URLSearchParams>()
   const setSheetOpen = (open: boolean) => setDraft(open ? new URLSearchParams(params) : undefined)

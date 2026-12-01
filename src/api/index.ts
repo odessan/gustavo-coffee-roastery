@@ -99,7 +99,8 @@ const SESSION = 'gustavo-customer'
 
 export async function getCustomer(): Promise<Customer | undefined> {
   try {
-    return JSON.parse(sessionStorage.getItem(SESSION) ?? 'null') ?? undefined
+    const saved: unknown = JSON.parse(sessionStorage.getItem(SESSION) ?? 'null')
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? (saved as Customer) : undefined
   } catch {
     return undefined
   }
@@ -140,8 +141,8 @@ const SUBS = 'gustavo-subscriptions'
 
 export async function getSubscriptions(): Promise<Subscription[]> {
   try {
-    const saved = sessionStorage.getItem(SUBS)
-    if (saved) return JSON.parse(saved) as Subscription[]
+    const saved: unknown = JSON.parse(sessionStorage.getItem(SUBS) ?? 'null')
+    if (Array.isArray(saved)) return saved as Subscription[]
   } catch {
   }
   return sampleSubscriptions()

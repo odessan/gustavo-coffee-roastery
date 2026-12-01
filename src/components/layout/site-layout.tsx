@@ -192,7 +192,7 @@ export function SiteLayout() {
                 variant="ghost"
                 size="icon"
                 className={`relative size-11 ${heroBtn} ${deep?.action === 'share' ? 'max-md:hidden' : ''}`}
-                aria-label={`Cart, ${count} items`}
+                aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}
                 onClick={() => setOpen(true)}
               >
                 <ShoppingBag className="size-[22px]" strokeWidth={1.6} />
