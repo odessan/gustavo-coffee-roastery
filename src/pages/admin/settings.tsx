@@ -32,7 +32,6 @@ const SECTIONS = [
 
 const TO_DECIDE = [
   ['store', 'Price format: Rp 95.000 or Rp 95,000'],
-  ['store', 'Bahasa Indonesia as a second shop language'],
   ['shipping', 'Which couriers, and which RajaOngkir plan'],
   ['payment', 'Which payment methods to switch on'],
   ['staff', 'Who else needs admin access'],
@@ -244,9 +243,9 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
             <span className="text-[13px] text-ash">Kept here for now. The shop shows Rp 95.000 until the backend reads this.</span>
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-semibold">Shop languages{soft}</span>
-            <p className="flex min-h-11 items-center text-[15px]">English (default)</p>
-            <span className="text-[13px] text-ash">Bahasa Indonesia is planned as a second language. Not built yet.</span>
+            <span className="text-sm font-semibold">Shop languages</span>
+            <p className="flex min-h-11 items-center text-[15px]">English (default) · Bahasa Indonesia</p>
+            <span className="text-[13px] text-ash">Indonesian lives under /id/. Not built yet.</span>
           </div>
         </div>
       </Card>

@@ -142,7 +142,7 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
             <Search className="absolute top-3.5 left-3.5 size-[18px] text-ash" />
             <Input
               type="search"
-              placeholder="Order number, customer or city"
+              placeholder="Order number, customer, city or coffee"
               value={params.get('q') ?? ''}
               onChange={(e) => set('q', e.target.value, '')}
               className={cn(fieldClass, 'h-11 pl-10.5 text-sm md:text-sm')}

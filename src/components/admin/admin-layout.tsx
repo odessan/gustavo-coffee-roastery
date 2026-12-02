@@ -131,7 +131,7 @@ function useCounts() {
 type Item = { to: string; label: string; icon: ComponentType<{ className?: string }>; end?: boolean }
 
 const GROUPS: { label: string; items: Item[] }[] = [
-  { label: 'Overview', items: [{ to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true }] },
+  { label: 'Overview', items: [{ to: '/admin', label: 'Roast day', icon: LayoutDashboard, end: true }] },
   {
     label: 'Catalogue',
     items: [

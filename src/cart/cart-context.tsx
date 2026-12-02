@@ -19,7 +19,7 @@ interface CartState {
   count: number
   open: boolean
   setOpen: (open: boolean) => void
-  add: (line: CartLine) => void
+  add: (line: CartLine) => number
   setQty: (index: number, qty: number) => void
   remove: (index: number) => void
   clearForOrder: (orderId: string) => void
@@ -54,14 +54,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [lines])
 
-  const add = (line: CartLine) =>
+  const same = (a: CartLine, b: CartLine) => a.slug === b.slug && a.size === b.size && a.grind === b.grind
+
+  const add = (line: CartLine) => {
     setLines((prev) => {
-      const i = prev.findIndex(
-        (l) => l.slug === line.slug && l.size === line.size && l.grind === line.grind,
-      )
+      const i = prev.findIndex((l) => same(l, line))
       if (i === -1) return [...prev, { ...line, qty: clamp(line.qty) }]
       return prev.map((l, j) => (j === i ? { ...l, qty: clamp(l.qty + line.qty) } : l))
     })
+    return Math.max(0, Math.min(line.qty, MAX_QTY - (lines.find((l) => same(l, line))?.qty ?? 0)))
+  }
 
   const setQty = (index: number, qty: number) => setLines((prev) => prev.map((l, i) => (i === index ? { ...l, qty: clamp(qty) } : l)))
 

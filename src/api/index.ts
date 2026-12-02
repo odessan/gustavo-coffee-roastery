@@ -1,4 +1,4 @@
-import { sampleCustomer, samplePlacedOrders } from '@/data/mock/account'
+import { sampleAddress, sampleCustomer, samplePlacedOrders } from '@/data/mock/account'
 import { articles } from '@/data/mock/articles'
 import { brewGuides } from '@/data/mock/brew-guides'
 import { coffees } from '@/data/mock/coffees'
@@ -185,6 +185,10 @@ export async function getOrders(): Promise<PlacedOrder[]> {
   return [...samplePlacedOrders].sort((a, b) => b.id.localeCompare(a.id))
 }
 
+export async function getSavedAddresses(): Promise<PlacedOrder['address'][]> {
+  return (await getCustomer())?.sample ? [sampleAddress] : []
+}
+
 export async function getPlacedOrder(id: string): Promise<PlacedOrder | undefined> {
   return samplePlacedOrders.find((o) => o.id === id)
 }
@@ -200,6 +204,27 @@ export async function findOrder(number: string, emailOrPhone: string): Promise<P
       o.id === id &&
       (contact.includes('@') ? o.contact.email.toLowerCase() === contact : phone.length >= 8 && phone === phoneDigits(o.contact.phone)),
   )
+}
+
+const WISHLIST = 'gustavo-wishlist'
+
+export async function getWishlist(): Promise<string[]> {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(WISHLIST) ?? '[]')
+    return Array.isArray(saved) ? saved.filter((s) => typeof s === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export async function setSaved(slug: string, saved: boolean): Promise<string[]> {
+  const list = (await getWishlist()).filter((s) => s !== slug)
+  const next = saved ? [slug, ...list] : list
+  try {
+    localStorage.setItem(WISHLIST, JSON.stringify(next))
+  } catch {
+  }
+  return next
 }
 
 const SUBS = 'gustavo-subscriptions'

@@ -2,8 +2,9 @@ import { AlertCircle, ArrowLeft, Check, Heart, MapPin, Package, type LucideIcon 
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { createAccount, getCoffees, getCustomer, getOrders, signIn, signOut } from '@/api'
+import { createAccount, getCoffees, getCustomer, getOrders, getSavedAddresses, getWishlist, setSaved, signIn, signOut } from '@/api'
 import { useCart } from '@/cart/cart-context'
+import { ProductCard } from '@/components/coffee/product-card'
 import { Field } from '@/components/common/field'
 import { OrderView } from '@/components/order/order-view'
 import { Button } from '@/components/ui/button'
@@ -207,16 +208,8 @@ function Dashboard({ customer, onSignOut }: { customer: Customer; onSignOut: () 
           {TABS.find((t) => t.id === tab)!.long}
         </h2>
         {tab === 'orders' && <Orders />}
-        {tab === 'wishlist' && (
-          <Empty icon={Heart} title="Nothing saved yet" action={<Link to="/shop">Browse coffee</Link>} outline>
-            Saved coffees will show here. <span className="text-ash">[Wishlist to confirm]</span>
-          </Empty>
-        )}
-        {tab === 'addresses' && (
-          <Empty icon={MapPin} title="No saved addresses">
-            You’ll add one at checkout, and it stays here for next time.
-          </Empty>
-        )}
+        {tab === 'wishlist' && <Wishlist />}
+        {tab === 'addresses' && <Addresses />}
         {tab === 'details' && (
           <>
             <dl className="flex flex-col border-b border-line">
@@ -239,6 +232,71 @@ function Dashboard({ customer, onSignOut }: { customer: Customer; onSignOut: () 
 
       <div className="flex flex-col border-b border-line md:hidden">{extras}</div>
     </div>
+  )
+}
+
+function Wishlist() {
+  const [saved, setSavedList] = useState<Coffee[]>()
+  useEffect(() => {
+    Promise.all([getWishlist(), getCoffees()]).then(([slugs, coffees]) =>
+      setSavedList(slugs.flatMap((s) => coffees.find((c) => c.slug === s) ?? [])),
+    )
+  }, [])
+  if (!saved) return null
+  if (!saved.length)
+    return (
+      <Empty icon={Heart} title="Nothing saved yet" action={<Link to="/shop">Browse coffee</Link>} outline>
+        Tap Save on any coffee and it shows here.
+      </Empty>
+    )
+  return (
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] md:gap-x-7 md:gap-y-12">
+      {saved.map((c) => (
+        <li key={c.slug} className="flex flex-col gap-1">
+          <ProductCard coffee={c} />
+          <button
+            type="button"
+            onClick={() => setSaved(c.slug, false).then(() => setSavedList((list) => list?.filter((x) => x.slug !== c.slug)))}
+            className="flex min-h-11 items-center self-start text-sm text-ink-2 underline underline-offset-4 hover:text-ink"
+          >
+            Remove<span className="sr-only"> {c.name}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Addresses() {
+  const [list, setList] = useState<PlacedOrder['address'][]>()
+  useEffect(() => {
+    getSavedAddresses().then(setList)
+  }, [])
+  if (!list) return null
+  if (!list.length)
+    return (
+      <Empty icon={MapPin} title="No saved addresses">
+        You’ll add one at checkout, and it stays here for next time.
+      </Empty>
+    )
+  return (
+    <>
+      <ul className="flex flex-col gap-3">
+        {list.map((a) => (
+          <li key={`${a.street}-${a.postal}`} className={CARD}>
+            <address className="text-[15px] leading-[1.6] not-italic">
+              <span className="font-semibold">{a.name}</span>
+              <br />
+              {a.street}
+              <br />
+              {a.city} {a.postal}
+            </address>
+            {a.note && <p className="text-[13px] text-ink-2">Courier note: {a.note}</p>}
+          </li>
+        ))}
+      </ul>
+      <p className="font-mono text-[11px] tracking-[0.02em] text-ash">Checkout fills this in. Editing arrives when accounts are connected.</p>
+    </>
   )
 }
 

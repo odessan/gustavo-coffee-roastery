@@ -453,7 +453,9 @@ function AdjustForm({ d, p, products, wide, error, busy, onChange, onClose, onSa
   const can = !busy && (d.batch ? !badSizes.length && batchTotal > 0 : !qtyBad && q > 0 && !tooMany)
   const qtyError = qtyBad
     ? 'Enter a whole number of bags, 1 or more.'
-    : tooMany && `Only ${plural(before, 'bag')} of ${d.size} on hand. Remove ${Math.max(0, before)} or fewer, or count the shelf first.`
+    : tooMany && before <= 0
+      ? `No ${d.size} bags on hand to remove.`
+      : tooMany && `Only ${plural(before, 'bag')} of ${d.size} on hand. Remove ${Math.max(0, before)} or fewer, or count the shelf first.`
 
   const save = () => {
     if (!can) return

@@ -78,6 +78,7 @@ function SubscriptionCard({
 }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<SubscriptionPlan>(sub)
+  const [pausing, setPausing] = useState(false)
   const upcoming = deliveryDates(fromKey(sub.next), sub.every, 4)
   const nextReal = upcoming.find((d) => !sub.skipped.includes(dayKey(d)))
   const price = planPrice(sub, coffee)
@@ -137,7 +138,7 @@ function SubscriptionCard({
 
         <div className="flex flex-col gap-1 border-t-2 border-ink pt-4">
           <span className="label">
-            {sub.status === 'active' ? 'Next delivery' : sub.status === 'paused' ? 'Paused until' : 'Deliveries stopped'}
+            {sub.status === 'active' ? 'Next ships' : sub.status === 'paused' ? 'Paused until' : 'Deliveries stopped'}
           </span>
           <span className="font-heading text-[28px] leading-tight font-semibold tracking-[-0.02em] md:text-[34px]">
             {sub.status === 'cancelled'
@@ -164,7 +165,7 @@ function SubscriptionCard({
               Change plan
             </Button>
           )}
-          {sub.status === 'active' && <PauseDialog onPause={(days) => onSave({ ...sub, status: 'paused', pausedUntil: inDays(days), next: inDays(days), skipped: [] }, `Paused until ${formatDay(fromKey(inDays(days)))}`)} />}
+          {sub.status === 'active' && <PauseDialog open={pausing} onOpenChange={setPausing} onPause={(days) => onSave({ ...sub, status: 'paused', pausedUntil: inDays(days), next: inDays(days), skipped: [] }, `Paused until ${formatDay(fromKey(inDays(days)))}`)} />}
           {sub.status === 'paused' && (
             <Button
               variant="outline"
@@ -185,14 +186,18 @@ function SubscriptionCard({
               Restart
             </Button>
           ) : (
-            <CancelDialog name={name} onCancel={() => onSave({ ...sub, status: 'cancelled' }, 'Subscription cancelled')} />
+            <CancelDialog
+              name={name}
+              onCancel={() => onSave({ ...sub, status: 'cancelled' }, 'Subscription cancelled')}
+              onPause={sub.status === 'active' ? () => setPausing(true) : undefined}
+            />
           )}
         </div>
       </div>
 
       {sub.status === 'active' && (
         <section aria-label={`Upcoming deliveries for ${name}`} className="flex flex-col">
-          <h3 className="label pb-3">Coming up</h3>
+          <h3 className="label pb-3">Coming up · ship dates</h3>
           <ul className="border-b border-line">
             {upcoming.map((d) => {
               const skipped = sub.skipped.includes(dayKey(d))
@@ -204,7 +209,7 @@ function SubscriptionCard({
                   <button
                     type="button"
                     onClick={() => toggleSkip(d)}
-                    aria-label={`${skipped ? 'Undo skip' : 'Skip'} delivery on ${formatDay(d, true)}`}
+                    aria-label={`${skipped ? 'Undo skip' : 'Skip'} delivery shipping ${formatDay(d, true)}`}
                     className="flex min-h-11 min-w-16 items-center justify-end text-[15px] font-medium text-cherry hover:text-ink"
                   >
                     {skipped ? 'Undo skip' : 'Skip'}
@@ -252,10 +257,10 @@ function Heading({ id, name, status }: { id: string; name: string; status: React
   )
 }
 
-function PauseDialog({ onPause }: { onPause: (days: number) => void }) {
+function PauseDialog({ open, onOpenChange, onPause }: { open: boolean; onOpenChange: (open: boolean) => void; onPause: (days: number) => void }) {
   const [days, setDays] = useState(PAUSES[0].days)
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button variant="outline" className={action}>
           <Pause aria-hidden />
@@ -297,7 +302,7 @@ function PauseDialog({ onPause }: { onPause: (days: number) => void }) {
   )
 }
 
-function CancelDialog({ name, onCancel }: { name: string; onCancel: () => void }) {
+function CancelDialog({ name, onCancel, onPause }: { name: string; onCancel: () => void; onPause?: () => void }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -306,11 +311,11 @@ function CancelDialog({ name, onCancel }: { name: string; onCancel: () => void }
           Cancel
         </Button>
       </DialogTrigger>
-      <DialogContent showCloseButton={false} className="gap-5 rounded-lg bg-surface-elevated p-6 sm:max-w-[420px]">
+      <DialogContent showCloseButton={false} className="gap-5 rounded-lg bg-surface-elevated p-6 sm:max-w-[560px]">
         <DialogTitle className="font-heading text-2xl font-semibold">Cancel {name}?</DialogTitle>
         <DialogDescription className="text-[15px] leading-[1.6] text-ink-2">
           Deliveries stop and nothing more is charged. A delivery already being roasted [may still ship: to confirm].
-          You can restart with the same plan any time. If you only need a break, pause instead.
+          You can restart with the same plan any time.{onPause && ' If you only need a break, pause instead.'}
         </DialogDescription>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <DialogClose asChild>
@@ -318,6 +323,14 @@ function CancelDialog({ name, onCancel }: { name: string; onCancel: () => void }
               Keep subscription
             </Button>
           </DialogClose>
+          {onPause && (
+            <DialogClose asChild>
+              <Button variant="outline" className={action} onClick={onPause}>
+                <Pause aria-hidden />
+                Pause instead
+              </Button>
+            </DialogClose>
+          )}
           <DialogClose asChild>
             <Button variant="destructive" className="h-11 px-5 text-[15px]" onClick={onCancel}>
               Cancel subscription

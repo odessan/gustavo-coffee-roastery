@@ -1,8 +1,8 @@
-import { Clock, Flame, Info, Minus, Plus, Truck } from 'lucide-react'
+import { Clock, Flame, Heart, Info, Minus, Plus, Truck } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { getCoffee, getRelatedCoffees } from '@/api'
+import { getCoffee, getRelatedCoffees, getWishlist, setSaved } from '@/api'
 import { MAX_QTY, useCart } from '@/cart/cart-context'
 import { Choice, Radio } from '@/components/common/choice'
 import { Ph } from '@/components/common/ph'
@@ -92,6 +92,20 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
   const [qty, setQty] = useState(1)
   const mainAdd = useRef<HTMLButtonElement>(null)
   const [mainAddVisible, setMainAddVisible] = useState(false)
+  const [saved, setSavedState] = useState(false)
+  useEffect(() => {
+    getWishlist().then((list) => setSavedState(list.includes(c.slug)))
+  }, [c.slug])
+  const toggleSaved = () =>
+    setSaved(c.slug, !saved).then((list) => {
+      const now = list.includes(c.slug)
+      setSavedState(now)
+      toast(now ? 'Saved to your wishlist' : 'Removed from your wishlist', {
+        description: c.name,
+        action: now ? { label: 'View', onClick: () => navigate('/account?tab=wishlist') } : undefined,
+        duration: 3000,
+      })
+    })
   useEffect(() => {
     const el = mainAdd.current
     if (!el) return
@@ -106,9 +120,10 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
 
   const addToCart = () => {
     if (offer.soldOut) return
-    add({ slug: c.slug, size, grind, qty })
-    toast('Added to cart', {
-      description: `${c.name} · ${summary}${qty > 1 ? ` · ×${qty}` : ''}`,
+    const added = add({ slug: c.slug, size, grind, qty })
+    const cap = added < qty ? `${added ? `. Only ${added} added: ` : '. '}${MAX_QTY} is the most per order.` : ''
+    toast(added ? 'Added to cart' : `Already ${MAX_QTY} in your cart`, {
+      description: `${c.name} · ${summary}${added > 1 ? ` · ×${added}` : ''}${cap}`,
       icon: <img src={c.image} alt="" className="size-12 rounded-lg object-cover" />,
       classNames: { icon: 'size-12! mr-1! shrink-0' },
       action: { label: 'View', onClick: () => setOpen(true) },
@@ -152,9 +167,20 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
           ) : (
             <p className="leading-[1.65] text-ash">[Two-sentence description from the roastery]</p>
           )}
-          <a href="#reviews" className="hit self-start text-[13px] text-ink-2 md:text-sm">
-            No reviews yet · <span className="text-cherry">Be the first</span>
-          </a>
+          <div className="flex items-center justify-between gap-3">
+            <a href="#reviews" className="hit text-[13px] text-ink-2 md:text-sm">
+              No reviews yet · <span className="text-cherry">Be the first</span>
+            </a>
+            <button
+              type="button"
+              aria-pressed={saved}
+              onClick={toggleSaved}
+              className="flex min-h-11 items-center gap-2 text-[15px] font-medium text-ink-2 hover:text-ink aria-pressed:text-cherry"
+            >
+              <Heart aria-hidden className={`size-5 ${saved ? 'fill-current' : ''}`} strokeWidth={1.6} />
+              {saved ? 'Saved' : 'Save'}
+            </button>
+          </div>
 
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pt-1 font-mono">
             <span className="text-[22px] md:text-2xl">{formatIDR(offer.price)}</span>

@@ -57,9 +57,9 @@ export function shelfLabel(products: AdminProduct[] | undefined, slug: string, s
   const p = products?.find((x) => x.slug === slug)
   const n = p?.sizes[size].stock
   if (!p || n === undefined) return '[Stock count]'
-  if (n <= 0) return `${n} · empty`
+  if (n <= 0) return `${size}: ${n} · empty`
   const level = stockLevel(p)
-  return level === 'low' || level === 'out' ? `${n} · low` : String(n)
+  return level === 'low' || level === 'out' ? `${size}: ${n} · low` : `${size}: ${n}`
 }
 
 export const restockIntent: { slug?: string } = {}

@@ -85,7 +85,7 @@ export function PlanSummary({
     ['Grind', grindLabel(plan.grind)],
     ['Bags', `${plan.qty} per delivery`],
     ['Rhythm', frequencyLabel(plan.every)],
-    ...(first ? ([['First', formatDay(first, true)]] as [string, ReactNode][]) : []),
+    ...(first ? ([['First ships', formatDay(first, true)]] as [string, ReactNode][]) : []),
     ['Per delivery', priceNode],
     ...rows,
   ]

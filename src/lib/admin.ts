@@ -58,7 +58,7 @@ export function filterOrders(orders: AdminOrder[], params: URLSearchParams) {
     (o) =>
       (status === 'all' ? o.status !== 'cancelled' : o.status === status) &&
       (placed === 'all' || (placed === 'today' ? isToday(o.placedAt) : Date.now() - Date.parse(o.placedAt) < 30 * DAY)) &&
-      (!q || `${o.id} ${o.customer.name} ${o.customer.city}`.toLowerCase().includes(q)),
+      (!q || `${o.id} ${o.customer.name} ${o.customer.city} ${o.lines.map((l) => l.name).join(' ')}`.toLowerCase().includes(q)),
   )
 }
 

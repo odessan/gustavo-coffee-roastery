@@ -1,7 +1,7 @@
 import { AlertCircle, CreditCard, Lock, Truck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { getCoffees } from '@/api'
+import { getCoffees, getCustomer, getSavedAddresses } from '@/api'
 import { useCart } from '@/cart/cart-context'
 import { Field } from '@/components/common/field'
 import { Ph } from '@/components/common/ph'
@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { formatIDR } from '@/lib/format'
 import { grindLabel, sizeLabel } from '@/lib/options'
-import type { Coffee } from '@/types'
+import type { Coffee, Customer, PlacedOrder } from '@/types'
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 const h2 = 'font-heading text-[22px] leading-tight font-semibold tracking-[-0.015em] md:text-2xl'
@@ -19,8 +19,14 @@ export function CheckoutPage() {
   const { lines, count, setOpen } = useCart()
   const [params] = useSearchParams()
   const [coffees, setCoffees] = useState<Coffee[]>()
+  const [customer, setCustomer] = useState<Customer>()
+  const [address, setAddress] = useState<PlacedOrder['address']>()
   useEffect(() => {
-    getCoffees().then(setCoffees)
+    Promise.all([getCoffees(), getCustomer(), getSavedAddresses()]).then(([c, who, saved]) => {
+      setCustomer(who)
+      setAddress(saved[0])
+      setCoffees(c)
+    })
   }, [])
 
   if (!coffees) return null
@@ -134,14 +140,19 @@ export function CheckoutPage() {
                 Contact
               </h2>
               <p className="text-[15px] text-ink-2">
-                For your receipt and courier updates. No account needed.{' '}
-                <Link to="/account" className="text-cherry hover:text-ink">
-                  Sign in
-                </Link>
+                For your receipt and courier updates.
+                {!customer && (
+                  <>
+                    {' '}No account needed.{' '}
+                    <Link to="/account" className="text-cherry hover:text-ink">
+                      Sign in
+                    </Link>
+                  </>
+                )}
               </p>
             </div>
             <div className="grid gap-3.5 md:grid-cols-2">
-              <Field label="Email" name="email" type="email" autoComplete="email" required />
+              <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={customer?.email} required />
               <Field label="Phone (WhatsApp)" name="phone" type="tel" autoComplete="tel" inputMode="tel" required />
             </div>
           </section>
@@ -151,13 +162,13 @@ export function CheckoutPage() {
               Delivery
             </h2>
             <div className="grid gap-3.5 md:grid-cols-2">
-              <Field label="Full name" name="name" autoComplete="name" required className="md:col-span-2" />
-              <Field label="Street address" name="address" autoComplete="street-address" required className="md:col-span-2" />
-              <Field label="City" name="city" autoComplete="address-level2" required />
-              <Field label="Postal code" name="postal" autoComplete="postal-code" inputMode="numeric" required />
+              <Field label="Full name" name="name" autoComplete="name" defaultValue={address?.name ?? customer?.name} required className="md:col-span-2" />
+              <Field label="Street address" name="address" autoComplete="street-address" defaultValue={address?.street} required className="md:col-span-2" />
+              <Field label="City" name="city" autoComplete="address-level2" defaultValue={address?.city} required />
+              <Field label="Postal code" name="postal" autoComplete="postal-code" inputMode="numeric" defaultValue={address?.postal} required />
               <label className="flex flex-col gap-2.5 text-[13px] font-medium md:col-span-2">
                 Note for the courier (optional)
-                <Textarea name="note" rows={3} className="border-line-strong bg-paper px-3.5 py-3 text-base font-normal md:text-base" />
+                <Textarea name="note" rows={3} defaultValue={address?.note} className="border-line-strong bg-paper px-3.5 py-3 text-base font-normal md:text-base" />
               </label>
             </div>
           </section>

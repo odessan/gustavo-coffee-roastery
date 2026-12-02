@@ -346,7 +346,7 @@ function Restock({ phone }: { phone?: boolean }) {
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                   <span className="font-semibold">{p.name}</span>
                   <span className={cn(stockPill, STOCK_LEVEL[level].pill)}>
-                    {level === 'out' ? 'Sold out' : 'Low'} · {plural(stockTotal(p)!, 'bag')}
+                    {level === 'out' ? 'Sold out' : 'Low'} · {plural(stockTotal(p)!, 'bag')}, all sizes
                   </span>
                 </div>
                 <Link to="/admin/inventory" onClick={() => (restockIntent.slug = p.slug)} className={cn(btnGhost, 'shrink-0 px-3.5 text-[13px]')}>

@@ -5,7 +5,7 @@ export const sampleCustomer: Customer = { name: 'Rani', email: 'rani@example.com
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
 
 const contact = { email: 'rani@example.com', phone: '+62 812 0000 0000' }
-const address = { name: 'Rani', street: 'Jl. Contoh No. 12', city: 'Jakarta Selatan', postal: '12345', note: 'Leave with the security desk.' }
+export const sampleAddress: PlacedOrder['address'] = { name: 'Rani', street: 'Jl. Contoh No. 12', city: 'Jakarta Selatan', postal: '12345', note: 'Leave with the security desk.' }
 
 export const samplePlacedOrders: PlacedOrder[] = [
   {
@@ -27,7 +27,7 @@ export const samplePlacedOrders: PlacedOrder[] = [
     subtotal: 256500,
     total: 256500,
     contact,
-    address,
+    address: sampleAddress,
     sample: true,
   },
   {
@@ -49,7 +49,7 @@ export const samplePlacedOrders: PlacedOrder[] = [
     subtotal: 175750,
     total: 175750,
     contact,
-    address,
+    address: sampleAddress,
     sample: true,
   },
   {
@@ -60,7 +60,7 @@ export const samplePlacedOrders: PlacedOrder[] = [
     subtotal: 95000,
     total: 95000,
     contact,
-    address,
+    address: sampleAddress,
     tracking: '[tracking number]',
     sample: true,
   },

@@ -100,7 +100,7 @@ export function SubscribeCheckoutPage() {
               {upcoming.map((d, i) => (
                 <li key={d.toISOString()} className="flex justify-between gap-3">
                   <span>Delivery {i + 1}</span>
-                  <span>{formatDay(d, true)}</span>
+                  <span>Ships {formatDay(d, true)}</span>
                 </li>
               ))}
             </ul>
