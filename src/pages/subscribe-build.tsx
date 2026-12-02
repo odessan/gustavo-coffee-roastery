@@ -38,6 +38,11 @@ export function SubscribeBuildPage() {
   }, [])
 
   const coffee = coffees.find((c) => c.slug === plan.coffee)
+  const inStock = coffee && firstInStock(coffee)
+  useEffect(() => {
+    if (coffee && inStock !== plan.size && (!coffee.sizes.includes(plan.size) || coffee.offers[plan.size]?.soldOut))
+      setParams(planToParams({ ...plan, size: inStock! }), { replace: true, preventScrollReset: true })
+  })
   const price = planPrice(plan, coffee)
   const first = nextShipDay()
 

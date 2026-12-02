@@ -1,4 +1,4 @@
-import { sampleAddress, sampleCustomer, samplePlacedOrders } from '@/data/mock/account'
+import { sampleAddress, sampleContact, sampleCustomer, samplePlacedOrders } from '@/data/mock/account'
 import { articles } from '@/data/mock/articles'
 import { brewGuides } from '@/data/mock/brew-guides'
 import { coffees } from '@/data/mock/coffees'
@@ -17,6 +17,7 @@ import type {
   HelpTopic,
   PlacedOrder,
   RelatedCoffee,
+  SavedAddress,
   SearchResults,
   Size,
   Subscription,
@@ -185,8 +186,8 @@ export async function getOrders(): Promise<PlacedOrder[]> {
   return [...samplePlacedOrders].sort((a, b) => b.id.localeCompare(a.id))
 }
 
-export async function getSavedAddresses(): Promise<PlacedOrder['address'][]> {
-  return (await getCustomer())?.sample ? [sampleAddress] : []
+export async function getSavedAddresses(): Promise<SavedAddress[]> {
+  return (await getCustomer())?.sample ? [{ ...sampleAddress, phone: sampleContact.phone }] : []
 }
 
 export async function getPlacedOrder(id: string): Promise<PlacedOrder | undefined> {

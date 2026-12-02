@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { formatIDR } from '@/lib/format'
 import { grindLabel, sizeLabel } from '@/lib/options'
-import type { Coffee, Customer, PlacedOrder } from '@/types'
+import type { Coffee, Customer, SavedAddress } from '@/types'
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 const h2 = 'font-heading text-[22px] leading-tight font-semibold tracking-[-0.015em] md:text-2xl'
@@ -20,7 +20,7 @@ export function CheckoutPage() {
   const [params] = useSearchParams()
   const [coffees, setCoffees] = useState<Coffee[]>()
   const [customer, setCustomer] = useState<Customer>()
-  const [address, setAddress] = useState<PlacedOrder['address']>()
+  const [address, setAddress] = useState<SavedAddress>()
   useEffect(() => {
     Promise.all([getCoffees(), getCustomer(), getSavedAddresses()]).then(([c, who, saved]) => {
       setCustomer(who)
@@ -153,7 +153,7 @@ export function CheckoutPage() {
             </div>
             <div className="grid gap-3.5 md:grid-cols-2">
               <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={customer?.email} required />
-              <Field label="Phone (WhatsApp)" name="phone" type="tel" autoComplete="tel" inputMode="tel" required />
+              <Field label="Phone (WhatsApp)" name="phone" type="tel" autoComplete="tel" inputMode="tel" defaultValue={address?.phone} required />
             </div>
           </section>
 

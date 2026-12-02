@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { formatIDR } from '@/lib/format'
 import { ORDER_STEPS, sizeLabel } from '@/lib/options'
-import type { Coffee, Customer, OrderStatus, PlacedOrder } from '@/types'
+import type { Coffee, Customer, OrderStatus, PlacedOrder, SavedAddress } from '@/types'
 
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
@@ -268,7 +268,7 @@ function Wishlist() {
 }
 
 function Addresses() {
-  const [list, setList] = useState<PlacedOrder['address'][]>()
+  const [list, setList] = useState<SavedAddress[]>()
   useEffect(() => {
     getSavedAddresses().then(setList)
   }, [])
@@ -290,6 +290,8 @@ function Addresses() {
               {a.street}
               <br />
               {a.city} {a.postal}
+              <br />
+              {a.phone}
             </address>
             {a.note && <p className="text-[13px] text-ink-2">Courier note: {a.note}</p>}
           </li>

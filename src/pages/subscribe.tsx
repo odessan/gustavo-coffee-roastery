@@ -240,7 +240,7 @@ function Shelf({ coffees, every }: { coffees: Coffee[]; every: Frequency }) {
               <span className="aspect-square w-full rounded-sm bg-sand" />
             )}
             <span className="flex flex-col items-center gap-0.5 text-center">
-              <span className="label">Delivery {i + 1}</span>
+              <span className="label">Delivery {i + 1} ships</span>
               <span key={dayKey(dates[i])} className="date-in font-mono text-[13px] text-ink tabular-nums md:text-[15px]">
                 {formatDay(dates[i])}
               </span>
@@ -278,7 +278,7 @@ function Shelf({ coffees, every }: { coffees: Coffee[]; every: Frequency }) {
           </span>
         </div>
         <div aria-hidden className="relative h-4">
-          <span className="label absolute left-0">{formatDay(first)}</span>
+          <span className="label absolute left-0">Ships {formatDay(first)}</span>
           {months
             .filter((m) => m.getTime() - first.getTime() > span * 0.16)
             .map((m) => (

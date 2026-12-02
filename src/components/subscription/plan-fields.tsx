@@ -189,7 +189,7 @@ export function PlanFields({
             </label>
           ))}
         </div>
-        <p className="text-[13px] text-ash">Example dates. Ship day and order cut-off [to confirm].</p>
+        <p className="text-[13px] text-ash">Example ship dates. Ship day and order cut-off [to confirm].</p>
       </Choice>
     </div>
   )

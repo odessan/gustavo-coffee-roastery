@@ -4,7 +4,7 @@ export const sampleCustomer: Customer = { name: 'Rani', email: 'rani@example.com
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
 
-const contact = { email: 'rani@example.com', phone: '+62 812 0000 0000' }
+export const sampleContact = { email: 'rani@example.com', phone: '+62 812 0000 0000' }
 export const sampleAddress: PlacedOrder['address'] = { name: 'Rani', street: 'Jl. Contoh No. 12', city: 'Jakarta Selatan', postal: '12345', note: 'Leave with the security desk.' }
 
 export const samplePlacedOrders: PlacedOrder[] = [
@@ -26,7 +26,7 @@ export const samplePlacedOrders: PlacedOrder[] = [
     ],
     subtotal: 256500,
     total: 256500,
-    contact,
+    contact: sampleContact,
     address: sampleAddress,
     sample: true,
   },
@@ -48,7 +48,7 @@ export const samplePlacedOrders: PlacedOrder[] = [
     ],
     subtotal: 175750,
     total: 175750,
-    contact,
+    contact: sampleContact,
     address: sampleAddress,
     sample: true,
   },
@@ -59,7 +59,7 @@ export const samplePlacedOrders: PlacedOrder[] = [
     lines: [{ slug: 'sweet-iced-tea', size: '200g', grind: 'whole-bean', qty: 1, price: 95000, name: 'Sweet Iced Tea', image: '/images/coffees/sweet-iced-tea.webp' }],
     subtotal: 95000,
     total: 95000,
-    contact,
+    contact: sampleContact,
     address: sampleAddress,
     tracking: '[tracking number]',
     sample: true,

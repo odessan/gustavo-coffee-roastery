@@ -131,6 +131,8 @@ export interface Order {
   total: number
 }
 
+export type SavedAddress = PlacedOrder['address'] & { phone: string }
+
 export interface PlacedOrder extends Order {
   lines: (CartLine & { price: number; name: string; image: string })[]
   subtotal: number
