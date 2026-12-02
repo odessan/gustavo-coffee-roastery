@@ -23,6 +23,7 @@ const TABS: [AdminOrderStatus | 'all', string][] = [
   ['packed', 'Packed'],
   ['shipped', 'Shipped'],
   ['delivered', 'Delivered'],
+  ['cancelled', 'Cancelled'],
 ]
 
 export function OrdersPage() {
@@ -62,7 +63,7 @@ function StatusPills({ orders, onPick }: { orders: AdminOrder[]; onPick?: () => 
           className={pillBtn}
         >
           {label}
-          <span className="font-mono text-xs opacity-70">{orders.filter((o) => id === 'all' || o.status === id).length}</span>
+          <span className="font-mono text-xs opacity-70">{orders.filter((o) => (id === 'all' ? o.status !== 'cancelled' : o.status === id)).length}</span>
         </button>
       ))}
     </div>

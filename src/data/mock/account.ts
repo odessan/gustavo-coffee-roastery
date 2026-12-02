@@ -1,20 +1,8 @@
-import type { CartLine, Customer, Order, PlacedOrder } from '@/types'
+import type { Customer, PlacedOrder } from '@/types'
 
 export const sampleCustomer: Customer = { name: 'Rani', email: 'rani@example.com', sample: true }
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
-
-export const sampleOrders: (Omit<Order, 'lines' | 'total'> & { lines: CartLine[] })[] = [
-  {
-    id: 'GCR-0002',
-    placedAt: daysAgo(0),
-    status: 'roasting',
-    lines: [
-      { slug: 'abdul-aziz-thohari', size: '200g', grind: 'whole-bean', qty: 1 },
-      { slug: 'peach-jelly', size: '200g', grind: 'medium', qty: 1 },
-    ],
-  },
-]
 
 const contact = { email: 'rani@example.com', phone: '+62 812 0000 0000' }
 const address = { name: 'Rani', street: 'Jl. Contoh No. 12', city: 'Jakarta Selatan', postal: '12345', note: 'Leave with the security desk.' }
@@ -38,6 +26,28 @@ export const samplePlacedOrders: PlacedOrder[] = [
     ],
     subtotal: 256500,
     total: 256500,
+    contact,
+    address,
+    sample: true,
+  },
+  {
+    id: 'GCR-0002',
+    placedAt: daysAgo(0),
+    status: 'roasting',
+    lines: [
+      {
+        slug: 'abdul-aziz-thohari',
+        size: '200g',
+        grind: 'whole-bean',
+        qty: 1,
+        price: 80750,
+        name: 'Abdul Aziz Thohari',
+        image: '/images/coffees/abdul-aziz-thohari.webp',
+      },
+      { slug: 'peach-jelly', size: '200g', grind: 'medium', qty: 1, price: 95000, name: 'Peach Jelly', image: '/images/coffees/peach-jelly.webp' },
+    ],
+    subtotal: 175750,
+    total: 175750,
     contact,
     address,
     sample: true,

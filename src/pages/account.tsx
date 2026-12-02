@@ -1,19 +1,23 @@
-import { AlertCircle, Check, Heart, MapPin, Package, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { AlertCircle, ArrowLeft, Check, Heart, MapPin, Package, type LucideIcon } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { createAccount, getCoffees, getCustomer, getOrders, signIn, signOut } from '@/api'
 import { useCart } from '@/cart/cart-context'
 import { Field } from '@/components/common/field'
+import { OrderView } from '@/components/order/order-view'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { formatIDR } from '@/lib/format'
-import { sizeLabel } from '@/lib/options'
-import type { Coffee, Customer, Order, OrderStatus } from '@/types'
+import { ORDER_STEPS, sizeLabel } from '@/lib/options'
+import type { Coffee, Customer, OrderStatus, PlacedOrder } from '@/types'
 
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
+
+const TAB =
+  'flex h-11 flex-none items-center rounded-full border border-line-strong px-3.5 text-sm hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-stone md:h-12 md:rounded-lg md:border-0 md:text-base md:hover:bg-sand md:aria-[current=page]:bg-sand md:aria-[current=page]:font-semibold md:aria-[current=page]:text-ink'
 
 const TABS = [
   { id: 'orders', short: 'Orders', long: 'Orders' },
@@ -24,6 +28,7 @@ const TABS = [
 
 export function AccountPage() {
   const [customer, setCustomer] = useState<Customer | null>()
+  const orderId = useSearchParams()[0].get('order')
   const settled = useRef(false)
   useEffect(() => {
     getCustomer().then((c) => setCustomer(c ?? null))
@@ -43,6 +48,7 @@ export function AccountPage() {
 
   if (customer === undefined) return null
   if (!customer) return <SignIn onSignedIn={setCustomer} />
+  if (orderId) return <AccountOrder id={orderId} />
   return <Dashboard customer={customer} onSignOut={() => signOut().then(() => setCustomer(null))} />
 }
 
@@ -172,18 +178,24 @@ function Dashboard({ customer, onSignOut }: { customer: Customer; onSignOut: () 
 
         <aside className="flex flex-col md:gap-1 md:border-t md:border-ink md:pt-4">
           <nav aria-label="Account sections" className="-mx-6 flex gap-1.5 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:flex-col md:gap-1 md:px-0">
-            {TABS.map((t) => (
-              <Link
-                key={t.id}
-                to={`?tab=${t.id}`}
-                replace
-                preventScrollReset
-                aria-current={tab === t.id ? 'page' : undefined}
-                className="flex h-11 flex-none items-center rounded-full border border-line-strong px-3.5 text-sm hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-stone md:h-12 md:rounded-lg md:border-0 md:text-base md:hover:bg-sand md:aria-[current=page]:bg-sand md:aria-[current=page]:font-semibold md:aria-[current=page]:text-ink"
-              >
-                <span className="md:hidden">{t.short}</span>
-                <span className="hidden md:inline">{t.long}</span>
-              </Link>
+            {TABS.map((t, i) => (
+              <Fragment key={t.id}>
+                <Link
+                  to={`?tab=${t.id}`}
+                  replace
+                  preventScrollReset
+                  aria-current={tab === t.id ? 'page' : undefined}
+                  className={TAB}
+                >
+                  <span className="md:hidden">{t.short}</span>
+                  <span className="hidden md:inline">{t.long}</span>
+                </Link>
+                {i === 0 && (
+                  <Link to="/subscribe/manage" className={TAB}>
+                    Subscriptions
+                  </Link>
+                )}
+              </Fragment>
             ))}
           </nav>
           <div className="hidden flex-col md:flex">{extras}</div>
@@ -247,7 +259,7 @@ const placed = (iso: string) => {
 }
 
 function Orders() {
-  const [orders, setOrders] = useState<Order[]>()
+  const [orders, setOrders] = useState<PlacedOrder[]>()
   const [coffees, setCoffees] = useState<Coffee[]>([])
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -308,6 +320,11 @@ function Orders() {
     )
 
   const coffee = (slug: string) => coffees.find((c) => c.slug === slug)
+  const details = (id: string) => (
+    <Link to={`?order=${id}`} aria-describedby={`order-${id}`} className="flex min-h-11 items-center gap-1 font-medium text-cherry hover:text-ink">
+      Details<span aria-hidden>→</span>
+    </Link>
+  )
 
   return orders.map((o) => {
     const done = o.status === 'delivered'
@@ -337,8 +354,9 @@ function Orders() {
             <p className="text-[15px]">
               {o.lines.map((l) => `${coffee(l.slug)?.name ?? l.slug} · ${sizeLabel(l.size)}`).join(', ')}
             </p>
-            <div className="flex items-center justify-between gap-4">
-              <span className="font-mono text-[15px]">{formatIDR(o.total)}</span>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+              <span className="mr-auto font-mono text-[15px]">{formatIDR(o.total)}</span>
+              {details(o.id)}
               <button
                 type="button"
                 aria-describedby={`order-${o.id}`}
@@ -372,11 +390,55 @@ function Orders() {
                 </li>
               ))}
             </ol>
+            <div className="-mb-2 flex justify-end">{details(o.id)}</div>
           </>
         )}
       </article>
     )
   })
+}
+
+function AccountOrder({ id }: { id: string }) {
+  const [order, setOrder] = useState<PlacedOrder | null>()
+  useEffect(() => {
+    getOrders().then((all) => setOrder(all.find((o) => o.id === id) ?? null))
+  }, [id])
+  const back = (
+    <Link
+      to="/account?tab=orders"
+      className="-ml-1 flex min-h-11 items-center gap-1.5 self-start px-1 text-[15px] font-medium text-cherry hover:text-ink"
+    >
+      <ArrowLeft aria-hidden className="size-4" strokeWidth={1.8} />
+      All orders
+    </Link>
+  )
+  if (order === undefined) return null
+  if (!order)
+    return (
+      <div className={`${wrap} flex flex-col gap-3 pt-10 pb-12 md:pt-[clamp(48px,6vw,88px)]`}>
+        {back}
+        <h1 className="text-[28px] md:text-[clamp(36px,3.4vw,44px)]">Order not found</h1>
+        <p className="text-ink-2">We couldn’t find order {id} on this account.</p>
+      </div>
+    )
+  return (
+    <OrderView
+      order={order}
+      progressTitle="Progress"
+      header={
+        <header className="flex flex-col gap-3">
+          {back}
+          <p className="label">
+            Order <span className="text-ink">{order.id}</span>
+            {order.sample && ' · Sample order'}
+          </p>
+          <h1 className="text-[40px] leading-[1.02] tracking-[-0.03em] md:text-[clamp(44px,4.8vw,72px)]">
+            {ORDER_STEPS.find((s) => s.status === order.status)?.label}
+          </h1>
+        </header>
+      }
+    />
+  )
 }
 
 function Empty({

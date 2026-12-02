@@ -9,6 +9,7 @@ const PILL: Record<AdminOrderStatus, string> = {
   packed: 'bg-sand text-ink border-sand',
   shipped: 'bg-paper text-ink border-ink',
   delivered: 'bg-transparent text-ink-2 border-line-strong',
+  cancelled: 'bg-transparent text-ash border-dashed border-line-strong line-through',
 }
 
 export function StatusPill({ status }: { status: AdminOrderStatus }) {

@@ -358,14 +358,22 @@ export function ShopPage() {
             </div>
           ) : (
             <div className="flex flex-col items-start gap-3 border-t border-line pt-8 md:pt-12">
-              <h2 className="text-[26px] leading-tight tracking-[-0.02em] md:text-[34px]">No coffees match all of that</h2>
+              <h2 className="text-[26px] leading-tight tracking-[-0.02em] md:text-[34px]">
+                {chips.length ? 'No coffees match all of that' : current.id ? `Nothing in ${current.name} right now` : 'No coffees on the shelf right now'}
+              </h2>
               <p className="max-w-[44ch] text-[15px] leading-relaxed text-ink-2">
-                Try removing a filter, or answer two questions and we'll match you instead.
+                {chips.length
+                  ? "Try removing a filter, or answer two questions and we'll match you instead."
+                  : current.id
+                    ? "See every coffee we're roasting now, or answer two questions and we'll match you instead."
+                    : "Check back soon, or answer two questions and we'll match you instead."}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
-                <Button className="h-12 px-5 text-[15px]" onClick={clearFilters}>
-                  Clear filters
-                </Button>
+                {(chips.length > 0 || current.id) && (
+                  <Button className="h-12 px-5 text-[15px]" onClick={clearFilters}>
+                    {chips.length ? 'Clear filters' : 'See all coffees'}
+                  </Button>
+                )}
                 <Link to="/find" className="flex min-h-11 items-center font-medium text-cherry hover:underline">
                   Find your coffee →
                 </Link>

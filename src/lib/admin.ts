@@ -9,9 +9,13 @@ export const STATUS_LABEL: Record<AdminOrderStatus, string> = {
   packed: 'Packed',
   shipped: 'Shipped',
   delivered: 'Delivered',
+  cancelled: 'Cancelled',
 }
 
-export const nextStatus = (s: AdminOrderStatus) => ADMIN_FLOW[ADMIN_FLOW.indexOf(s) + 1] as AdminOrderStatus | undefined
+export const nextStatus = (s: AdminOrderStatus) => (s === 'cancelled' ? undefined : (ADMIN_FLOW[ADMIN_FLOW.indexOf(s) + 1] as AdminOrderStatus | undefined))
+export const prevStatus = (s: AdminOrderStatus) => (s === 'cancelled' ? 'paid' : ADMIN_FLOW[ADMIN_FLOW.indexOf(s) - 1])
+export const canCancel = (s: AdminOrderStatus) => s === 'paid' || s === 'packed'
+export const live = (orders: AdminOrder[]) => orders.filter((o) => o.status !== 'cancelled')
 
 export const bagCount = (o: AdminOrder) => o.lines.reduce((n, l) => n + l.qty, 0)
 export const itemsTotal = (o: AdminOrder) => o.lines.reduce((n, l) => n + l.price * l.qty, 0)
@@ -52,7 +56,7 @@ export function filterOrders(orders: AdminOrder[], params: URLSearchParams) {
   const placed = params.get('placed')
   return orders.filter(
     (o) =>
-      (status === 'all' || o.status === status) &&
+      (status === 'all' ? o.status !== 'cancelled' : o.status === status) &&
       (placed === 'all' || (placed === 'today' ? isToday(o.placedAt) : Date.now() - Date.parse(o.placedAt) < 30 * DAY)) &&
       (!q || `${o.id} ${o.customer.name} ${o.customer.city}`.toLowerCase().includes(q)),
   )

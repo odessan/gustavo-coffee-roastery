@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { Choice, Radio } from '@/components/common/choice'
 import { Button } from '@/components/ui/button'
 import { formatIDR } from '@/lib/format'
-import { GRINDS, sizeLabel } from '@/lib/options'
+import { GRINDS, firstInStock, sizeLabel } from '@/lib/options'
 import { FREQUENCIES, ROASTERS_CHOICE, deliveryDates, formatDay, nextShipDay } from '@/lib/subscription'
 import type { Coffee, Grind, Size, SubscriptionPlan } from '@/types'
 
@@ -13,7 +13,7 @@ const GRIND_ROWS: { id: Grind; label: string; hint: string }[] = [
   ...GRINDS,
 ]
 const rowBase =
-  'flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-line-strong px-3.5 py-2.5 text-[15px] transition-colors duration-160 ease-out hover:border-ink-2 has-checked:border-ink has-checked:bg-sand has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring'
+  'flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-line-strong px-3.5 py-2.5 text-[15px] transition-colors duration-160 ease-out hover:border-ink-2 has-disabled:cursor-not-allowed has-disabled:border-dashed has-disabled:text-ash has-disabled:hover:border-line-strong has-checked:border-ink has-checked:bg-sand has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring'
 const row = `${rowBase} justify-between`
 
 export function PlanFields({
@@ -40,7 +40,7 @@ export function PlanFields({
   const sizes = chosen?.sizes ?? SIZES
   const pick = (coffee: string) => {
     const next = coffees.find((c) => c.slug === coffee)
-    onChange(next && !next.sizes.includes(plan.size) ? { coffee, size: next.sizes[0] } : { coffee })
+    onChange(next && (!next.sizes.includes(plan.size) || next.offers[plan.size]?.soldOut) ? { coffee, size: firstInStock(next) } : { coffee })
   }
   const show = (slug: string) => !collapsed || plan.coffee === slug
   const change = () => {
@@ -80,14 +80,19 @@ export function PlanFields({
               name={`${idPrefix}-coffee`}
               checked={plan.coffee === c.slug}
               onChange={() => pick(c.slug)}
+              disabled={c.soldOut}
               thumb={<img src={c.image} alt="" width={56} height={56} loading="lazy" className="size-14 rounded-sm object-contain" />}
               title={c.name}
               meta={c.notes.join(', ')}
               price={
-                <>
-                  {c.sizes.length > 1 && <span className="font-sans text-xs text-ash">from </span>}
-                  {formatIDR(c.price)}
-                </>
+                c.soldOut ? (
+                  'Sold out'
+                ) : (
+                  <>
+                    {c.sizes.length > 1 && <span className="font-sans text-xs text-ash">from </span>}
+                    {formatIDR(c.price)}
+                  </>
+                )
               }
             />
           ))}
@@ -110,8 +115,9 @@ export function PlanFields({
       <Choice legend="Bag size">
         <div className="flex flex-wrap gap-2">
           {sizes.map((s) => (
-            <Radio key={s} name={`${idPrefix}-size`} checked={plan.size === s} onChange={() => onChange({ size: s })} pill>
+            <Radio key={s} name={`${idPrefix}-size`} checked={plan.size === s} onChange={() => onChange({ size: s })} disabled={chosen?.offers[s]?.soldOut} pill>
               {sizeLabel(s)}
+              {chosen?.offers[s]?.soldOut && <span className="text-xs">· sold out</span>}
             </Radio>
           ))}
         </div>
@@ -197,10 +203,12 @@ function CoffeeRow({
   title,
   meta,
   price,
+  disabled,
 }: {
   name: string
   checked: boolean
   onChange: () => void
+  disabled?: boolean
   thumb: ReactNode
   title: string
   meta: string
@@ -208,7 +216,7 @@ function CoffeeRow({
 }) {
   return (
     <label className={`${rowBase} gap-3.5 px-2.5 has-[~button]:pr-24`}>
-      <input type="radio" name={name} className="sr-only" checked={checked} onChange={onChange} />
+      <input type="radio" name={name} className="sr-only" checked={checked} disabled={disabled} onChange={onChange} />
       {thumb}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <b className="font-heading text-[17px] leading-tight font-semibold tracking-[-0.01em]">{title}</b>

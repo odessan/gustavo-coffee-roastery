@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type MouseEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
 import { useLocation, useMatches, useNavigate, useNavigationType } from 'react-router'
+import { getShopCategories } from '@/api'
 
 export type Section = 'home' | 'shop' | 'subscribe' | 'search' | 'learn' | 'about' | 'wholesale' | 'account' | 'support'
 
@@ -170,4 +171,12 @@ export function useSheetHistory(open: boolean, setOpen: (open: boolean) => void)
   }
 
   return { onOpenChange, onClickCapture, onOpenAutoFocus, onCloseAutoFocus, close }
+}
+
+export function useShopCategoryLinks() {
+  const [links, setLinks] = useState<{ to: string; label: string }[]>([])
+  useEffect(() => {
+    getShopCategories().then((cs) => setLinks(cs.map((c) => ({ to: `/shop?category=${c.slug}`, label: c.label }))))
+  }, [])
+  return links
 }

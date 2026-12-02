@@ -6,7 +6,7 @@ import { useCart } from '@/cart/cart-context'
 import { CartDrawer } from '@/components/layout/cart-drawer'
 import { MobileMenu } from '@/components/layout/mobile-menu'
 import { Button } from '@/components/ui/button'
-import { useBack, useNav, usePageFocus, useScrollCatchUp, type Section } from '@/lib/nav'
+import { useBack, useNav, usePageFocus, useScrollCatchUp, useShopCategoryLinks, type Section } from '@/lib/nav'
 
 const NAV: { to: string; label: string; section: Section }[] = [
   { to: '/shop', label: 'Shop', section: 'shop' },
@@ -39,8 +39,6 @@ const FOOTER = [
     title: 'Shop',
     links: [
       { to: '/shop', label: 'All coffee' },
-      { to: '/shop?category=filter', label: 'Filter' },
-      { to: '/shop?category=espresso', label: 'Espresso' },
       { to: '/subscribe', label: 'Subscriptions' },
     ],
   },
@@ -77,6 +75,8 @@ export function SiteLayout() {
   const { section, deep } = useNav()
   const back = useBack(deep?.parent ?? '/')
   useScrollCatchUp()
+  const categories = useShopCategoryLinks()
+  const footer = FOOTER.map((g, i) => (i === 0 ? { ...g, links: [g.links[0], ...categories, ...g.links.slice(1)] } : g))
   const main = useRef<HTMLElement>(null)
   usePageFocus(main)
   const overHero = pathname === '/' || pathname === '/wholesale'
@@ -228,7 +228,7 @@ export function SiteLayout() {
                 Monday – Saturday · closed Sundays
               </p>
             </div>
-            {FOOTER.map((group) => (
+            {footer.map((group) => (
               <nav key={group.title} aria-label={group.title} className="flex flex-col gap-1 md:gap-3">
                 <span className="label text-ink/55">{group.title}</span>
                 {group.links.map((l) => (

@@ -170,7 +170,7 @@ export interface Subscription extends SubscriptionPlan {
   sample?: boolean
 }
 
-export type AdminOrderStatus = 'paid' | 'packed' | 'shipped' | 'delivered'
+export type AdminOrderStatus = 'paid' | 'packed' | 'shipped' | 'delivered' | 'cancelled'
 
 export interface AdminOrderLine {
   slug: string
@@ -187,6 +187,8 @@ export interface AdminOrder {
   placedAt: string
   status: AdminOrderStatus
   customer: { name: string; city: string; orderNumber: number }
+  address?: { street: string; city: string; postal: string }
+  phone?: string
   lines: AdminOrderLine[]
   history: Partial<Record<AdminOrderStatus, string>>
   tracking?: string

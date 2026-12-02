@@ -7,6 +7,7 @@ import { PlanFields } from '@/components/subscription/plan-fields'
 import { FlavourChips, PlanStage, PlanSummary, type LabelHandoff } from '@/components/subscription/plan-summary'
 import { Button } from '@/components/ui/button'
 import { formatIDR } from '@/lib/format'
+import { firstInStock } from '@/lib/options'
 import { frequencyLabel, nextShipDay, planFromParams, planName, planPrice, planToParams } from '@/lib/subscription'
 import type { Coffee, SubscriptionPlan } from '@/types'
 
@@ -115,7 +116,10 @@ export function SubscribeBuildPage() {
               setOpen={setPicking}
               coffees={coffees}
               current={plan.coffee}
-              onSelect={(coffee) => change({ coffee })}
+              onSelect={(slug) => {
+                const c = coffees.find((x) => x.slug === slug)
+                change(c && (!c.sizes.includes(plan.size) || c.offers[plan.size]?.soldOut) ? { coffee: slug, size: firstInStock(c) } : { coffee: slug })
+              }}
             />
           </div>
 

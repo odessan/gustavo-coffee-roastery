@@ -1,12 +1,13 @@
 import { useRef, useState, type ElementType } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ChevronDown, ChevronLeft, ChevronUp, X } from 'lucide-react'
+import { ConfirmDialog } from '@/components/admin/confirm-dialog'
 import {LineList, SampleChip, StatusPill, TickLines} from '@/components/admin/order-parts'
 import { useAdminOrders } from '@/components/admin/orders-provider'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { ADMIN_FLOW, bagCount, fieldClass, filterOrders, itemsTotal, nextStatus, ordinal, plural, STATUS_LABEL, stepStamp, whenPlaced } from '@/lib/admin'
-import { actionBtn, packLabel, untickedCount } from '@/lib/admin'
+import { actionBtn, btnGhost, btnInk, canCancel, packLabel, prevStatus, untickedCount } from '@/lib/admin'
 import { formatIDR } from '@/lib/format'
 import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
@@ -194,8 +195,8 @@ function TrackingField({ order, action }: { order: AdminOrder; action: Action })
 }
 
 function ActionButton({ action, order }: { action: Action; order: AdminOrder }) {
-  if (order.status === 'delivered') {
-    return <p className="flex min-h-13 items-center justify-center rounded-[4px] bg-stone text-sm text-ink-2">Delivered. Nothing left to do.</p>
+  if (order.status === 'delivered' || order.status === 'cancelled') {
+    return <p className="flex min-h-13 items-center justify-center rounded-[4px] bg-stone text-sm text-ink-2">{STATUS_LABEL[order.status]}. Nothing left to do.</p>
   }
   return (
     <button type="button" disabled={action.blocked} onClick={action.advance} className={actionBtn(action.blocked)}>
@@ -217,7 +218,8 @@ function OrderBody({
   tickLines: boolean
   children?: React.ReactNode
 }) {
-  const at = ADMIN_FLOW.indexOf(order.status)
+  const cancelled = order.status === 'cancelled'
+  const at = cancelled ? ADMIN_FLOW.findLastIndex((s) => order.history[s]) : ADMIN_FLOW.indexOf(order.status)
   const head = 'font-heading text-[17px] font-semibold tracking-tight'
   return (
     <>
@@ -234,7 +236,27 @@ function OrderBody({
             </span>
           </span>
         </div>
-        <p className="text-sm text-ash">[Shipping address] · [Phone]</p>
+        {order.address ? (
+          <address className="text-sm leading-relaxed text-ink-2 not-italic">
+            {order.address.street}
+            <br />
+            {order.address.city} {order.address.postal}
+          </address>
+        ) : (
+          <p className="text-sm text-ash">[Shipping address]</p>
+        )}
+        {order.phone ? (
+          <a
+            href={`https://wa.me/${order.phone.replace(/\D/g, '')}`}
+            target="_blank"
+            rel="noreferrer"
+            className="-my-2.5 flex min-h-11 w-fit items-center gap-1.5 text-sm font-medium text-cherry underline underline-offset-3 hover:text-ink"
+          >
+            WhatsApp <span className="font-mono">{order.phone}</span>
+          </a>
+        ) : (
+          <p className="text-sm text-ash">[Phone]</p>
+        )}
       </section>
 
       <section className={cn('flex flex-col gap-4', pad, 'border-t border-sand')}>
@@ -261,7 +283,7 @@ function OrderBody({
         <ol>
           {ADMIN_FLOW.map((s, i) => {
             const done = i <= at
-            const next = i === at + 1
+            const next = !cancelled && i === at + 1
             const stamp = order.history[s]
             return (
               <li key={s} className="grid min-h-11 grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-3.5">
@@ -289,8 +311,87 @@ function OrderBody({
             )
           })}
         </ol>
+        {cancelled && (
+          <p className="flex justify-between font-semibold text-cherry">
+            Cancelled
+            <span className="font-mono text-xs font-normal text-ash">{order.history.cancelled && stepStamp(order.history.cancelled)}</span>
+          </p>
+        )}
         {children}
       </section>
+
+      <Corrections order={order} H={H} pad={pad} head={head} />
     </>
+  )
+}
+
+function Corrections({ order, H, pad, head }: { order: AdminOrder; H: ElementType; pad: string; head: string }) {
+  const { setStatus } = useAdminOrders()
+  const [confirming, setConfirming] = useState(false)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const back = prevStatus(order.status)
+  const shipped = order.status === 'shipped' || order.status === 'delivered'
+  const backLabel = back && STATUS_LABEL[back].replace(' · to pack', '').toLowerCase()
+  return (
+    <section className={cn('flex flex-col gap-4', pad, 'border-t border-sand')}>
+      <H className={head}>Corrections</H>
+      {shipped && <TrackingEdit key={order.tracking} order={order} />}
+      <div className="flex flex-wrap gap-2.5">
+        {back && (
+          <button type="button" onClick={() => setStatus([{ id: order.id, status: back }], `${order.id} moved back to ${backLabel}`)} className={btnGhost}>
+            {order.status === 'cancelled' ? 'Reopen as paid' : `Move back to ${backLabel}`}
+          </button>
+        )}
+        {canCancel(order.status) && (
+          <button ref={cancelRef} type="button" onClick={() => setConfirming(true)} className={cn(btnGhost, 'text-cherry')}>
+            Cancel order
+          </button>
+        )}
+      </div>
+      <ConfirmDialog
+        open={confirming}
+        title={`Cancel ${order.id}?`}
+        body={`${order.status === 'packed' ? `${plural(bagCount(order), 'bag')} ${bagCount(order) === 1 ? 'goes' : 'go'} back on the shelf. ` : ''}It leaves Roast day, the roast sheet and the order counts. Refunds aren't handled here yet: [refund steps to confirm].`}
+        cancel="Keep order"
+        ok="Cancel order"
+        onOk={() => {
+          setConfirming(false)
+          setStatus([{ id: order.id, status: 'cancelled' }], `${order.id} cancelled`)
+        }}
+        onClose={() => setConfirming(false)}
+        returnFocus={cancelRef}
+      />
+    </section>
+  )
+}
+
+function TrackingEdit({ order }: { order: AdminOrder }) {
+  const { setStatus } = useAdminOrders()
+  const [value, setValue] = useState(order.tracking ?? '')
+  const id = `trk-edit-${order.id}`
+  const v = value.trim()
+  const ok = v.length >= 4 && v !== order.tracking
+  const save = () => ok && setStatus([{ id: order.id, status: order.status, tracking: v }], `${order.id} tracking updated`)
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold">
+        Tracking number
+      </label>
+      <div className="flex gap-2.5">
+        <Input
+          id={id}
+          type="text"
+          enterKeyHint="done"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && save()}
+          className={cn(fieldClass, 'min-w-0 flex-1 font-mono')}
+        />
+        <button type="button" disabled={!ok} onClick={save} className={cn(btnInk, 'h-12')}>
+          Save
+        </button>
+      </div>
+    </div>
   )
 }

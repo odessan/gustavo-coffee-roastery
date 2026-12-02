@@ -45,7 +45,10 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
 
   const setStatus = useCallback(
     (changes: Change[], message: string) => {
-      const undo = changes.map((c) => ({ id: c.id, status: orders!.find((o) => o.id === c.id)!.status }))
+      const undo = changes.map((c) => {
+        const o = orders!.find((x) => x.id === c.id)!
+        return { id: o.id, status: o.status, tracking: o.tracking }
+      })
       updateOrderStatus(changes).then((next) => {
         setOrders(next)
         setToast({ message, undo })

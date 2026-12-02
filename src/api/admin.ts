@@ -81,6 +81,8 @@ function sampleOrders(): AdminOrder[] {
   return sampleAdminOrders.map((o) => ({
     id: o.id,
     customer: o.customer,
+    address: { street: o.street, city: o.customer.city, postal: '12345' },
+    phone: o.phone,
     placedAt: stamp(o.steps[0], o.at),
     status: ADMIN_FLOW[o.steps.length - 1],
     history: Object.fromEntries(o.steps.map((d, i) => [ADMIN_FLOW[i], stamp(d, o.at)])),
@@ -104,6 +106,7 @@ export async function updateOrderStatus(
   const orders = before.map((o) => {
     const c = changes.find((x) => x.id === o.id)
     if (!c) return o
+    if (c.status === 'cancelled') return { ...o, status: c.status, history: { ...o.history, cancelled: now }, tracking: undefined }
     const upTo = ADMIN_FLOW.indexOf(c.status)
     const history = Object.fromEntries(ADMIN_FLOW.slice(0, upTo + 1).map((s) => [s, o.history[s] ?? now]))
     const shipped = upTo >= ADMIN_FLOW.indexOf('shipped')
@@ -120,7 +123,7 @@ export async function updateOrderStatus(
     if (counted.length)
       await recordStock(
         counted.map((l) => ({ slug: l.slug, size: l.size, delta: out(c.status) ? -l.qty : l.qty })),
-        out(c.status) ? `Order ${o.id} packed` : `Order ${o.id} moved back to paid`,
+        out(c.status) ? `Order ${o.id} packed` : c.status === 'cancelled' ? `Order ${o.id} cancelled` : `Order ${o.id} moved back to paid`,
       )
   }
   return orders

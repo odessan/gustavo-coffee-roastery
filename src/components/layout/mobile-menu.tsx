@@ -7,7 +7,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { WHATSAPP_NUMBER, WHATSAPP_URL } from '@/lib/contact'
-import { useNav, useSheetHistory, type Section } from '@/lib/nav'
+import { useNav, useSheetHistory, useShopCategoryLinks, type Section } from '@/lib/nav'
 
 
 const SECTIONS: { id: Section; title: string; links: { to: string; label: string }[] }[] = [
@@ -17,8 +17,6 @@ const SECTIONS: { id: Section; title: string; links: { to: string; label: string
     links: [
       { to: '/shop', label: 'All coffee' },
       { to: '/shop?category=new', label: 'New releases' },
-      { to: '/shop?category=filter', label: 'Filter' },
-      { to: '/shop?category=espresso', label: 'Espresso' },
       { to: '/subscribe', label: 'Subscriptions' },
       { to: '/subscribe/manage', label: 'Manage subscription' },
     ],
@@ -67,6 +65,8 @@ export function MobileMenu({ triggerClass }: { triggerClass: string }) {
   const { count, setOpen: setCartOpen } = useCart()
   const { onOpenChange, onClickCapture, onOpenAutoFocus, onCloseAutoFocus, close } = useSheetHistory(open, setOpen)
   const { section } = useNav()
+  const categories = useShopCategoryLinks()
+  const sections = SECTIONS.map((s) => (s.id === 'shop' ? { ...s, links: [...s.links.slice(0, 2), ...categories, ...s.links.slice(2)] } : s))
   const { pathname, search } = useLocation()
   const current = SECTIONS.some((s) => s.id === section) ? section : 'shop'
 
@@ -123,7 +123,7 @@ export function MobileMenu({ triggerClass }: { triggerClass: string }) {
           </Link>
 
           <Accordion type="single" collapsible defaultValue={current} className="border-b border-line">
-            {SECTIONS.map((s) => (
+            {sections.map((s) => (
               <AccordionItem key={s.id} value={s.id} className="border-t border-line not-last:border-b-0">
                 <AccordionTrigger className="min-h-16 items-center rounded-none py-0 font-heading text-2xl font-semibold tracking-[-0.01em] hover:no-underline **:data-[slot=accordion-trigger-icon]:size-[22px] **:data-[slot=accordion-trigger-icon]:text-ink">
                   {s.title}

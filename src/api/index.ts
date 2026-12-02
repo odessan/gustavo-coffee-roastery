@@ -1,4 +1,4 @@
-import { sampleCustomer, sampleOrders, samplePlacedOrders } from '@/data/mock/account'
+import { sampleCustomer, samplePlacedOrders } from '@/data/mock/account'
 import { articles } from '@/data/mock/articles'
 import { brewGuides } from '@/data/mock/brew-guides'
 import { coffees } from '@/data/mock/coffees'
@@ -15,7 +15,6 @@ import type {
   Coffee,
   Customer,
   HelpTopic,
-  Order,
   PlacedOrder,
   RelatedCoffee,
   SearchResults,
@@ -181,15 +180,9 @@ export async function signOut(): Promise<void> {
   }
 }
 
-export async function getOrders(): Promise<Order[]> {
+export async function getOrders(): Promise<PlacedOrder[]> {
   if (!(await getCustomer())?.sample) return []
-  return [
-    ...samplePlacedOrders,
-    ...sampleOrders.map((o) => {
-      const lines = o.lines.map((l) => ({ ...l, price: coffees.find((c) => c.slug === l.slug)?.price ?? 0 }))
-      return { ...o, lines, total: lines.reduce((sum, l) => sum + l.price * l.qty, 0) }
-    }),
-  ].sort((a, b) => b.id.localeCompare(a.id))
+  return [...samplePlacedOrders].sort((a, b) => b.id.localeCompare(a.id))
 }
 
 export async function getPlacedOrder(id: string): Promise<PlacedOrder | undefined> {

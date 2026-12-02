@@ -302,8 +302,9 @@ function CoffeeCard({ coffee: c, selected, onPick }: { coffee: Coffee; selected:
     <button
       type="button"
       aria-current={selected || undefined}
+      disabled={c.soldOut && !selected}
       onClick={onPick}
-      className={`${card} ${cardState(selected)} grid-cols-[96px_minmax(0,1fr)] items-start md:grid-cols-1 md:gap-y-4 md:p-3`}
+      className={`${card} ${cardState(selected)} disabled:cursor-not-allowed disabled:border-dashed disabled:border-line-strong disabled:hover:border-line-strong grid-cols-[96px_minmax(0,1fr)] items-start md:grid-cols-1 md:gap-y-4 md:p-3`}
     >
       <span
         className="stage relative grid aspect-square place-items-center overflow-hidden rounded-md md:aspect-[5/4]"
@@ -336,9 +337,15 @@ function CoffeeCard({ coffee: c, selected, onPick }: { coffee: Coffee; selected:
           ))}
         </span>
         <span className="rule-lit mt-1 flex min-h-9 flex-wrap items-baseline gap-x-2 gap-y-1 pt-2 font-mono text-[14px] tabular-nums md:mt-auto md:pt-3">
-          <span className="font-sans text-xs text-ash">from</span>
-          {formatIDR(c.price)}
-          {c.compareAtPrice && <s className="text-[12px] text-ash">{formatIDR(c.compareAtPrice)}</s>}
+          {c.soldOut ? (
+            <span className="font-sans text-sm text-ash">Sold out</span>
+          ) : (
+            <>
+              <span className="font-sans text-xs text-ash">from</span>
+              {formatIDR(c.price)}
+              {c.compareAtPrice && <s className="text-[12px] text-ash">{formatIDR(c.compareAtPrice)}</s>}
+            </>
+          )}
           <SelectedMark selected={selected} />
         </span>
       </span>

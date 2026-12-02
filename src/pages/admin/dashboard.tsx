@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Check, Package, Plus, Printer, ShoppingBag, Truck, type LucideIcon } from 'lucide-react'
+import { Check, Package, Plus, Printer, ShoppingBag, Truck, X, type LucideIcon } from 'lucide-react'
 import { SampleChip, Thumb } from '@/components/admin/order-parts'
 import { useAdminOrders } from '@/components/admin/orders-provider'
 import { useAdminProducts } from '@/components/admin/products-provider'
-import { ADMIN_FLOW, bagCount, btnGhost, btnInk, grindShort, itemsTotal, kg, plural, roastSheet, whenPlaced, type RoastLine } from '@/lib/admin'
+import { ADMIN_FLOW, bagCount, btnGhost, btnInk, grindShort, itemsTotal, kg, live, plural, roastSheet, whenPlaced, type RoastLine } from '@/lib/admin'
 import { restockIntent, shelfLabel, STOCK_LEVEL, stockLevel, stockPill, stockTotal, tracked } from '@/lib/admin-products'
 import { useAdminTitle } from '@/lib/admin-route'
 import { formatIDR } from '@/lib/format'
@@ -23,7 +23,7 @@ export function DashboardPage() {
   const wide = useMedia('(min-width: 768px)')
   useAdminTitle('Roast day')
   if (!orders) return null
-  return wide ? <DesktopDashboard orders={orders} /> : <PhoneDashboard orders={orders} />
+  return wide ? <DesktopDashboard orders={live(orders)} /> : <PhoneDashboard orders={live(orders)} />
 }
 
 function useRoastTicks(rows: RoastLine[]) {
@@ -366,6 +366,7 @@ const EVENT: Record<AdminOrderStatus, { icon: LucideIcon; verb: string }> = {
   packed: { icon: Package, verb: 'packed for' },
   shipped: { icon: Truck, verb: 'shipped to' },
   delivered: { icon: Check, verb: 'delivered to' },
+  cancelled: { icon: X, verb: 'cancelled for' },
 }
 
 function Activity({ orders, phone }: { orders: AdminOrder[]; phone?: boolean }) {
