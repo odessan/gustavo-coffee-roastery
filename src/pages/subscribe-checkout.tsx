@@ -8,6 +8,7 @@ import { PlanSummary } from '@/components/subscription/plan-summary'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { formatIDR } from '@/lib/format'
+import { sizeLabel } from '@/lib/options'
 import { deliveryDates, formatDay, frequencyLabel, nextShipDay, planFromParams, planPrice, planToParams } from '@/lib/subscription'
 import type { Coffee } from '@/types'
 
@@ -31,6 +32,21 @@ export function SubscribeCheckoutPage() {
         <p className="text-ink-2">Build a subscription first. It takes five choices.</p>
         <Button asChild className="h-12 px-5 text-[15px]">
           <Link to="/subscribe/build">Build your subscription</Link>
+        </Button>
+      </section>
+    )
+  }
+  if (coffee && (!coffee.sizes.includes(plan.size) || coffee.offers[plan.size]?.soldOut)) {
+    return (
+      <section className={`${wrap} flex flex-col items-start gap-4 py-16 md:py-24`}>
+        <h1 className="text-4xl md:text-6xl">{coffee.soldOut ? `${coffee.name} is sold out` : `${sizeLabel(plan.size)} isn’t available`}</h1>
+        <p className="text-ink-2">
+          {coffee.soldOut
+            ? 'Pick another coffee. The rest of your plan stays as it is.'
+            : `${coffee.name} isn’t available in ${sizeLabel(plan.size)} right now. Pick another size.`}
+        </p>
+        <Button asChild className="h-12 px-5 text-[15px]">
+          <Link to={`/subscribe/build?${planToParams(plan)}`}>Change your plan</Link>
         </Button>
       </section>
     )
