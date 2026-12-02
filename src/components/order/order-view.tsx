@@ -110,10 +110,6 @@ export function OrderView({
             </dl>
           </section>
 
-          <p className="-mt-4 text-[13px] text-ash">
-            <Ph text="Every size uses the listed price [per-size prices to confirm]." />
-          </p>
-
           <div className="hidden md:block">{keepShopping}</div>
         </aside>
 

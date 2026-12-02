@@ -1,7 +1,7 @@
 import { Check, ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { getCoffees } from '@/api'
+import { getCoffees, getShopCategories } from '@/api'
 import { ProductCard } from '@/components/coffee/product-card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,12 +16,10 @@ import { useMedia } from '@/lib/use-media'
 import type { Coffee } from '@/types'
 
 
-const CATEGORIES = [
-  { id: null, label: 'All' },
-  { id: 'filter', label: 'Filter' },
-  { id: 'espresso', label: 'Espresso' },
-  { id: 'new', label: 'New releases' },
-]
+type ShopCategory = { id: string | null; label: string; name: string; description: string }
+
+const ALL: ShopCategory = { id: null, label: 'All', name: 'All coffee', description: '' }
+const NEW: ShopCategory = { id: 'new', label: 'New releases', name: 'New releases', description: '' }
 
 const PROCESSES = PROCESS_TERMS.map((t) => t.term)
 
@@ -36,9 +34,9 @@ const MULTI = ['flavor', 'origin', 'process'] as const
 
 const originOf = (c: Coffee) => (c.country === 'Indonesia' ? c.region : c.country)
 
-function knownOnly(p: URLSearchParams, coffees: Coffee[]) {
+function knownOnly(p: URLSearchParams, coffees: Coffee[], categories: ShopCategory[]) {
   const allowed: Record<string, string[]> = {
-    category: CATEGORIES.flatMap((c) => c.id ?? []),
+    category: categories.flatMap((c) => c.id ?? []),
     flavor: FLAVORS.map((f) => f.family),
     origin: coffees.map(originOf),
     process: PROCESSES,
@@ -74,17 +72,21 @@ function applyFilters(coffees: Coffee[], p: URLSearchParams) {
 
 export function ShopPage() {
   const [coffees, setCoffees] = useState<Coffee[] | null>(null)
+  const [categories, setCategories] = useState<ShopCategory[]>([ALL])
   const [params, setParams] = useSearchParams()
 
   useEffect(() => {
-    getCoffees().then(setCoffees)
+    Promise.all([getCoffees(), getShopCategories()]).then(([all, shop]) => {
+      setCategories([ALL, ...shop.map((c) => ({ ...c, id: c.slug })), ...(all.some((c) => c.isNew) ? [NEW] : [])])
+      setCoffees(all)
+    })
   }, [])
 
   useEffect(() => {
     if (!coffees) return
-    const known = knownOnly(params, coffees)
+    const known = knownOnly(params, coffees, categories)
     if (known.toString() !== params.toString()) setParams(known, { replace: true, preventScrollReset: true })
-  }, [coffees, params, setParams])
+  }, [coffees, categories, params, setParams])
 
   const [draft, setDraft] = useState<URLSearchParams>()
   const setSheetOpen = (open: boolean) => setDraft(open ? new URLSearchParams(params) : undefined)
@@ -126,6 +128,7 @@ export function ShopPage() {
   const shown = coffees && applyFilters(coffees, params)
   const origins = [...new Set((coffees ?? []).map(originOf))]
   const category = params.get('category')
+  const current = categories.find((c) => c.id && c.id === category) ?? ALL
 
   const chips = [
     ...params.getAll('flavor').map((v) => ({
@@ -203,19 +206,27 @@ export function ShopPage() {
           / Shop
         </nav>
         <h1 className="text-[40px] leading-[0.95] tracking-[-0.03em] md:text-[clamp(48px,5.6vw,80px)] md:tracking-[-0.035em]">
-          {CATEGORIES.find((c) => c.id && c.id === category)?.label ?? 'All coffee'}
+          {current.name}
         </h1>
-        <p className="max-w-[52ch] text-[15px] leading-normal text-ink-2 md:text-[17px] md:leading-[1.7]">
-          Seven coffees, six of them Indonesian. Every one roasted light to medium
-          <span className="hidden md:inline">, to keep its origin up front</span>.
-        </p>
+        {(current.id ? current.description : coffees) && (
+          <p className="max-w-[52ch] text-[15px] leading-normal text-ink-2 md:text-[17px] md:leading-[1.7]">
+            {current.id ? (
+              current.description
+            ) : (
+              <>
+                {coffees!.length} coffees, {coffees!.filter((c) => c.country === 'Indonesia').length} of them Indonesian.
+                Every one roasted light to medium<span className="hidden md:inline">, to keep its origin up front</span>.
+              </>
+            )}
+          </p>
+        )}
       </header>
 
       <nav
         aria-label="Categories"
         className="mt-6 flex gap-6 overflow-x-auto border-b border-line px-6 [scrollbar-width:none] md:mt-10 md:gap-9 md:px-14 lg:px-0"
       >
-        {CATEGORIES.map((c) => (
+        {categories.map((c) => (
           <Link
             key={c.label}
             to={categoryHref(c.id)}

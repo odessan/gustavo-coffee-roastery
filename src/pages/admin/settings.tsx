@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { Check, Plus, UserPlus, X } from 'lucide-react'
-import { getAdminSession, getSettings, saveSettings, settingsErrors } from '@/api/admin'
+import { getAdminSession, getSettings, resetSampleData, saveSettings, settingsErrors } from '@/api/admin'
 import { ConfirmDialog } from '@/components/admin/confirm-dialog'
 import { Fl, Switch } from '@/components/admin/form-parts'
 import { useAdminProducts } from '@/components/admin/products-provider'
@@ -75,6 +75,7 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
   const [form, setForm] = useState(initial)
   const [tried, setTried] = useState(false)
   const [confirm, setConfirm] = useState(false)
+  const [resetting, setResetting] = useState(false)
   const [busy, setBusy] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
   const [error, setError] = useState('')
@@ -428,6 +429,14 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
           ))}
         </ul>
       </Card>
+
+      <Card id="sample" title="Sample data" hint="Until the backend is connected, admin changes are saved in this browser and show on the shop in every tab.">
+        <div>
+          <button type="button" onClick={() => setResetting(true)} className={btnGhost}>
+            Reset sample data
+          </button>
+        </div>
+      </Card>
     </div>
   )
 
@@ -492,6 +501,15 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
         returnFocus={heading}
         onClose={() => setConfirm(false)}
         onOk={discard}
+      />
+      <ConfirmDialog
+        open={resetting}
+        title="Reset all sample data?"
+        body="Products, stock, categories, orders and settings go back to the samples the site started with, here and on the shop."
+        ok="Reset sample data"
+        returnFocus={heading}
+        onClose={() => setResetting(false)}
+        onOk={() => resetSampleData().then(() => location.reload())}
       />
       <LeaveGuard when={dirty} text="Your settings aren’t saved yet. If you leave, the changes are lost." />
     </div>

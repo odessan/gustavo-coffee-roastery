@@ -51,8 +51,10 @@ export function planFromParams(p: URLSearchParams): SubscriptionPlan {
 export const planToParams = (plan: SubscriptionPlan) =>
   new URLSearchParams({ ...plan, qty: String(plan.qty) }).toString()
 
-export const planPrice = (plan: SubscriptionPlan, coffee: Coffee | undefined) =>
-  coffee ? coffee.price * plan.qty : undefined
+export const planPrice = (plan: SubscriptionPlan, coffee: Coffee | undefined) => {
+  const price = coffee?.offers[plan.size]?.price
+  return price === undefined ? undefined : price * plan.qty
+}
 
 export const planName = (plan: SubscriptionPlan, coffee?: Coffee) =>
   coffee?.name ?? (plan.coffee === ROASTERS_CHOICE ? 'Roaster’s choice' : 'No coffee chosen')

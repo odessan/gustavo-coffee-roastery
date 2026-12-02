@@ -10,7 +10,7 @@ import { FLAVORS } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { useSheetHistory } from '@/lib/nav'
 import { useMedia } from '@/lib/use-media'
-import { grindLabel, sizeLabel } from '@/lib/options'
+import { firstInStock, grindLabel, sizeLabel } from '@/lib/options'
 import type { Coffee, RelatedCoffee } from '@/types'
 
 
@@ -29,13 +29,15 @@ export function CartDrawer() {
   useEffect(() => {
     if (lastSlug) getRelatedCoffees(lastSlug, 7).then(setRelated)
   }, [lastSlug])
-  const suggested = related.filter((r) => !lines.some((l) => l.slug === r.coffee.slug)).slice(0, 2)
+  const suggested = related.filter((r) => !r.coffee.soldOut && !lines.some((l) => l.slug === r.coffee.slug)).slice(0, 2)
 
   const items = lines.flatMap((line, index) => {
     const coffee = coffees.find((c) => c.slug === line.slug)
-    return coffee ? [{ line, index, coffee }] : []
+    const offer = coffee?.offers[line.size]
+    return coffee && offer ? [{ line, index, coffee, offer }] : []
   })
-  const subtotal = items.reduce((sum, { line, coffee }) => sum + coffee.price * line.qty, 0)
+  const subtotal = items.reduce((sum, { line, offer }) => sum + offer.price * line.qty, 0)
+  const soldOut = items.some(({ offer }) => offer.soldOut)
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -103,7 +105,7 @@ export function CartDrawer() {
           <>
             <div className="flex-1 overflow-y-auto px-6 md:px-8">
               <ul>
-                {items.map(({ line, index, coffee }) => (
+                {items.map(({ line, index, coffee, offer }) => (
                   <li
                     key={`${line.slug}-${line.size}-${line.grind}`}
                     className="grid grid-cols-[72px_1fr] gap-x-4 border-b border-line py-5 md:grid-cols-[88px_1fr] md:gap-x-5 md:py-6"
@@ -120,15 +122,16 @@ export function CartDrawer() {
                           {coffee.name}
                         </Link>
                         <span className="font-mono text-sm whitespace-nowrap tabular-nums">
-                          {formatIDR(coffee.price * line.qty)}
+                          {formatIDR(offer.price * line.qty)}
                         </span>
                       </div>
                       <span className="text-[13px] text-ash md:text-sm">
                         {sizeLabel(line.size)} · {grindLabel(line.grind)}
                       </span>
                       {line.qty > 1 && (
-                        <span className="font-mono text-xs tabular-nums text-ash">{formatIDR(coffee.price)} each</span>
+                        <span className="font-mono text-xs tabular-nums text-ash">{formatIDR(offer.price)} each</span>
                       )}
+                      {offer.soldOut && <span className="text-[13px] font-semibold text-cherry">Sold out. Remove it to check out.</span>}
                     </div>
                     <div
                       role="group"
@@ -156,7 +159,7 @@ export function CartDrawer() {
                         size="icon"
                         className="size-11 rounded-l-none hover:bg-sand"
                         aria-label={line.qty >= MAX_QTY ? `${MAX_QTY} is the most per order` : `Increase ${coffee.name}`}
-                        disabled={line.qty >= MAX_QTY}
+                        disabled={line.qty >= MAX_QTY || offer.soldOut}
                         onClick={() => setQty(index, line.qty + 1)}
                       >
                         <Plus className="size-4" strokeWidth={1.6} />
@@ -188,7 +191,7 @@ export function CartDrawer() {
                           size="icon"
                           className="size-11 flex-none rounded-lg border-line-strong bg-transparent hover:border-crema hover:bg-crema hover:text-stone"
                           aria-label={`Add ${c.name} to cart`}
-                          onClick={() => add({ slug: c.slug, size: c.sizes[0], grind: 'whole-bean', qty: 1 })}
+                          onClick={() => add({ slug: c.slug, size: firstInStock(c), grind: 'whole-bean', qty: 1 })}
                         >
                           <Plus className="size-[18px]" strokeWidth={1.6} />
                         </Button>
@@ -208,12 +211,18 @@ export function CartDrawer() {
                 <span>Shipping</span>
                 <span>Calculated at checkout</span>
               </div>
-              <Button asChild className="mt-2 h-13 justify-between px-5 text-base md:mt-3 md:h-14">
-                <Link to="/checkout">
-                  Checkout
-                  <ArrowRight className="size-5" strokeWidth={1.6} />
-                </Link>
-              </Button>
+              {soldOut ? (
+                <Button disabled className="mt-2 h-13 justify-between px-5 text-base md:mt-3 md:h-14">
+                  Remove sold-out coffee to check out
+                </Button>
+              ) : (
+                <Button asChild className="mt-2 h-13 justify-between px-5 text-base md:mt-3 md:h-14">
+                  <Link to="/checkout">
+                    Checkout
+                    <ArrowRight className="size-5" strokeWidth={1.6} />
+                  </Link>
+                </Button>
+              )}
               <span className="pt-1 text-center text-xs text-ash md:text-[13px]">Ships Monday – Saturday</span>
             </div>
           </>

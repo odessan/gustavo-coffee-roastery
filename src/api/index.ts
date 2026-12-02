@@ -6,7 +6,10 @@ import { helpTopics } from '@/data/mock/help'
 import { sampleSubscriptions } from '@/data/mock/subscriptions'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { termsIn } from '@/lib/processes'
+import { getAdminProducts, getCategories } from '@/api/admin'
 import type {
+  AdminCategory,
+  AdminProduct,
   Article,
   BrewGuide,
   Coffee,
@@ -16,19 +19,67 @@ import type {
   PlacedOrder,
   RelatedCoffee,
   SearchResults,
+  Size,
   Subscription,
   WholesaleInquiry,
 } from '@/types'
 
+const SIZE_ORDER: Size[] = ['100g', '200g', '500g', '1kg']
+
+function toCoffee(p: AdminProduct, categories: AdminCategory[]): Coffee | undefined {
+  const sizes = SIZE_ORDER.filter((s) => p.sizes[s].on && p.sizes[s].price)
+  const category = categories.find((c) => c.id === p.category)
+  if (p.status !== 'live' || !sizes.length || !category) return undefined
+  const offers = Object.fromEntries(
+    sizes.map((s) => [s, { price: p.sizes[s].price!, compareAtPrice: p.sizes[s].oldPrice, soldOut: (p.sizes[s].stock ?? 1) <= 0 }]),
+  ) as Coffee['offers']
+  const listed = offers[p.listed] ?? offers[sizes[0]]!
+  const seed = coffees.find((c) => c.slug === p.slug)
+  return {
+    ...seed,
+    slug: p.slug,
+    name: p.name,
+    category: category.slug,
+    categoryName: category.name,
+    description: p.description.trim() || undefined,
+    country: p.country,
+    region: p.region,
+    altitude: p.altitude,
+    variety: p.variety,
+    process: p.process,
+    roast: p.roast,
+    notes: p.notes,
+    flavorFamilies: p.flavorFamilies,
+    producer: p.producer.trim() || undefined,
+    harvest: p.harvest.trim() || undefined,
+    price: listed.price,
+    compareAtPrice: listed.compareAtPrice,
+    image: p.image ?? seed?.image ?? '',
+    isNew: p.isNew,
+    sizes,
+    offers,
+    soldOut: sizes.every((s) => offers[s]!.soldOut),
+  }
+}
+
 export async function getCoffees(): Promise<Coffee[]> {
-  return coffees
+  const [products, categories] = await Promise.all([getAdminProducts(), getCategories()])
+  return products.flatMap((p) => toCoffee(p, categories) ?? [])
 }
 
 export async function getCoffee(slug: string): Promise<Coffee | undefined> {
-  return coffees.find((c) => c.slug === slug)
+  return (await getCoffees()).find((c) => c.slug === slug)
+}
+
+export async function getShopCategories(): Promise<{ slug: string; name: string; label: string; description: string }[]> {
+  const [categories, live] = await Promise.all([getCategories(), getCoffees()])
+  return categories
+    .filter((c) => c.show && live.some((coffee) => coffee.category === c.slug))
+    .map((c) => ({ slug: c.slug, name: c.name, label: c.pill || c.name, description: c.description }))
 }
 
 export async function getRelatedCoffees(slug: string, limit = 4): Promise<RelatedCoffee[]> {
+  const coffees = await getCoffees()
   const self = coffees.find((c) => c.slug === slug)
   if (!self) return []
   const distinctive = (c: Coffee) => termsIn(c.process).map((t) => t.term).filter((t) => t !== 'Natural')
@@ -67,7 +118,7 @@ export async function searchAll(query: string): Promise<SearchResults> {
   if (!q) return { coffees: [], articles: [] }
   const hit = (...fields: string[]) => fields.some((f) => f.toLowerCase().includes(q))
   return {
-    coffees: coffees.filter((c) => hit(c.name, c.country, c.region, c.process, c.variety, ...c.notes)),
+    coffees: (await getCoffees()).filter((c) => hit(c.name, c.country, c.region, c.process, c.variety, ...c.notes)),
     articles: articles.filter((a) => hit(a.title, a.excerpt)),
   }
 }

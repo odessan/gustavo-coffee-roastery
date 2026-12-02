@@ -6,7 +6,7 @@ import { sampleStock, sampleStockMoves } from '@/data/mock/admin-stock'
 import { coffees } from '@/data/mock/coffees'
 import { ADMIN_FLOW } from '@/lib/admin'
 import { categoryProblem, categorySlug } from '@/lib/admin-products'
-import type { AdminCategory, AdminOrder, AdminOrderStatus, AdminProduct, AdminSession, Coffee, Size, StockEntry, StoreSettings } from '@/types'
+import type { AdminCategory, AdminOrder, AdminOrderStatus, AdminProduct, AdminSession, CoffeeSeed, Size, StockEntry, StoreSettings } from '@/types'
 
 const SESSION = 'gustavo-admin-session'
 const ORDERS = 'gustavo-admin-orders'
@@ -63,6 +63,13 @@ export async function adminSignOut(): Promise<void> {
 
 export async function requestAdminPasswordReset(_email: string): Promise<void> {}
 
+export async function resetSampleData(): Promise<void> {
+  try {
+    for (const key of [ORDERS, PRODUCTS, STOCK, CATEGORIES, SETTINGS]) localStorage.removeItem(key)
+  } catch {
+  }
+}
+
 function stamp(daysAgo: number, at: string) {
   const d = new Date(Date.now() - daysAgo * 86_400_000)
   const [h, m] = at.split(':').map(Number)
@@ -86,7 +93,7 @@ function sampleOrders(): AdminOrder[] {
 }
 
 export async function getAdminOrders(): Promise<AdminOrder[]> {
-  return list<AdminOrder>(sessionStorage, ORDERS) ?? sampleOrders()
+  return list<AdminOrder>(localStorage, ORDERS) ?? sampleOrders()
 }
 
 export async function updateOrderStatus(
@@ -102,7 +109,7 @@ export async function updateOrderStatus(
     const shipped = upTo >= ADMIN_FLOW.indexOf('shipped')
     return { ...o, status: c.status, history, tracking: shipped ? (c.tracking ?? o.tracking) : undefined }
   })
-  write(sessionStorage, ORDERS, orders)
+  write(localStorage, ORDERS, orders)
 
   const out = (s: AdminOrderStatus) => ADMIN_FLOW.indexOf(s) >= ADMIN_FLOW.indexOf('packed')
   for (const o of before) {
@@ -121,7 +128,7 @@ export async function updateOrderStatus(
 
 const SIZES: Size[] = ['100g', '200g', '500g', '1kg']
 
-function fromCoffee(c: Coffee): AdminProduct {
+function fromCoffee(c: CoffeeSeed): AdminProduct {
   return {
     slug: c.slug,
     name: c.name,
@@ -155,11 +162,11 @@ function fromCoffee(c: Coffee): AdminProduct {
 }
 
 export async function getAdminProducts(): Promise<AdminProduct[]> {
-  return list<AdminProduct>(sessionStorage, PRODUCTS) ?? [...coffees.map(fromCoffee), ...draftProducts]
+  return list<AdminProduct>(localStorage, PRODUCTS) ?? [...coffees.map(fromCoffee), ...draftProducts]
 }
 
 async function putProducts(products: AdminProduct[]) {
-  sessionStorage.setItem(PRODUCTS, JSON.stringify(products))
+  localStorage.setItem(PRODUCTS, JSON.stringify(products))
   return products
 }
 
@@ -187,7 +194,7 @@ function sampleHistory(): StockEntry[] {
 }
 
 export async function getStockHistory(): Promise<StockEntry[]> {
-  return list<StockEntry>(sessionStorage, STOCK) ?? sampleHistory()
+  return list<StockEntry>(localStorage, STOCK) ?? sampleHistory()
 }
 
 function applyMoves(products: AdminProduct[], moves: StockMove[]) {
@@ -205,7 +212,7 @@ async function recordStock(moves: StockMove[], reason: string) {
   const at = new Date().toISOString()
   const entries = moves.map((m) => ({ ...m, id: crypto.randomUUID(), at, name: products.find((p) => p.slug === m.slug)!.name, reason }))
   const next = { products: await putProducts(applyMoves(products, moves)), history: [...entries, ...history] }
-  write(sessionStorage, STOCK, next.history)
+  write(localStorage, STOCK, next.history)
   return { ...next, ids: entries.map((e) => e.id) }
 }
 
@@ -224,12 +231,12 @@ export async function undoStock(ids: string[]): Promise<StockState> {
   const [products, history] = await Promise.all([getAdminProducts(), getStockHistory()])
   const undone = history.filter((e) => ids.includes(e.id)).map((e) => ({ ...e, delta: -e.delta }))
   const next = { products: await putProducts(applyMoves(products, undone)), history: history.filter((e) => !ids.includes(e.id)) }
-  write(sessionStorage, STOCK, next.history)
+  write(localStorage, STOCK, next.history)
   return next
 }
 
 export async function getCategories(): Promise<AdminCategory[]> {
-  return list<AdminCategory>(sessionStorage, CATEGORIES) ?? sampleCategories
+  return list<AdminCategory>(localStorage, CATEGORIES) ?? sampleCategories
 }
 
 export async function saveCategories(categories: AdminCategory[]): Promise<AdminCategory[]> {
@@ -237,7 +244,7 @@ export async function saveCategories(categories: AdminCategory[]): Promise<Admin
   const kept = new Set(categories.map((c) => c.id))
   if ((await getAdminProducts()).some((p) => p.category && !kept.has(p.category))) throw new Error('A deleted category still has coffees. Move them first.')
   const next = categories.map((c) => ({ ...c, name: c.name.trim(), pill: c.pill.trim(), slug: categorySlug(c), description: c.description.trim() }))
-  write(sessionStorage, CATEGORIES, next)
+  write(localStorage, CATEGORIES, next)
   return next
 }
 
@@ -250,7 +257,7 @@ export function settingsErrors(s: StoreSettings) {
 }
 
 export async function getSettings(): Promise<StoreSettings> {
-  return { ...defaultSettings, ...object<StoreSettings>(sessionStorage, SETTINGS) }
+  return { ...defaultSettings, ...object<StoreSettings>(localStorage, SETTINGS) }
 }
 
 export async function saveSettings(settings: StoreSettings): Promise<StoreSettings> {
@@ -267,6 +274,6 @@ export async function saveSettings(settings: StoreSettings): Promise<StoreSettin
     notifyEmail: trim(settings.notifyEmail),
     zones: settings.zones.map((z) => ({ ...z, name: trim(z.name), days: trim(z.days) })),
   }
-  write(sessionStorage, SETTINGS, next)
+  write(localStorage, SETTINGS, next)
   return next
 }

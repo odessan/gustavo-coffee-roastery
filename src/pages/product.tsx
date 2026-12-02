@@ -14,7 +14,7 @@ import { LabelStage } from '@/components/coffee/label-stage'
 import { ProductCard } from '@/components/coffee/product-card'
 import { FLAVORS } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
-import { GRINDS, grindLabel, sizeLabel } from '@/lib/options'
+import { GRINDS, firstInStock, grindLabel, sizeLabel } from '@/lib/options'
 import { termsIn } from '@/lib/processes'
 import type { BrewMethod, BrewRecipe, Coffee, FlavorFamily, Grind, RelatedCoffee, Size } from '@/types'
 
@@ -87,7 +87,7 @@ export function ProductPage() {
 function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffee[] }) {
   const { add, setOpen } = useCart()
   const navigate = useNavigate()
-  const [size, setSize] = useState<Size>(c.sizes[0])
+  const [size, setSize] = useState<Size>(firstInStock(c))
   const [grind, setGrind] = useState<Grind>('whole-bean')
   const [qty, setQty] = useState(1)
   const mainAdd = useRef<HTMLButtonElement>(null)
@@ -100,10 +100,12 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
     return () => io.disconnect()
   }, [])
 
-  const discount = c.compareAtPrice && Math.round((1 - c.price / c.compareAtPrice) * 100)
+  const offer = c.offers[size]!
+  const discount = offer.compareAtPrice && Math.round((1 - offer.price / offer.compareAtPrice) * 100)
   const summary = `${sizeLabel(size)} · ${grindLabel(grind)}`
 
   const addToCart = () => {
+    if (offer.soldOut) return
     add({ slug: c.slug, size, grind, qty })
     toast('Added to cart', {
       description: `${c.name} · ${summary}${qty > 1 ? ` · ×${qty}` : ''}`,
@@ -126,14 +128,15 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
             </Link>{' '}
             /{' '}
             <Link to={`/shop?category=${c.category}`} className="hit hover:text-ink">
-              {c.category}
+              {c.categoryName}
             </Link>{' '}
             / {c.name}
           </nav>
 
           <div className="flex flex-col gap-3 md:gap-3.5">
             <span className="label text-cherry">
-              {c.category} roast{c.isNew && ' · New release'}
+              {c.soldOut ? 'Sold out' : c.categoryName}
+              {c.isNew && ' · New release'}
             </span>
             <h1 className="name-display">{c.name}</h1>
             <span className="text-[15px] text-ink-2 md:text-base">
@@ -144,16 +147,20 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
           <p className="font-heading text-[22px] leading-[1.25] font-medium tracking-[-0.01em] md:text-[26px] md:leading-[1.2]">
             {c.notes.join(' · ')}
           </p>
-          <p className="leading-[1.65] text-ash">[Two-sentence description from the roastery]</p>
+          {c.description ? (
+            <p className="leading-[1.65] text-ink-2">{c.description}</p>
+          ) : (
+            <p className="leading-[1.65] text-ash">[Two-sentence description from the roastery]</p>
+          )}
           <a href="#reviews" className="hit self-start text-[13px] text-ink-2 md:text-sm">
             No reviews yet · <span className="text-cherry">Be the first</span>
           </a>
 
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pt-1 font-mono">
-            <span className="text-[22px] md:text-2xl">from {formatIDR(c.price)}</span>
-            {c.compareAtPrice && (
+            <span className="text-[22px] md:text-2xl">{formatIDR(offer.price)}</span>
+            {offer.compareAtPrice && (
               <>
-                <span className="text-sm text-ash line-through md:text-[15px]">{formatIDR(c.compareAtPrice)}</span>
+                <span className="text-sm text-ash line-through md:text-[15px]">{formatIDR(offer.compareAtPrice)}</span>
                 <span className="label text-cherry">−{discount}%</span>
               </>
             )}
@@ -162,8 +169,9 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
           <Choice legend="Size">
             <div className="flex flex-wrap gap-2">
               {c.sizes.map((s) => (
-                <Radio key={s} name="size" checked={size === s} onChange={() => setSize(s)} pill>
+                <Radio key={s} name="size" checked={size === s} onChange={() => setSize(s)} disabled={c.offers[s]!.soldOut && !c.soldOut} pill>
                   {sizeLabel(s)}
+                  {c.offers[s]!.soldOut && <span className="text-xs">· sold out</span>}
                 </Radio>
               ))}
             </div>
@@ -232,12 +240,13 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
                 <Plus className="size-[18px]" strokeWidth={1.6} />
               </Button>
             </div>
-            <Button ref={mainAdd} className="h-[52px] flex-[1_1_160px] text-base md:h-[54px]" onClick={addToCart}>
-              Add to cart
+            <Button ref={mainAdd} className="h-[52px] flex-[1_1_160px] text-base md:h-[54px]" disabled={offer.soldOut} onClick={addToCart}>
+              {offer.soldOut ? 'Sold out' : 'Add to cart'}
             </Button>
             <Button
               variant="outline"
               className="h-[52px] flex-[1_1_100%] border-ink bg-transparent text-base md:h-[54px] md:flex-[1_1_140px]"
+              disabled={offer.soldOut}
               onClick={() => {
                 add({ slug: c.slug, size, grind, qty })
                 navigate('/checkout')
@@ -321,10 +330,10 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
       >
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate text-[13px] font-semibold">{summary}</span>
-          <span className="font-mono text-[13px] text-ink-2">from {formatIDR(c.price)}</span>
+          <span className="font-mono text-[13px] text-ink-2">{formatIDR(offer.price)}</span>
         </div>
-        <Button className="h-[52px] flex-1 text-base" onClick={addToCart}>
-          Add to cart
+        <Button className="h-[52px] flex-1 text-base" disabled={offer.soldOut} onClick={addToCart}>
+          {offer.soldOut ? 'Sold out' : 'Add to cart'}
         </Button>
       </div>
     </div>

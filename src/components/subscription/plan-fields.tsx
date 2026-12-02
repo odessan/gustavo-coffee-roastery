@@ -36,7 +36,12 @@ export function PlanFields({
   const collapsed = !!plan.coffee && !open
   const list = useRef<HTMLDivElement>(null)
   const byPointer = useRef(false)
-  const pick = (coffee: string) => onChange({ coffee })
+  const chosen = coffees.find((c) => c.slug === plan.coffee)
+  const sizes = chosen?.sizes ?? SIZES
+  const pick = (coffee: string) => {
+    const next = coffees.find((c) => c.slug === coffee)
+    onChange(next && !next.sizes.includes(plan.size) ? { coffee, size: next.sizes[0] } : { coffee })
+  }
   const show = (slug: string) => !collapsed || plan.coffee === slug
   const change = () => {
     if (onBrowse) return onBrowse()
@@ -80,7 +85,7 @@ export function PlanFields({
               meta={c.notes.join(', ')}
               price={
                 <>
-                  <span className="font-sans text-xs text-ash">from </span>
+                  {c.sizes.length > 1 && <span className="font-sans text-xs text-ash">from </span>}
                   {formatIDR(c.price)}
                 </>
               }
@@ -104,13 +109,12 @@ export function PlanFields({
 
       <Choice legend="Bag size">
         <div className="flex flex-wrap gap-2">
-          {SIZES.map((s) => (
+          {sizes.map((s) => (
             <Radio key={s} name={`${idPrefix}-size`} checked={plan.size === s} onChange={() => onChange({ size: s })} pill>
               {sizeLabel(s)}
             </Radio>
           ))}
         </div>
-        <p className="text-[13px] text-ash">Price per size [to confirm]. Prices show the listed price.</p>
       </Choice>
 
       <Choice legend="Grind">

@@ -42,8 +42,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     getCoffees().then((coffees) => {
-      const known = new Set(coffees.map((c) => c.slug))
-      setLines((prev) => (prev.every((l) => known.has(l.slug)) ? prev : prev.filter((l) => known.has(l.slug))))
+      const sold = (l: CartLine) => !!coffees.find((c) => c.slug === l.slug)?.offers[l.size]
+      setLines((prev) => (prev.every(sold) ? prev : prev.filter(sold)))
     })
   }, [])
 

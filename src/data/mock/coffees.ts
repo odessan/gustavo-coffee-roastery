@@ -1,8 +1,8 @@
-import type { Coffee, Size } from '@/types'
+import type { CoffeeSeed, Size } from '@/types'
 
 const SIZES: Size[] = ['100g', '200g', '500g', '1kg']
 
-export const coffees: Coffee[] = [
+export const coffees: CoffeeSeed[] = [
   {
     slug: 'sweet-iced-tea',
     name: 'Sweet Iced Tea',

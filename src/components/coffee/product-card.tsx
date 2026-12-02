@@ -4,6 +4,7 @@ import { useCart } from '@/cart/cart-context'
 import { Button } from '@/components/ui/button'
 import { spillFor } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
+import { firstInStock } from '@/lib/options'
 import type { Coffee } from '@/types'
 
 export function ProductCard({ coffee }: { coffee: Coffee }) {
@@ -27,9 +28,11 @@ export function ProductCard({ coffee }: { coffee: Coffee }) {
           style={{ viewTransitionName: travelling ? 'coffee-label' : 'none' }}
           className="stage-label aspect-square w-[80%] -translate-y-[3%] object-contain transition-transform duration-[400ms] ease-out group-hover:-translate-y-[5%] motion-reduce:transition-none motion-reduce:group-hover:-translate-y-[3%]"
         />
-        {coffee.isNew && (
-          <span className="absolute top-2.5 left-2.5 rounded-full bg-cherry px-2 py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] text-stone uppercase @[220px]:top-3 @[220px]:left-3">
-            New
+        {(coffee.soldOut || coffee.isNew) && (
+          <span
+            className={`absolute top-2.5 left-2.5 rounded-full px-2 py-1 font-mono text-[11px] leading-none font-medium tracking-[0.06em] uppercase @[220px]:top-3 @[220px]:left-3 ${coffee.soldOut ? 'bg-ink text-stone' : 'bg-cherry text-stone'}`}
+          >
+            {coffee.soldOut ? 'Sold out' : 'New'}
           </span>
         )}
       </div>
@@ -58,7 +61,7 @@ export function ProductCard({ coffee }: { coffee: Coffee }) {
       <div className="rule-lit mt-3 flex items-end justify-between gap-2 pt-3 @[220px]:mt-4">
         <p className="flex min-w-0 flex-col gap-0.5 font-mono tabular-nums">
           <span className="text-[13px] text-ink @[220px]:text-[15px]">
-            <span className="font-sans text-[12px] text-ash @[220px]:text-[13px]">from </span>
+            {coffee.sizes.length > 1 && <span className="font-sans text-[12px] text-ash @[220px]:text-[13px]">from </span>}
             {formatIDR(coffee.price)}
           </span>
           {coffee.compareAtPrice && (
@@ -68,18 +71,20 @@ export function ProductCard({ coffee }: { coffee: Coffee }) {
             </s>
           )}
         </p>
-        <Button
-          variant="outline"
-          className="relative z-10 size-11 shrink-0 gap-1.5 rounded-lg border-cherry/60 bg-transparent p-0 text-sm text-cherry hover:border-crema hover:bg-crema hover:text-stone @[220px]:w-auto @[220px]:px-3.5"
-          aria-label={`Add ${coffee.name} to cart`}
-          onClick={() => {
-            add({ slug: coffee.slug, size: coffee.sizes[0], grind: 'whole-bean', qty: 1 })
-            setOpen(true)
-          }}
-        >
-          <Plus className="size-[18px]" strokeWidth={1.6} />
-          <span className="hidden @[220px]:inline">Add</span>
-        </Button>
+        {!coffee.soldOut && (
+          <Button
+            variant="outline"
+            className="relative z-10 size-11 shrink-0 gap-1.5 rounded-lg border-cherry/60 bg-transparent p-0 text-sm text-cherry hover:border-crema hover:bg-crema hover:text-stone @[220px]:w-auto @[220px]:px-3.5"
+            aria-label={`Add ${coffee.name} to cart`}
+            onClick={() => {
+              add({ slug: coffee.slug, size: firstInStock(coffee), grind: 'whole-bean', qty: 1 })
+              setOpen(true)
+            }}
+          >
+            <Plus className="size-[18px]" strokeWidth={1.6} />
+            <span className="hidden @[220px]:inline">Add</span>
+          </Button>
+        )}
       </div>
     </article>
   )

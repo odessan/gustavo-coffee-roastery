@@ -7,7 +7,21 @@ export type Size = '100g' | '200g' | '500g' | '1kg'
 
 export type Grind = 'whole-bean' | 'coarse' | 'medium' | 'fine'
 
-export interface Coffee {
+export interface SizeOffer {
+  price: number
+  compareAtPrice?: number
+  soldOut: boolean
+}
+
+export interface Coffee extends Omit<CoffeeSeed, 'category'> {
+  category: string
+  categoryName: string
+  description?: string
+  offers: Partial<Record<Size, SizeOffer>>
+  soldOut: boolean
+}
+
+export interface CoffeeSeed {
   slug: string
   name: string
   category: RoastCategory

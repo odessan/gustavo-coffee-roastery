@@ -26,7 +26,8 @@ export function CheckoutPage() {
   if (!coffees) return null
   const items = lines.flatMap((line) => {
     const coffee = coffees.find((c) => c.slug === line.slug)
-    return coffee ? [{ line, coffee }] : []
+    const offer = coffee?.offers[line.size]
+    return coffee && offer ? [{ line, coffee, offer }] : []
   })
 
   if (!items.length) {
@@ -46,7 +47,7 @@ export function CheckoutPage() {
     )
   }
 
-  const subtotal = items.reduce((sum, { line, coffee }) => sum + coffee.price * line.qty, 0)
+  const subtotal = items.reduce((sum, { line, offer }) => sum + offer.price * line.qty, 0)
 
   const submit = (
     <div className="flex flex-col gap-3">
@@ -91,7 +92,7 @@ export function CheckoutPage() {
               </button>
             </div>
             <ul className="mt-5 flex flex-col gap-4">
-              {items.map(({ line, coffee }) => (
+              {items.map(({ line, coffee, offer }) => (
                 <li key={`${line.slug}-${line.size}-${line.grind}`} className="flex items-center gap-3.5">
                   <img src={coffee.image} alt="" className="size-14 flex-none rounded-lg object-cover" />
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -99,8 +100,9 @@ export function CheckoutPage() {
                     <span className="text-[13px] text-ash">
                       {sizeLabel(line.size)} · {grindLabel(line.grind)} · × {line.qty}
                     </span>
+                    {offer.soldOut && <span className="text-[13px] font-semibold text-cherry">Sold out. Remove it in your cart.</span>}
                   </div>
-                  <span className="font-mono text-sm whitespace-nowrap tabular-nums">{formatIDR(coffee.price * line.qty)}</span>
+                  <span className="font-mono text-sm whitespace-nowrap tabular-nums">{formatIDR(offer.price * line.qty)}</span>
                 </li>
               ))}
             </ul>
@@ -121,10 +123,6 @@ export function CheckoutPage() {
               </div>
             </dl>
           </section>
-
-          <p className="-mt-4 text-[13px] text-ash">
-            <Ph text="Every size uses the listed price [per-size prices to confirm]." />
-          </p>
 
           <div className="hidden md:block">{submit}</div>
         </aside>
