@@ -429,7 +429,7 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
         </ul>
       </Card>
 
-      <Card id="sample" title="Sample data" hint="Until the backend is connected, admin changes are saved in this browser and show on the shop in every tab.">
+      <Card id="sample" title="Sample data" hint="Products, stock, categories, orders and settings are saved on the store server.">
         <div>
           <button type="button" onClick={() => setResetting(true)} className={btnGhost}>
             Reset sample data

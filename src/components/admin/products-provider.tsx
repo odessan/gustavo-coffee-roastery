@@ -33,11 +33,13 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast>()
 
   const reload = useCallback(() => {
-    Promise.all([getAdminProducts(), getStockHistory(), getCategories()]).then(([p, h, c]) => {
-      setProducts(p)
-      setHistory(h)
-      setCategories(c)
-    })
+    Promise.all([getAdminProducts(), getStockHistory(), getCategories()])
+      .then(([p, h, c]) => {
+        setProducts(p)
+        setHistory(h)
+        setCategories(c)
+      })
+      .catch((e: Error) => setToast({ message: e.message }))
   }, [])
 
   useEffect(reload, [reload])

@@ -5,6 +5,7 @@ import {
   ScrollRestoration,
   useLoaderData,
   useLocation,
+  useMatch,
   useMatches,
   useNavigate,
 } from 'react-router'
@@ -29,6 +30,7 @@ import { OrdersProvider, UndoToast, useAdminOrders } from '@/components/admin/or
 import { ProductsProvider, useAdminProducts } from '@/components/admin/products-provider'
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { useSheetHistory } from '@/lib/nav'
+import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
 import type { AdminSession } from '@/types'
 
@@ -71,6 +73,8 @@ function Shell({ session }: { session: AdminSession }) {
   const { toast } = useAdminProducts()
   const { pathname } = useLocation()
   const morePage = MORE_PATHS.some((p) => pathname.startsWith(p))
+  const wide = useMedia('(min-width: 768px)')
+  const orderPanel = useMatch('/admin/orders/:id') !== null && wide
 
   return (
     <div className="admin min-h-dvh bg-stone text-[15px] leading-normal text-ink md:flex md:flex-col sidebar:flex-row">
@@ -105,7 +109,7 @@ function Shell({ session }: { session: AdminSession }) {
       </main>
       {!deep && <TabBar moreOpen={more} onMore={() => setMore(true)} />}
       <MoreSheet open={more} setOpen={setMore} session={session} />
-      <UndoToast toast={toast ?? (orders.toast && { message: orders.toast.message, undo: orders.undo })} />
+      {!orderPanel && <UndoToast toast={toast ?? (orders.toast && { message: orders.toast.message, undo: orders.undo })} />}
     </div>
   )
 }

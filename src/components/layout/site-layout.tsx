@@ -1,7 +1,8 @@
 import { ArrowLeft, BookOpen, Heart, Home, Search, Share, ShoppingBag, User, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
+import { serverStatus } from '@/api/http'
 import { useCart } from '@/cart/cart-context'
 import { CartDrawer } from '@/components/layout/cart-drawer'
 import { MobileMenu } from '@/components/layout/mobile-menu'
@@ -76,6 +77,7 @@ export function SiteLayout() {
   const back = useBack(deep?.parent ?? '/')
   useScrollCatchUp()
   const categories = useShopCategoryLinks()
+  const serverDown = useSyncExternalStore(serverStatus.subscribe, serverStatus.isDown)
   const footer = FOOTER.map((g, i) => (i === 0 ? { ...g, links: [g.links[0], ...categories, ...g.links.slice(1)] } : g))
   const main = useRef<HTMLElement>(null)
   usePageFocus(main)
@@ -110,7 +112,16 @@ export function SiteLayout() {
       >
         Skip to content
       </a>
-      <p className="label border-b bg-deep py-2.5 text-center text-crema">Roasting &amp; shipping Monday – Saturday</p>
+      {serverDown ? (
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-x-4 bg-cherry px-4 py-1.5 text-center text-sm text-paper">
+          <span>We can’t load our coffees right now. Check your connection, then try again.</span>
+          <button type="button" onClick={() => location.reload()} className="min-h-11 font-semibold underline underline-offset-3">
+            Try again
+          </button>
+        </div>
+      ) : (
+        <p className="label border-b bg-deep py-2.5 text-center text-crema">Roasting &amp; shipping Monday – Saturday</p>
+      )}
 
       <div className="relative flex flex-1 flex-col">
         <header

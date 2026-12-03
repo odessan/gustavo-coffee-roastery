@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { ChevronDown, ChevronLeft, ChevronUp, X } from 'lucide-react'
 import { ConfirmDialog } from '@/components/admin/confirm-dialog'
 import {LineList, SampleChip, StatusPill, TickLines} from '@/components/admin/order-parts'
-import { useAdminOrders } from '@/components/admin/orders-provider'
+import { UndoToast, useAdminOrders } from '@/components/admin/orders-provider'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { ADMIN_FLOW, bagCount, fieldClass, filterOrders, itemsTotal, nextStatus, ordinal, plural, STATUS_LABEL, stepStamp, whenPlaced } from '@/lib/admin'
@@ -72,6 +72,7 @@ export function OrderPage() {
 }
 
 function OrderPanel({ order }: { order: AdminOrder }) {
+  const { toast, undo } = useAdminOrders()
   const nav = useOrderNav(order.id)
   const action = useAction(order, false)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -118,6 +119,7 @@ function OrderPanel({ order }: { order: AdminOrder }) {
           <TrackingField order={order} action={action} />
           <ActionButton action={action} order={order} />
         </div>
+        <UndoToast toast={toast && { message: toast.message, undo }} />
       </SheetContent>
     </Sheet>
   )

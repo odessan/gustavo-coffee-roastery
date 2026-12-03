@@ -6,7 +6,7 @@ import { helpTopics } from '@/data/mock/help'
 import { sampleSubscriptions } from '@/data/mock/subscriptions'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { termsIn } from '@/lib/processes'
-import { getAdminProducts, getCategories } from '@/api/admin'
+import { http, markServerDown } from '@/api/http'
 import type {
   AdminCategory,
   AdminProduct,
@@ -25,6 +25,14 @@ import type {
 } from '@/types'
 
 const SIZE_ORDER: Size[] = ['100g', '200g', '500g', '1kg']
+
+const shopGet = <T>(path: string) =>
+  http<T>(path).catch((): Promise<T> => {
+    markServerDown()
+    return new Promise(() => {})
+  })
+
+const getCategories = () => shopGet<AdminCategory[]>('/api/categories')
 
 function toCoffee(p: AdminProduct, categories: AdminCategory[]): Coffee | undefined {
   const sizes = SIZE_ORDER.filter((s) => p.sizes[s].on && p.sizes[s].price)
@@ -63,7 +71,7 @@ function toCoffee(p: AdminProduct, categories: AdminCategory[]): Coffee | undefi
 }
 
 export async function getCoffees(): Promise<Coffee[]> {
-  const [products, categories] = await Promise.all([getAdminProducts(), getCategories()])
+  const [products, categories] = await Promise.all([shopGet<AdminProduct[]>('/api/products'), getCategories()])
   return products.flatMap((p) => toCoffee(p, categories) ?? [])
 }
 
