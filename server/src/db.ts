@@ -1,5 +1,5 @@
 import { MongoClient, type ObjectId } from 'mongodb';
-import type { AdminCategory, AdminOrder, AdminProduct, SavedAddress, StockEntry, StoreSettings } from '@/types';
+import type { AdminCategory, AdminOrder, AdminProduct, SavedAddress, StockEntry, StoreSettings, WholesaleInquiry } from '@/types';
 
 export type StoredOrder = AdminOrder & { account?: ObjectId; guest?: string; snap?: string };
 
@@ -15,6 +15,7 @@ export const sessions = db.collection<{ _id: string; email: string; expiresAt: D
 export const customers = db.collection<{ email: string; name: string; password: string; address?: SavedAddress; wishlist: string[]; createdAt: Date }>('customers');
 export const customerSessions = db.collection<{ _id: string; customer: ObjectId; expiresAt: Date }>('customerSessions');
 export const counters = db.collection<{ _id: string; seq: number }>('counters');
+export const inquiries = db.collection<WholesaleInquiry & { at: Date }>('inquiries');
 
 const orderNumber = (id: string) => Number(/^GCR-(\d+)$/.exec(id)?.[1] ?? 0);
 
@@ -30,6 +31,7 @@ export async function ensureIndexes() {
     customers.createIndex({ email: 1 }, { unique: true }),
     customerSessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     orders.createIndex({ account: 1 }),
+    inquiries.createIndex({ at: -1 }),
   ]);
   const ids = await orders.find({}, { projection: { id: 1 } }).toArray();
   await counters.updateOne({ _id: 'orders' }, { $max: { seq: Math.max(0, ...ids.map(o => orderNumber(o.id))) } }, { upsert: true });

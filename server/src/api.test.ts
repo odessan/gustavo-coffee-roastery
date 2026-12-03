@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { createHash, randomBytes } from 'node:crypto'
 import { after, before as setUp, test } from 'node:test'
-import type { AdminCategory, AdminOrder, AdminProduct, Customer, PlacedOrder, SavedAddress, StockEntry, StoreSettings } from '@/types'
+import type { AdminCategory, AdminInquiry, AdminOrder, AdminProduct, Customer, PlacedOrder, SavedAddress, StockEntry, StoreSettings } from '@/types'
 import { hashPassword } from './auth.ts'
-import { admins, client, customerSessions, customers, orders, products, sessions } from './db.ts'
+import { admins, client, customerSessions, customers, inquiries, orders, products, sessions } from './db.ts'
 
 const base = process.env.API_URL ?? 'http://127.0.0.1:3001/api'
 const email = `smoke-${randomBytes(4).toString('hex')}@example.test`
@@ -36,6 +36,7 @@ after(async () => {
   await customerSessions.deleteMany({ customer: { $in: made.map((c) => c._id) } })
   await customers.deleteMany({ email: { $regex: `^${shoppers}` } })
   await orders.deleteMany({ id: { $in: placed } })
+  await inquiries.deleteMany({ email: { $regex: `^${shoppers}` } })
   await client.close()
 })
 
@@ -125,6 +126,25 @@ test('unknown routes and broken JSON get JSON errors', async () => {
   assert.equal((await call('/nope')).status, 404)
   const res = await fetch(base + '/admin/stock', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{' })
   assert.equal(res.status, 400)
+})
+
+test('wholesale inquiries save from the shop, are validated, and list for admin only', async () => {
+  const signedOut = { cookie: '' }
+  const from = `${shoppers}-wholesale@example.test`
+  assert.equal((await call('/wholesale', 'POST', { name: ' ', email: from }, signedOut)).status, 400)
+  assert.equal((await call('/wholesale', 'POST', { name: 'Rani', email: 'not-an-email' }, signedOut)).status, 400)
+  assert.equal((await call('/wholesale', 'POST', { name: 'Rani', email: from, notes: 5 }, signedOut)).status, 400)
+  assert.equal((await call('/wholesale', 'POST', { name: 'Rani', email: from, city: 'x'.repeat(201) }, signedOut)).status, 400)
+  const sent = { name: ' Rani ', company: 'Kopi Satu', email: from, phone: '0812 3456 789', city: 'Jakarta', volume: '10–30 kg', notes: 'Opening in March' }
+  assert.equal((await call('/wholesale', 'POST', sent, signedOut)).status, 204)
+
+  assert.equal((await call('/admin/wholesale', 'GET', undefined, signedOut)).status, 401)
+  const { data } = await call<AdminInquiry[]>('/admin/wholesale')
+  const mine = data.find((i) => i.email === from)
+  assert.ok(mine?.id && !Number.isNaN(Date.parse(mine.at)))
+  assert.equal(mine.name, 'Rani')
+  assert.equal(mine.businessType, undefined)
+  assert.equal(mine.notes, 'Opening in March')
 })
 
 test('signing out ends the session', async () => {

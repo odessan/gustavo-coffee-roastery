@@ -6,7 +6,7 @@ import { sampleStock, sampleStockMoves } from '@/data/mock/admin-stock'
 import { coffees } from '@/data/mock/coffees'
 import { ApiError, http } from '@/api/http'
 import { ADMIN_FLOW } from '@/lib/admin'
-import type { AdminCategory, AdminOrder, AdminOrderStatus, AdminProduct, AdminSession, CoffeeSeed, Size, StockEntry, StoreSettings } from '@/types'
+import type { AdminCategory, AdminInquiry, AdminOrder, AdminOrderStatus, AdminProduct, AdminSession, CoffeeSeed, Size, StockEntry, StoreSettings } from '@/types'
 
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
 
@@ -175,6 +175,10 @@ export function settingsErrors(s: StoreSettings) {
 }
 
 export { defaultSettings }
+
+export async function getWholesaleInquiries(): Promise<AdminInquiry[]> {
+  return api('/wholesale')
+}
 
 export async function getSettings(): Promise<StoreSettings> {
   return api('/settings')

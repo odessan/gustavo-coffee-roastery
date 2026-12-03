@@ -151,7 +151,8 @@ function ContactLink({ href, icon, title, detail }: { href: string; icon: ReactN
 }
 
 function InquiryForm() {
-  const [continueUrl, setContinueUrl] = useState<string>()
+  const [sent, setSent] = useState<{ saved: boolean; continueUrl: string }>()
+  const [sending, setSending] = useState(false)
   const [dirty, setDirty] = useState(false)
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -170,30 +171,27 @@ function InquiryForm() {
       volume: get('volume') || undefined,
       notes: get('notes'),
     }
-    const { continueUrl } = await sendWholesaleInquiry(inquiry)
-    if (continueUrl) window.open(continueUrl, '_blank', 'noopener')
-    setContinueUrl(continueUrl ?? '')
+    setSending(true)
+    const result = await sendWholesaleInquiry(inquiry)
+    if (!result.saved) window.open(result.continueUrl, '_blank', 'noopener')
+    setSent(result)
   }
 
   const pane = 'flex min-w-0 flex-col px-5 py-7 md:flex-[1.5_1_480px] md:p-[clamp(32px,4vw,56px)]'
 
-  if (continueUrl !== undefined) {
+  if (sent) {
     return (
       <div className={`${pane} justify-center gap-4`} role="status">
-        <span className="label">Inquiry ready</span>
-        <h3 className="font-heading text-2xl font-semibold md:text-3xl">
-          {continueUrl ? 'Almost there: send it in WhatsApp.' : 'Thanks, we have your inquiry.'}
-        </h3>
+        <span className="label">{sent.saved ? 'Inquiry sent' : 'Inquiry ready'}</span>
+        <h3 className="font-heading text-2xl font-semibold md:text-3xl">{sent.saved ? 'Thanks, we have your inquiry.' : 'Almost there: send it in WhatsApp.'}</h3>
         <p className="leading-[1.7] text-ink-2">
-          {continueUrl
-            ? 'We opened WhatsApp with your details filled in. Press send there and we’ll reply Monday to Saturday.'
-            : 'We’ll reply by email or WhatsApp, Monday to Saturday.'}
+          {sent.saved
+            ? 'We’ll reply by email or WhatsApp, Monday to Saturday.'
+            : 'We opened WhatsApp with your details filled in. Press send there and we’ll reply Monday to Saturday.'}
         </p>
-        {continueUrl && (
-          <a href={continueUrl} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start font-medium text-cherry">
-            WhatsApp didn’t open? Open it here →
-          </a>
-        )}
+        <a href={sent.continueUrl} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start font-medium text-cherry">
+          {sent.saved ? 'Rather talk now? Send it in WhatsApp →' : 'WhatsApp didn’t open? Open it here →'}
+        </a>
       </div>
     )
   }
@@ -228,9 +226,10 @@ function InquiryForm() {
       <div className="flex flex-col gap-3 border-t border-line pt-[22px] md:flex-row md:flex-wrap md:items-center md:gap-5 md:pt-6">
         <button
           type="submit"
-          className="flex h-[54px] items-center justify-center gap-2.5 rounded-lg px-7 font-medium md:h-14 bg-primary text-primary-foreground transition-colors duration-160 ease-out hover:bg-primary/85 md:gap-3"
+          disabled={sending}
+          className="flex h-[54px] items-center justify-center gap-2.5 rounded-lg px-7 font-medium md:h-14 bg-primary text-primary-foreground transition-colors duration-160 ease-out hover:bg-primary/85 disabled:opacity-60 md:gap-3"
         >
-          Send inquiry
+          {sending ? 'Sending…' : 'Send inquiry'}
           <ArrowRight className="size-[18px]" strokeWidth={1.6} />
         </button>
         <span className="text-center text-[13px] leading-normal text-ink-2 md:text-left md:text-sm">

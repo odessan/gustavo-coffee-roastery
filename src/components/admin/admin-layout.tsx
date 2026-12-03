@@ -16,6 +16,7 @@ import {
   Bean,
   ChevronRight,
   ChevronsUpDown,
+  Handshake,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -147,7 +148,13 @@ const GROUPS: { label: string; items: Item[] }[] = [
       { to: '/admin/inventory', label: 'Inventory', icon: Package },
     ],
   },
-  { label: 'Sales', items: [{ to: '/admin/orders', label: 'Orders', icon: ReceiptText }] },
+  {
+    label: 'Sales',
+    items: [
+      { to: '/admin/orders', label: 'Orders', icon: ReceiptText },
+      { to: '/admin/wholesale', label: 'Wholesale', icon: Handshake },
+    ],
+  },
   {
     label: 'Store',
     items: [
@@ -293,10 +300,11 @@ function TabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: () => void })
   )
 }
 
-const MORE_PATHS = ['/admin/categories', '/admin/settings']
+const MORE_PATHS = ['/admin/categories', '/admin/wholesale', '/admin/settings']
 
 const moreLinks: Item[] = [
   { to: '/admin/categories', label: 'Categories', icon: Tag },
+  { to: '/admin/wholesale', label: 'Wholesale', icon: Handshake },
   { to: '/admin/settings', label: 'Settings', icon: SlidersHorizontal },
 ]
 

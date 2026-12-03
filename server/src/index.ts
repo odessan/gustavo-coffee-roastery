@@ -7,6 +7,7 @@ import { ensureIndexes } from './db.ts';
 import { adminOrders } from './orders.ts';
 import { payments } from './payments.ts';
 import { settings } from './settings.ts';
+import { wholesale } from './wholesale.ts';
 import { onError } from './http.ts';
 
 const port = Number(process.env.PORT ?? 3001);
@@ -28,6 +29,7 @@ app.use('/api', payments);
 app.use('/api', catalog);
 app.use('/api', adminOrders);
 app.use('/api', settings);
+app.use('/api', wholesale);
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Not found.' });
 });

@@ -139,7 +139,11 @@ export async function getHelpTopics(): Promise<HelpTopic[]> {
   return helpTopics
 }
 
-export async function sendWholesaleInquiry(i: WholesaleInquiry): Promise<{ continueUrl?: string }> {
+export async function sendWholesaleInquiry(i: WholesaleInquiry): Promise<{ saved: boolean; continueUrl: string }> {
+  const saved = await http('/api/wholesale', 'POST', i).then(
+    () => true,
+    () => false,
+  )
   const rows: [string, string | undefined][] = [
     ['Name', i.name],
     ['Company', i.company],
@@ -152,7 +156,7 @@ export async function sendWholesaleInquiry(i: WholesaleInquiry): Promise<{ conti
     ['Notes', i.notes],
   ]
   const text = ['Hi Gustavo, a wholesale inquiry:', ...rows.filter(([, v]) => v?.trim()).map(([k, v]) => `${k}: ${v!.trim()}`)]
-  return { continueUrl: `${WHATSAPP_URL}?text=${encodeURIComponent(text.join('\n'))}` }
+  return { saved, continueUrl: `${WHATSAPP_URL}?text=${encodeURIComponent(text.join('\n'))}` }
 }
 
 const orMissing = <T, F>(path: string, missing: number, fallback: F) =>

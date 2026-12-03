@@ -115,6 +115,11 @@ export interface WholesaleInquiry {
   notes: string
 }
 
+export interface AdminInquiry extends WholesaleInquiry {
+  id: string
+  at: string
+}
+
 export interface Customer {
   name: string
   email: string
