@@ -194,9 +194,8 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
             setStatus(
               pickedPaid.map((o) => ({ id: o.id, status: 'packed' })),
               `${plural(pickedPaid.length, 'order')} marked packed`,
-            )
+            ).then((ok) => ok && setPicked([]))
             setConfirming(false)
-            setPicked([])
           }}
         />
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { Check, Plus, UserPlus, X } from 'lucide-react'
 import { getAdminSession, getSettings, resetSampleData, saveSettings, settingsErrors } from '@/api/admin'
+import { ApiError } from '@/api/http'
 import { ConfirmDialog } from '@/components/admin/confirm-dialog'
 import { Fl, Switch } from '@/components/admin/form-parts'
 import { useAdminProducts } from '@/components/admin/products-provider'
@@ -15,9 +16,13 @@ import type { AdminNotice, PaymentMethod, StoreSettings } from '@/types'
 export function SettingsPage() {
   useAdminTitle('Settings')
   const [data, setData] = useState<{ settings: StoreSettings; me: string }>()
+  const [error, setError] = useState('')
   useEffect(() => {
-    Promise.all([getSettings(), getAdminSession()]).then(([settings, session]) => setData({ settings, me: session?.email ?? '' }))
+    Promise.all([getSettings(), getAdminSession()])
+      .then(([settings, session]) => setData({ settings, me: session?.email ?? '' }))
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Reload the page.'))
   }, [])
+  if (error) return <p role="alert" className="px-4 py-8 text-sm text-cherry md:px-0">Settings didn’t load. {error}</p>
   if (!data) return null
   return <Settings initial={data.settings} me={data.me} />
 }
@@ -508,7 +513,14 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
         ok="Reset sample data"
         returnFocus={heading}
         onClose={() => setResetting(false)}
-        onOk={() => resetSampleData().then(() => location.reload())}
+        onOk={() =>
+          resetSampleData()
+            .then(() => location.reload())
+            .catch((e) => {
+              setResetting(false)
+              notify(`Sample data not reset. ${e instanceof ApiError ? e.message : 'Try again.'}`)
+            })
+        }
       />
       <LeaveGuard when={dirty} text="Your settings aren’t saved yet. If you leave, the changes are lost." />
     </div>

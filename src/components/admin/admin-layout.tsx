@@ -109,7 +109,7 @@ function Shell({ session }: { session: AdminSession }) {
       </main>
       {!deep && <TabBar moreOpen={more} onMore={() => setMore(true)} />}
       <MoreSheet open={more} setOpen={setMore} session={session} />
-      {!orderPanel && <UndoToast toast={toast ?? (orders.toast && { message: orders.toast.message, undo: orders.undo })} />}
+      {!orderPanel && <UndoToast toast={toast ?? (orders.toast && { message: orders.toast.message, undo: orders.toast.undo && orders.undo })} />}
     </div>
   )
 }

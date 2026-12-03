@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { getAdminOrders, updateOrderStatus } from '@/api/admin'
+import { ApiError } from '@/api/http'
 import { useAdminProducts } from '@/components/admin/products-provider'
 import { cn } from '@/lib/utils'
 import type { AdminOrder, AdminOrderStatus } from '@/types'
@@ -8,13 +9,13 @@ type Change = { id: string; status: AdminOrderStatus; tracking?: string }
 
 interface OrdersState {
   orders: AdminOrder[] | undefined
-  setStatus: (changes: Change[], message: string) => void
+  setStatus: (changes: Change[], message: string) => Promise<boolean>
   ticks: Record<string, boolean>
   toggleTick: (key: string) => void
   setTicks: (keys: string[], value: boolean) => void
   tracking: Record<string, string>
   setTracking: (id: string, value: string) => void
-  toast: { message: string; undo: Change[] } | undefined
+  toast: { message: string; undo?: Change[] } | undefined
   undo: () => void
 }
 
@@ -32,6 +33,10 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const [tracking, setTrackingAll] = useState<Record<string, string>>({})
   const [toast, setToast] = useState<OrdersState['toast']>()
   const { reload } = useAdminProducts()
+  const failed = useCallback(
+    (lead: string) => (e: unknown) => setToast({ message: `${lead} ${e instanceof ApiError ? e.message : 'Try again.'}` }),
+    [],
+  )
 
   useEffect(() => {
     getAdminOrders().then(setOrders)
@@ -49,13 +54,19 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         const o = orders!.find((x) => x.id === c.id)!
         return { id: o.id, status: o.status, tracking: o.tracking }
       })
-      updateOrderStatus(changes).then((next) => {
-        setOrders(next)
-        setToast({ message, undo })
-        reload()
-      })
+      return updateOrderStatus(changes)
+        .then((next) => {
+          setOrders(next)
+          setToast({ message, undo })
+          reload()
+          return true
+        })
+        .catch((e) => {
+          failed('Status not changed.')(e)
+          return false
+        })
     },
-    [orders, reload],
+    [orders, reload, failed],
   )
 
   const value = useMemo<OrdersState>(
@@ -69,15 +80,17 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       setTracking: (id, v) => setTrackingAll((t) => ({ ...t, [id]: v })),
       toast,
       undo: () => {
-        if (!toast) return
-        updateOrderStatus(toast.undo).then((next) => {
-          setOrders(next)
-          reload()
-        })
+        if (!toast?.undo) return
+        updateOrderStatus(toast.undo)
+          .then((next) => {
+            setOrders(next)
+            reload()
+          })
+          .catch(failed('Undo not saved.'))
         setToast(undefined)
       },
     }),
-    [orders, setStatus, ticks, tracking, toast, reload],
+    [orders, setStatus, ticks, tracking, toast, reload, failed],
   )
 
   return <OrdersContext value={value}>{children}</OrdersContext>

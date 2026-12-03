@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { adjustStock, deleteAdminProduct, getAdminProducts, getCategories, getStockHistory, saveAdminProduct, saveCategories, undoStock, type StockMove, type StockState } from '@/api/admin'
+import { ApiError } from '@/api/http'
 import type { AdminCategory, AdminProduct, ProductStatus, StockEntry } from '@/types'
 
 type Toast = { message: string; undo?: () => void }
@@ -51,8 +52,9 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
   }, [toast])
 
   const value = useMemo<ProductsState>(() => {
+    const failed = (lead: string) => (e: unknown) => setToast({ message: `${lead} ${e instanceof ApiError ? e.message : 'Try again.'}` })
     const undoWith = (run: () => Promise<AdminProduct[]>) => () => {
-      run().then(setProducts)
+      run().then(setProducts).catch(failed('Undo not saved.'))
       setToast(undefined)
     }
     const setStock = (s: StockState) => {
@@ -68,10 +70,12 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
       save: async (product, previousSlug) => setProducts(await saveAdminProduct(product, previousSlug)),
       remove: (product) => {
         const at = products?.findIndex((p) => p.slug === product.slug) ?? -1
-        deleteAdminProduct(product.slug).then((next) => {
-          setProducts(next)
-          setToast({ message: `${product.name} deleted`, undo: undoWith(() => saveAdminProduct(product, undefined, at < 0 ? Infinity : at)) })
-        })
+        deleteAdminProduct(product.slug)
+          .then((next) => {
+            setProducts(next)
+            setToast({ message: `${product.name} deleted`, undo: undoWith(() => saveAdminProduct(product, undefined, at < 0 ? Infinity : at)) })
+          })
+          .catch(failed(`${product.name} not deleted.`))
       },
       setStatus: (product, status, message) =>
         saveAdminProduct({ ...product, status }, product.slug).then((next) => {
@@ -83,14 +87,14 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
               return now ? saveAdminProduct({ ...now, status: product.status }, product.slug) : getAdminProducts()
             }),
           })
-        }),
+        }).catch(failed(`${product.name} not changed.`)),
       adjust: async (moves, reason, message) => {
         const next = await adjustStock(moves, reason)
         setStock(next)
         setToast({
           message,
           undo: () => {
-            undoStock(next.ids).then(setStock)
+            undoStock(next.ids).then(setStock).catch(failed('Undo not saved.'))
             setToast(undefined)
           },
         })

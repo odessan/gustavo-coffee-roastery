@@ -119,7 +119,7 @@ function OrderPanel({ order }: { order: AdminOrder }) {
           <TrackingField order={order} action={action} />
           <ActionButton action={action} order={order} />
         </div>
-        <UndoToast toast={toast && { message: toast.message, undo }} />
+        <UndoToast toast={toast && { message: toast.message, undo: toast.undo && undo }} />
       </SheetContent>
     </Sheet>
   )
