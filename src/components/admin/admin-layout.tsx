@@ -8,6 +8,7 @@ import {
   useMatch,
   useMatches,
   useNavigate,
+  useRevalidator,
 } from 'react-router'
 import {
   ArrowLeft,
@@ -25,7 +26,7 @@ import {
   Tag,
   X,
 } from 'lucide-react'
-import { adminSignOut } from '@/api/admin'
+import { adminSignOut, onAdminSessionExpired } from '@/api/admin'
 import { OrdersProvider, UndoToast, useAdminOrders } from '@/components/admin/orders-provider'
 import { ProductsProvider, useAdminProducts } from '@/components/admin/products-provider'
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet'
@@ -75,6 +76,8 @@ function Shell({ session }: { session: AdminSession }) {
   const morePage = MORE_PATHS.some((p) => pathname.startsWith(p))
   const wide = useMedia('(min-width: 768px)')
   const orderPanel = useMatch('/admin/orders/:id') !== null && wide
+  const { revalidate } = useRevalidator()
+  useEffect(() => onAdminSessionExpired(() => void revalidate()), [revalidate])
 
   return (
     <div className="admin min-h-dvh bg-stone text-[15px] leading-normal text-ink md:flex md:flex-col sidebar:flex-row">

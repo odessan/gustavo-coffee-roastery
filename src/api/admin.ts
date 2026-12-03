@@ -10,7 +10,18 @@ import type { AdminCategory, AdminOrder, AdminOrderStatus, AdminProduct, AdminSe
 
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
 
-const api = <T>(path: string, method?: string, body?: unknown) => http<T>(`/api/admin${path}`, method, body)
+const expired = new Set<() => void>()
+
+export function onAdminSessionExpired(listener: () => void) {
+  expired.add(listener)
+  return () => void expired.delete(listener)
+}
+
+const api = <T>(path: string, method?: string, body?: unknown) =>
+  http<T>(`/api/admin${path}`, method, body).catch((e) => {
+    if (e instanceof ApiError && e.status === 401 && path !== '/session') for (const listener of expired) listener()
+    throw e
+  })
 
 export async function adminSignIn(email: string, password: string, keep: boolean): Promise<AdminSession> {
   return api('/session', 'POST', { email, password, keep })
