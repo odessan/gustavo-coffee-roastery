@@ -343,10 +343,11 @@ function Restock({ phone }: { phone?: boolean }) {
             return (
               <li key={p.slug} className={cn('flex items-center gap-3.5', phone ? cn(card, 'py-2.5 pr-2.5 pl-3') : 'border-t border-sand py-3')}>
                 {p.image && <Thumb src={p.image} className={phone ? 'size-13' : 'size-11'} />}
-                <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
                   <span className="font-semibold">{p.name}</span>
-                  <span className={cn(stockPill, STOCK_LEVEL[level].pill)}>
-                    {level === 'out' ? 'Sold out' : 'Low'} · {plural(stockTotal(p)!, 'bag')}, all sizes
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className={cn(stockPill, STOCK_LEVEL[level].pill)}>{STOCK_LEVEL[level].label}</span>
+                    <span className="text-[13px] text-ink-2">{plural(stockTotal(p)!, 'bag')} left, all sizes</span>
                   </span>
                 </div>
                 <Link to="/admin/inventory" onClick={() => (restockIntent.slug = p.slug)} className={cn(btnGhost, 'shrink-0 px-3.5 text-[13px]')}>
