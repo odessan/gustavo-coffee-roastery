@@ -5,6 +5,7 @@ import type { AdminOrder, AdminOrderStatus, Grind, Size } from '@/types'
 export const ADMIN_FLOW: AdminOrderStatus[] = ['paid', 'packed', 'shipped', 'delivered']
 
 export const STATUS_LABEL: Record<AdminOrderStatus, string> = {
+  pending: 'Awaiting payment',
   paid: 'Paid · to pack',
   packed: 'Packed',
   shipped: 'Shipped',
@@ -12,10 +13,11 @@ export const STATUS_LABEL: Record<AdminOrderStatus, string> = {
   cancelled: 'Cancelled',
 }
 
-export const nextStatus = (s: AdminOrderStatus) => (s === 'cancelled' ? undefined : (ADMIN_FLOW[ADMIN_FLOW.indexOf(s) + 1] as AdminOrderStatus | undefined))
-export const prevStatus = (s: AdminOrderStatus) => (s === 'cancelled' ? 'paid' : ADMIN_FLOW[ADMIN_FLOW.indexOf(s) - 1])
-export const canCancel = (s: AdminOrderStatus) => s === 'paid' || s === 'packed'
-export const live = (orders: AdminOrder[]) => orders.filter((o) => o.status !== 'cancelled')
+export const nextStatus = (s: AdminOrderStatus) => (s === 'cancelled' || s === 'pending' ? undefined : (ADMIN_FLOW[ADMIN_FLOW.indexOf(s) + 1] as AdminOrderStatus | undefined))
+export const prevStatus = (o: AdminOrder): AdminOrderStatus | undefined =>
+  o.status === 'cancelled' ? (o.history.paid ? 'paid' : 'pending') : ADMIN_FLOW[ADMIN_FLOW.indexOf(o.status) - 1]
+export const canCancel = (s: AdminOrderStatus) => s === 'pending' || s === 'paid' || s === 'packed'
+export const live = (orders: AdminOrder[]) => orders.filter((o) => o.status !== 'cancelled' && o.status !== 'pending')
 
 export const bagCount = (o: AdminOrder) => o.lines.reduce((n, l) => n + l.qty, 0)
 export const itemsTotal = (o: AdminOrder) => o.lines.reduce((n, l) => n + l.price * l.qty, 0)

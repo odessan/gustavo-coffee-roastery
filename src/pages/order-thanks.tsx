@@ -56,6 +56,11 @@ export function OrderThanksPage() {
           <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">
             <Ph text={`We've got your order. A receipt goes to ${order.contact.email} [receipt emails to confirm].`} />
           </p>
+          {order.status === 'pending' && (
+            <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">
+              <Ph text="Payments aren't connected yet, so nothing has been charged. How to pay: [to confirm]." />
+            </p>
+          )}
         </header>
       }
     >

@@ -1,11 +1,11 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { getCoffees } from '@/api'
-import { GRINDS } from '@/lib/options'
+import { GRINDS, MAX_QTY } from '@/lib/options'
 import type { CartLine } from '@/types'
 
 const KEY = 'gustavo-cart'
 const CLEARED = 'gustavo-cart-cleared-for'
-export const MAX_QTY = 10
+export { MAX_QTY }
 const SIZES: unknown[] = ['100g', '200g', '500g', '1kg']
 const GRIND_IDS: unknown[] = ['whole-bean', ...GRINDS.map((g) => g.id)]
 

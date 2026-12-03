@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { Router, type Request, type RequestHandler } from 'express';
+import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { isEmail } from '@/api/admin';
 import { admins, sessions } from './db.ts';
 import { Problem } from './http.ts';
@@ -18,37 +18,56 @@ export async function hashPassword(password: string) {
   return `scrypt:${salt.toString('base64')}:${(await scrypt(password, salt, 64)).toString('base64')}`;
 }
 
-async function passwordMatches(password: string, stored: string) {
+export async function passwordMatches(password: string, stored: string) {
   const [, salt, hash] = stored.split(':');
   return timingSafeEqual(await scrypt(password, Buffer.from(salt, 'base64'), 64), Buffer.from(hash, 'base64'));
 }
 
-const unknownUser = await hashPassword(randomBytes(16).toString('hex'));
-const tries = new Map<string, { count: number; until: number }>();
+export const unknownUser = await hashPassword(randomBytes(16).toString('hex'));
 
-function failed(key: string) {
-  const now = Date.now();
-  const t = tries.get(key);
-  tries.set(key, t && t.until > now ? { count: t.count + 1, until: t.until } : { count: 1, until: now + LOCKOUT });
-  if (tries.size > 10_000) for (const [k, v] of tries) if (v.until <= now) tries.delete(k);
+export function limiter(max: number, window: number) {
+  const tries = new Map<string, { count: number; until: number }>();
+  return {
+    hit(key: string) {
+      const now = Date.now();
+      const t = tries.get(key);
+      tries.set(key, t && t.until > now ? { count: t.count + 1, until: t.until } : { count: 1, until: now + window });
+      if (tries.size > 10_000) for (const [k, v] of tries) if (v.until <= now) tries.delete(k);
+    },
+    locked(key: string) {
+      const t = tries.get(key);
+      return !!t && t.until > Date.now() && t.count >= max;
+    },
+    clear(key: string) {
+      tries.delete(key);
+    },
+  };
 }
 
-const lockedOut = (key: string) => {
-  const t = tries.get(key);
-  return !!t && t.until > Date.now() && t.count >= MAX_TRIES;
-};
+const signIns = limiter(MAX_TRIES, LOCKOUT);
 
-const tokenId = (token: string) => createHash('sha256').update(token).digest('base64url');
+export const tokenId = (token: string) => createHash('sha256').update(token).digest('base64url');
+export const newToken = () => randomBytes(32).toString('base64url');
 
-function cookieToken(req: Request) {
+export function readCookie(req: Request, name: string) {
   for (const part of req.headers.cookie?.split(';') ?? []) {
-    const [name, value] = part.trim().split('=');
-    if (name === COOKIE && value) return value;
+    const [key, value] = part.trim().split('=');
+    if (key === name && value) return value;
   }
 }
 
+export function setCookie(res: Response, name: string, value: string, maxAge?: number) {
+  res.cookie(name, value, {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/api',
+    ...(maxAge && { maxAge }),
+  });
+}
+
 async function currentSession(req: Request) {
-  const token = cookieToken(req);
+  const token = readCookie(req, COOKIE);
   return token ? sessions.findOne({ _id: tokenId(token), expiresAt: { $gt: new Date() } }) : null;
 }
 
@@ -75,26 +94,20 @@ auth.post('/admin/session', async (req, res) => {
   if (typeof email !== 'string' || typeof password !== 'string' || !isEmail(email) || !password || password.length > 1024) throw new Problem(WRONG, 401);
   const address = email.trim().toLowerCase();
   const key = `${req.ip}|${address}`;
-  if (lockedOut(key)) throw new Problem('Too many tries. Wait 15 minutes, then try again.', 429);
+  if (signIns.locked(key)) throw new Problem('Too many tries. Wait 15 minutes, then try again.', 429);
 
   const admin = await admins.findOne({ email: address });
   const matches = await passwordMatches(password, admin?.password ?? unknownUser);
   if (!admin || !matches) {
-    failed(key);
+    signIns.hit(key);
     throw new Problem(WRONG, 401);
   }
-  tries.delete(key);
+  signIns.clear(key);
 
-  const token = randomBytes(32).toString('base64url');
+  const token = newToken();
   const ttl = keep === true ? LONG : SHORT;
   await sessions.insertOne({ _id: tokenId(token), email: admin.email, expiresAt: new Date(Date.now() + ttl) });
-  res.cookie(COOKIE, token, {
-    httpOnly: true,
-    sameSite: 'strict',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/api',
-    ...(keep === true && { maxAge: ttl }),
-  });
+  setCookie(res, COOKIE, token, keep === true ? ttl : undefined);
   res.json({ email: admin.email });
 });
 
@@ -105,7 +118,7 @@ auth.get('/admin/session', async (req, res) => {
 });
 
 auth.delete('/admin/session', async (req, res) => {
-  const token = cookieToken(req);
+  const token = readCookie(req, COOKIE);
   if (token) await sessions.deleteOne({ _id: tokenId(token) });
   res.clearCookie(COOKIE, { path: '/api' });
   res.status(204).end();

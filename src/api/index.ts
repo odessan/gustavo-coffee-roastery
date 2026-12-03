@@ -1,4 +1,3 @@
-import { sampleAddress, sampleContact, sampleCustomer, samplePlacedOrders } from '@/data/mock/account'
 import { articles } from '@/data/mock/articles'
 import { brewGuides } from '@/data/mock/brew-guides'
 import { coffees } from '@/data/mock/coffees'
@@ -6,12 +5,13 @@ import { helpTopics } from '@/data/mock/help'
 import { sampleSubscriptions } from '@/data/mock/subscriptions'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { termsIn } from '@/lib/processes'
-import { http, markServerDown } from '@/api/http'
+import { ApiError, http, markServerDown } from '@/api/http'
 import type {
   AdminCategory,
   AdminProduct,
   Article,
   BrewGuide,
+  CartLine,
   Coffee,
   Customer,
   HelpTopic,
@@ -155,69 +155,23 @@ export async function sendWholesaleInquiry(i: WholesaleInquiry): Promise<{ conti
   return { continueUrl: `${WHATSAPP_URL}?text=${encodeURIComponent(text.join('\n'))}` }
 }
 
-const SESSION = 'gustavo-customer'
+const orMissing = <T, F>(path: string, missing: number, fallback: F) =>
+  http<T>(path).catch((e): F | Promise<never> => {
+    if (e instanceof ApiError && e.status === missing) return fallback
+    if (e instanceof ApiError && e.status === 0) {
+      markServerDown()
+      return new Promise(() => {})
+    }
+    throw e
+  })
 
 export async function getCustomer(): Promise<Customer | undefined> {
-  try {
-    const saved: unknown = JSON.parse(sessionStorage.getItem(SESSION) ?? 'null')
-    return saved && typeof saved === 'object' && !Array.isArray(saved) ? (saved as Customer) : undefined
-  } catch {
-    return undefined
-  }
-}
-
-function keep(customer: Customer) {
-  try {
-    sessionStorage.setItem(SESSION, JSON.stringify(customer))
-  } catch {
-  }
-  return customer
-}
-
-export async function signIn(_email: string, _password: string): Promise<Customer> {
-  return keep(sampleCustomer)
-}
-
-export async function createAccount(name: string, email: string, _password: string): Promise<Customer> {
-  return keep({ name, email })
-}
-
-export async function signOut(): Promise<void> {
-  try {
-    sessionStorage.removeItem(SESSION)
-  } catch {
-  }
-}
-
-export async function getOrders(): Promise<PlacedOrder[]> {
-  if (!(await getCustomer())?.sample) return []
-  return [...samplePlacedOrders].sort((a, b) => b.id.localeCompare(a.id))
-}
-
-export async function getSavedAddresses(): Promise<SavedAddress[]> {
-  return (await getCustomer())?.sample ? [{ ...sampleAddress, phone: sampleContact.phone }] : []
-}
-
-export async function getPlacedOrder(id: string): Promise<PlacedOrder | undefined> {
-  return samplePlacedOrders.find((o) => o.id === id)
-}
-
-const phoneDigits = (s: string) => s.replace(/\D/g, '').replace(/^0/, '62')
-
-export async function findOrder(number: string, emailOrPhone: string): Promise<PlacedOrder | undefined> {
-  const id = number.trim().replace(/^#/, '').toUpperCase()
-  const contact = emailOrPhone.trim().toLowerCase()
-  const phone = phoneDigits(contact)
-  return samplePlacedOrders.find(
-    (o) =>
-      o.id === id &&
-      (contact.includes('@') ? o.contact.email.toLowerCase() === contact : phone.length >= 8 && phone === phoneDigits(o.contact.phone)),
-  )
+  return orMissing<Customer, undefined>('/api/session', 401, undefined)
 }
 
 const WISHLIST = 'gustavo-wishlist'
 
-export async function getWishlist(): Promise<string[]> {
+function localWishlist(): string[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(WISHLIST) ?? '[]')
     return Array.isArray(saved) ? saved.filter((s) => typeof s === 'string') : []
@@ -226,14 +180,66 @@ export async function getWishlist(): Promise<string[]> {
   }
 }
 
-export async function setSaved(slug: string, saved: boolean): Promise<string[]> {
-  const list = (await getWishlist()).filter((s) => s !== slug)
-  const next = saved ? [slug, ...list] : list
+function keepLocal(list: string[] | undefined) {
   try {
-    localStorage.setItem(WISHLIST, JSON.stringify(next))
+    if (list) localStorage.setItem(WISHLIST, JSON.stringify(list))
+    else localStorage.removeItem(WISHLIST)
   } catch {
   }
-  return next
+  return list ?? []
+}
+
+async function startSession(path: string, body: Record<string, string>): Promise<Customer> {
+  const customer = await http<Customer>(path, 'POST', { ...body, wishlist: localWishlist() })
+  keepLocal(undefined)
+  return customer
+}
+
+export async function signIn(email: string, password: string): Promise<Customer> {
+  return startSession('/api/session', { email, password })
+}
+
+export async function createAccount(name: string, email: string, password: string): Promise<Customer> {
+  return startSession('/api/accounts', { name, email, password })
+}
+
+export async function signOut(): Promise<void> {
+  await http('/api/session', 'DELETE')
+}
+
+export async function getOrders(): Promise<PlacedOrder[]> {
+  return orMissing<PlacedOrder[], PlacedOrder[]>('/api/account/orders', 401, [])
+}
+
+export async function getSavedAddresses(): Promise<SavedAddress[]> {
+  return orMissing<SavedAddress[], SavedAddress[]>('/api/account/addresses', 401, [])
+}
+
+export async function placeOrder(order: { lines: CartLine[]; contact: PlacedOrder['contact']; address: PlacedOrder['address'] }): Promise<PlacedOrder> {
+  return http('/api/orders', 'POST', order)
+}
+
+export async function getPlacedOrder(id: string): Promise<PlacedOrder | undefined> {
+  return orMissing<PlacedOrder, undefined>(`/api/orders/${encodeURIComponent(id)}`, 404, undefined)
+}
+
+export async function findOrder(number: string, emailOrPhone: string): Promise<PlacedOrder | undefined> {
+  return http<PlacedOrder>('/api/orders/track', 'POST', { number, contact: emailOrPhone }).catch((e) => {
+    if (e instanceof ApiError && e.status === 404) return undefined
+    throw e
+  })
+}
+
+export async function getWishlist(): Promise<string[]> {
+  return orMissing<string[], undefined>('/api/account/wishlist', 401, undefined).then((list) => list ?? localWishlist())
+}
+
+export async function setSaved(slug: string, saved: boolean): Promise<string[]> {
+  return http<string[]>('/api/account/wishlist', 'PUT', { slug, saved }).catch((e) => {
+    if (!(e instanceof ApiError && e.status === 401)) throw e
+    const list = localWishlist().filter((s) => s !== slug)
+    return keepLocal(saved ? [slug, ...list] : list)
+  })
 }
 
 const SUBS = 'gustavo-subscriptions'

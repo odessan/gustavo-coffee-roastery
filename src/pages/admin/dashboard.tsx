@@ -362,6 +362,7 @@ function Restock({ phone }: { phone?: boolean }) {
 }
 
 const EVENT: Record<AdminOrderStatus, { icon: LucideIcon; verb: string }> = {
+  pending: { icon: ShoppingBag, verb: 'placed by' },
   paid: { icon: ShoppingBag, verb: 'paid by' },
   packed: { icon: Package, verb: 'packed for' },
   shipped: { icon: Truck, verb: 'shipped to' },

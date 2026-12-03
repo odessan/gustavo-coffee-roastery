@@ -11,8 +11,8 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { formatIDR } from '@/lib/format'
-import { ORDER_STEPS, sizeLabel } from '@/lib/options'
-import type { Coffee, Customer, OrderStatus, PlacedOrder, SavedAddress } from '@/types'
+import { ORDER_STEPS, orderStatusLabel, sizeLabel } from '@/lib/options'
+import type { Coffee, Customer, PlacedOrder, SavedAddress } from '@/types'
 
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
@@ -47,7 +47,13 @@ export function AccountPage() {
     h1?.focus({ preventScroll: true })
   }, [customer])
 
-  if (customer === undefined) return null
+  if (customer === undefined)
+    return (
+      <div aria-busy="true" aria-label="Loading your account" className={`${wrap} flex flex-col gap-4 pt-10 pb-12 md:pt-[clamp(56px,7vw,112px)]`}>
+        <Skeleton className="h-10 w-56" />
+        <Skeleton className="h-32 w-full max-w-[640px]" />
+      </div>
+    )
   if (!customer) return <SignIn onSignedIn={setCustomer} />
   if (orderId) return <AccountOrder id={orderId} />
   return <Dashboard customer={customer} onSignOut={() => signOut().then(() => setCustomer(null))} />
@@ -56,7 +62,7 @@ export function AccountPage() {
 function SignIn({ onSignedIn }: { onSignedIn: (c: Customer) => void }) {
   const [creating, setCreating] = useState(false)
   const [pending, setPending] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<string>()
   const [params] = useSearchParams()
   const forWishlist = params.get('tab') === 'wishlist'
 
@@ -66,11 +72,11 @@ function SignIn({ onSignedIn }: { onSignedIn: (c: Customer) => void }) {
     const f = new FormData(e.currentTarget)
     const [name, email, password] = ['name', 'email', 'password'].map((k) => String(f.get(k) ?? '').trim())
     setPending(true)
-    setFailed(false)
+    setFailed(undefined)
     try {
       onSignedIn(creating ? await createAccount(name, email, password) : await signIn(email, password))
-    } catch {
-      setFailed(true)
+    } catch (err) {
+      setFailed(err instanceof Error ? err.message : 'Check your connection and try again.')
       setPending(false)
     }
   }
@@ -96,9 +102,7 @@ function SignIn({ onSignedIn }: { onSignedIn: (c: Customer) => void }) {
             <AlertCircle aria-hidden className="mt-0.5 size-[22px] flex-none text-destructive" strokeWidth={1.6} />
             <div className="flex flex-col gap-1">
               <p className="font-semibold">{creating ? 'Your account wasn’t created' : 'That didn’t sign you in'}</p>
-              <p className="text-[15px] leading-[1.55] text-ink-2">
-                {creating ? 'Check your connection and try again.' : 'Check your email and password, then try again.'}
-              </p>
+              <p className="text-[15px] leading-[1.55] text-ink-2">{failed}</p>
               <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
                 Still stuck? WhatsApp us
               </a>
@@ -113,8 +117,15 @@ function SignIn({ onSignedIn }: { onSignedIn: (c: Customer) => void }) {
             name="password"
             type="password"
             autoComplete={creating ? 'new-password' : 'current-password'}
+            minLength={creating ? 8 : undefined}
+            aria-describedby={creating ? 'password-hint' : undefined}
             required
           />
+          {creating && (
+            <p id="password-hint" className="-mt-1.5 text-[13px] text-ash">
+              At least 8 characters.
+            </p>
+          )}
           {!creating && (
             <button
               type="button"
@@ -134,15 +145,12 @@ function SignIn({ onSignedIn }: { onSignedIn: (c: Customer) => void }) {
             type="button"
             onClick={() => {
               setCreating(!creating)
-              setFailed(false)
+              setFailed(undefined)
             }}
             className="min-h-11 font-medium text-ink underline underline-offset-4"
           >
             {creating ? 'Sign in' : 'Create an account'}
           </button>
-        </p>
-        <p className="font-mono text-[11px] tracking-[0.02em] text-ash">
-          Accounts aren’t connected yet. Signing in shows a sample account.
         </p>
       </section>
     </div>
@@ -224,7 +232,7 @@ function Dashboard({ customer, onSignOut }: { customer: Customer; onSignOut: () 
               ))}
             </dl>
             <p className="font-mono text-[11px] tracking-[0.02em] text-ash">
-              Changing your name or email arrives when accounts are connected.
+              Changing your name or email isn’t built yet. WhatsApp us if it needs changing.
             </p>
           </>
         )}
@@ -297,18 +305,12 @@ function Addresses() {
           </li>
         ))}
       </ul>
-      <p className="font-mono text-[11px] tracking-[0.02em] text-ash">Checkout fills this in. Editing arrives when accounts are connected.</p>
+      <p className="font-mono text-[11px] tracking-[0.02em] text-ash">Saved from your last checkout. The next order you place replaces it.</p>
     </>
   )
 }
 
-const STATUS: Record<OrderStatus, string> = {
-  paid: 'Paid',
-  roasting: 'Roasting',
-  shipped: 'Shipped',
-  delivered: 'Delivered',
-}
-const STEPS = Object.keys(STATUS) as OrderStatus[]
+const STEPS = ORDER_STEPS.map((s) => s.status)
 const CARD = 'flex flex-col gap-3 rounded-lg border border-line bg-paper p-4 md:gap-4 md:p-6'
 
 const placed = (iso: string) => {
@@ -320,16 +322,12 @@ const placed = (iso: string) => {
 
 function Orders() {
   const [orders, setOrders] = useState<PlacedOrder[]>()
-  const [coffees, setCoffees] = useState<Coffee[]>([])
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const { add, setOpen } = useCart()
   useEffect(() => {
-    Promise.all([getOrders(), getCoffees()])
-      .then(([o, c]) => {
-        setCoffees(c)
-        setOrders(o)
-      })
+    getOrders()
+      .then(setOrders)
       .catch(() => setFailed(true))
   }, [attempt])
 
@@ -379,7 +377,6 @@ function Orders() {
       </Empty>
     )
 
-  const coffee = (slug: string) => coffees.find((c) => c.slug === slug)
   const details = (id: string) => (
     <Link to={`?order=${id}`} aria-describedby={`order-${id}`} className="flex min-h-11 items-center gap-1 font-medium text-cherry hover:text-ink">
       Details<span aria-hidden>→</span>
@@ -387,7 +384,7 @@ function Orders() {
   )
 
   return orders.map((o) => {
-    const done = o.status === 'delivered'
+    const done = o.status === 'delivered' || o.status === 'cancelled'
     const step = STEPS.indexOf(o.status)
     const items = o.lines.reduce((n, l) => n + l.qty, 0)
     return (
@@ -400,19 +397,19 @@ function Orders() {
             </p>
           </div>
           <span className="flex h-[26px] items-center gap-1.5 rounded-full bg-sand px-2.5 text-xs font-medium md:h-7 md:px-3 md:text-[13px]">
-            {done ? (
+            {o.status === 'delivered' ? (
               <Check aria-hidden className="size-3.5 text-success" strokeWidth={2.2} />
             ) : (
-              <span aria-hidden className="size-1.5 rounded-full bg-cherry" />
+              o.status !== 'cancelled' && <span aria-hidden className="size-1.5 rounded-full bg-cherry" />
             )}
-            {STATUS[o.status]}
+            {orderStatusLabel(o.status)}
           </span>
         </div>
 
         {done ? (
           <>
             <p className="text-[15px]">
-              {o.lines.map((l) => `${coffee(l.slug)?.name ?? l.slug} · ${sizeLabel(l.size)}`).join(', ')}
+              {o.lines.map((l) => `${l.name} · ${sizeLabel(l.size)}`).join(', ')}
             </p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <span className="mr-auto font-mono text-[15px]">{formatIDR(o.total)}</span>
@@ -433,10 +430,9 @@ function Orders() {
         ) : (
           <>
             <div className="flex items-center gap-1.5 md:gap-2.5">
-              {o.lines.map((l, i) => {
-                const c = coffee(l.slug)
-                return c && <img key={i} src={c.image} alt={c.name} className="size-13 rounded-lg object-cover md:size-16" />
-              })}
+              {o.lines.map((l, i) => (
+                <img key={i} src={l.image} alt={l.name} className="size-13 rounded-lg object-cover md:size-16" />
+              ))}
               <span className="ml-auto font-mono md:text-base">{formatIDR(o.total)}</span>
             </div>
             <ol aria-label="Order progress" className="grid grid-cols-4 gap-1 md:gap-1.5">
@@ -444,7 +440,7 @@ function Orders() {
                 <li key={s} aria-current={i === step ? 'step' : undefined} className="flex flex-col gap-2.5 md:gap-2">
                   <span className={`h-1 rounded-full ${i < step ? 'bg-ink' : i === step ? 'bg-cherry' : 'bg-line'}`} />
                   <span className={`text-[11px] md:text-[13px] ${i === step ? 'font-semibold' : i > step ? 'text-ash' : ''}`}>
-                    {STATUS[s]}
+                    {orderStatusLabel(s)}
                     {i < step && <span className="sr-only">, done</span>}
                   </span>
                 </li>
@@ -493,7 +489,7 @@ function AccountOrder({ id }: { id: string }) {
             {order.sample && ' · Sample order'}
           </p>
           <h1 className="text-[40px] leading-[1.02] tracking-[-0.03em] md:text-[clamp(44px,4.8vw,72px)]">
-            {ORDER_STEPS.find((s) => s.status === order.status)?.label}
+            {orderStatusLabel(order.status)}
           </h1>
         </header>
       }

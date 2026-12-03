@@ -1,5 +1,7 @@
 import type { Coffee, Grind, OrderStatus, Size } from '@/types'
 
+export const MAX_QTY = 10
+
 export const GRINDS: { id: Exclude<Grind, 'whole-bean'>; label: string; hint: string }[] = [
   { id: 'coarse', label: 'Coarse', hint: 'French press, cold brew' },
   { id: 'medium', label: 'Medium', hint: 'V60, Kalita, drip' },
@@ -19,3 +21,6 @@ export const ORDER_STEPS: { status: OrderStatus; label: string; detail: string }
   { status: 'shipped', label: 'Shipped', detail: 'Dispatch [time to confirm] by [courier to confirm]. Order cut-off [to confirm].' },
   { status: 'delivered', label: 'Delivered', detail: '[Delivery time to confirm]' },
 ]
+
+export const orderStatusLabel = (s: OrderStatus) =>
+  ORDER_STEPS.find((x) => x.status === s)?.label ?? (s === 'pending' ? 'Awaiting payment' : 'Cancelled')

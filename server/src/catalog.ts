@@ -124,7 +124,7 @@ export async function moveStock(moves: StockMove[], reason: string, allowNegativ
 
 export async function loadSamples() {
   const items = sampleProducts().map((p, position) => ({ ...checkProduct(p, sampleCategories), position }));
-  await Promise.all([products.deleteMany({}), stock.deleteMany({}), lists.deleteMany({}), orders.deleteMany({})]);
+  await Promise.all([products.deleteMany({}), stock.deleteMany({}), lists.deleteMany({}), orders.deleteMany({ sample: true })]);
   await ensureIndexes();
   await products.insertMany(items);
   await stock.insertMany(sampleHistory());

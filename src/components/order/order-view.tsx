@@ -29,8 +29,9 @@ export function OrderView({
   progressTitle?: string
   children?: ReactNode
 }) {
-  const step = ORDER_STEPS.findIndex((s) => s.status === order.status)
-  const shipped = ORDER_STEPS.findIndex((s) => s.status === 'shipped')
+  const steps = order.status === 'pending' ? [{ status: order.status, label: 'Awaiting payment', detail: '' }, ...ORDER_STEPS] : ORDER_STEPS
+  const step = steps.findIndex((s) => s.status === order.status)
+  const shipped = steps.findIndex((s) => s.status === 'shipped')
   const count = order.lines.reduce((n, l) => n + l.qty, 0)
   const keepShopping = (
     <Button asChild className="h-13 w-full text-base">
@@ -49,7 +50,7 @@ export function OrderView({
               {progressTitle}
             </h2>
             <ol className="flex flex-col border-t border-line">
-              {ORDER_STEPS.map((s, i) => (
+              {steps.map((s, i) => (
                 <li key={s.status} aria-current={i === step ? 'step' : undefined} className="flex gap-3.5 border-b border-line py-3.5">
                   <span aria-hidden className={`mt-2 size-2 flex-none rounded-full ${i < step ? 'bg-ink' : i === step ? 'bg-cherry' : 'bg-line-strong'}`} />
                   <div className="flex min-w-0 flex-col gap-0.5">

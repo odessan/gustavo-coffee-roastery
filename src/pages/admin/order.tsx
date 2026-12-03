@@ -197,8 +197,12 @@ function TrackingField({ order, action }: { order: AdminOrder; action: Action })
 }
 
 function ActionButton({ action, order }: { action: Action; order: AdminOrder }) {
-  if (order.status === 'delivered' || order.status === 'cancelled') {
-    return <p className="flex min-h-13 items-center justify-center rounded-[4px] bg-stone text-sm text-ink-2">{STATUS_LABEL[order.status]}. Nothing left to do.</p>
+  if (order.status === 'delivered' || order.status === 'cancelled' || order.status === 'pending') {
+    return (
+      <p className="flex min-h-13 items-center justify-center rounded-[4px] bg-stone px-3 text-center text-sm text-ink-2">
+        {order.status === 'pending' ? 'Awaiting payment. Pack it once it’s paid.' : `${STATUS_LABEL[order.status]}. Nothing left to do.`}
+      </p>
+    )
   }
   return (
     <button type="button" disabled={action.blocked} onClick={action.advance} className={actionBtn(action.blocked)}>
@@ -243,6 +247,12 @@ function OrderBody({
             {order.address.street}
             <br />
             {order.address.city} {order.address.postal}
+            {order.address.note && (
+              <>
+                <br />
+                Note: {order.address.note}
+              </>
+            )}
           </address>
         ) : (
           <p className="text-sm text-ash">[Shipping address]</p>
@@ -259,6 +269,11 @@ function OrderBody({
         ) : (
           <p className="text-sm text-ash">[Phone]</p>
         )}
+        {order.email && (
+          <a href={`mailto:${order.email}`} className="-my-2.5 flex min-h-11 w-fit items-center text-sm font-medium text-cherry underline underline-offset-3 [overflow-wrap:anywhere] hover:text-ink">
+            {order.email}
+          </a>
+        )}
       </section>
 
       <section className={cn('flex flex-col gap-4', pad, 'border-t border-sand')}>
@@ -274,7 +289,7 @@ function OrderBody({
             <dd className="font-mono text-ash">[Courier fee]</dd>
           </div>
           <div className="flex justify-between pt-1 text-[15px] font-semibold">
-            <dt>Paid</dt>
+            <dt>{order.history.paid ? 'Paid' : 'To pay'}</dt>
             <dd className="font-mono font-normal text-ash">[Total with shipping]</dd>
           </div>
         </dl>
@@ -331,7 +346,7 @@ function Corrections({ order, H, pad, head }: { order: AdminOrder; H: ElementTyp
   const { setStatus } = useAdminOrders()
   const [confirming, setConfirming] = useState(false)
   const cancelRef = useRef<HTMLButtonElement>(null)
-  const back = prevStatus(order.status)
+  const back = prevStatus(order)
   const shipped = order.status === 'shipped' || order.status === 'delivered'
   const backLabel = back && STATUS_LABEL[back].replace(' · to pack', '').toLowerCase()
   return (
@@ -341,7 +356,7 @@ function Corrections({ order, H, pad, head }: { order: AdminOrder; H: ElementTyp
       <div className="flex flex-wrap gap-2.5">
         {back && (
           <button type="button" onClick={() => setStatus([{ id: order.id, status: back }], `${order.id} moved back to ${backLabel}`)} className={btnGhost}>
-            {order.status === 'cancelled' ? 'Reopen as paid' : `Move back to ${backLabel}`}
+            {order.status === 'cancelled' ? `Reopen as ${backLabel}` : `Move back to ${backLabel}`}
           </button>
         )}
         {canCancel(order.status) && (

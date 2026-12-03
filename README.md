@@ -49,12 +49,14 @@ The dev server prints the local URL (by default http://localhost:5173).
 
 Run type checks through `npm run typecheck`, not a global `tsc`: an older TypeScript on your PATH will report false errors.
 
+The dev server proxies `/api` to the API on `http://127.0.0.1:3001`. To use an API on another address, start it with `API_TARGET=http://127.0.0.1:<port> npm run dev`.
+
 ## Project structure
 
 ```
 src/
   api/index.ts          the only place the UI gets data from (mock today, real API later)
-  data/mock/            mock coffees, articles, brew guides, help topics, sample account data
+  data/mock/            mock coffees, articles, brew guides, help topics, sample subscriptions
   types.ts              domain types the UI depends on
   cart/                 cart state, kept in localStorage until a backend owns carts
   components/
@@ -83,13 +85,13 @@ public/images/          logo, coffee label images, roastery photos, textures
 | `/search` | Site search |
 | `/subscribe`, `/subscribe/build`, `/subscribe/checkout`, `/subscribe/manage` | Coffee subscription |
 | `/checkout` | Checkout (stops at review) |
-| `/order/:id/thanks` | Order confirmation (sample orders `GCR-0003`, `GCR-0001`; any other id shows "Order not found") |
-| `/order/track` | Guest order tracking by order number + email or phone (sample: `GCR-0003` or `GCR-0001` with `rani@example.com`) |
+| `/order/:id/thanks` | Order confirmation, readable only by the account or browser that placed the order (anything else shows "Order not found") |
+| `/order/track` | Guest order tracking by order number + email or phone (server lookup, rate-limited) |
 | `/learn/brew/:method` | Brewing guide |
 | `/journal`, `/journal/:slug` | Journal |
 | `/about`, `/expertise` | Our story, our expertise |
 | `/wholesale` | Wholesale and inquiry form |
-| `/account` | Customer account (sample data) |
+| `/account` | Customer account: sign-up, sign-in, orders, wishlist, saved address (through the API) |
 | `/help/:topic` | Shipping, returns, FAQ |
 | `/admin/sign-in` | Store admin sign-in (mock: any email and password, not secure) |
 | `/admin/orders`, `/admin/orders/:id` | Store admin orders (sample data) |

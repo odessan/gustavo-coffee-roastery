@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import type { AdminOrder, AdminOrderStatus, AdminProduct } from '@/types'
 
 const PILL: Record<AdminOrderStatus, string> = {
+  pending: 'bg-transparent text-ink-2 border-dashed border-line-strong',
   paid: 'bg-cherry text-paper border-cherry',
   packed: 'bg-sand text-ink border-sand',
   shipped: 'bg-paper text-ink border-ink',

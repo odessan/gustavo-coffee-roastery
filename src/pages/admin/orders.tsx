@@ -19,6 +19,7 @@ const rowCols =
 
 const TABS: [AdminOrderStatus | 'all', string][] = [
   ['all', 'All'],
+  ['pending', 'Awaiting payment'],
   ['paid', 'To pack'],
   ['packed', 'Packed'],
   ['shipped', 'Shipped'],

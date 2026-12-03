@@ -6,12 +6,12 @@ import { Field } from '@/components/common/field'
 import { OrderView, orderWrap } from '@/components/order/order-view'
 import { Button } from '@/components/ui/button'
 import { WHATSAPP_URL } from '@/lib/contact'
-import { ORDER_STEPS } from '@/lib/options'
+import { orderStatusLabel } from '@/lib/options'
 import type { PlacedOrder } from '@/types'
 
 export function OrderTrackPage() {
   const [order, setOrder] = useState<PlacedOrder | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<string>()
   const [pending, setPending] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const switched = useRef(false)
@@ -27,10 +27,12 @@ export function OrderTrackPage() {
     if (pending) return
     const f = new FormData(e.currentTarget)
     setPending(true)
-    const found = await findOrder(String(f.get('number') ?? ''), String(f.get('contact') ?? ''))
+    const found = await findOrder(String(f.get('number') ?? ''), String(f.get('contact') ?? '')).catch((err: Error) => err)
     setPending(false)
-    setFailed(!found)
-    if (found) {
+    setFailed(
+      found instanceof Error ? found.message : found ? undefined : 'Check that the order number and the email or phone match your confirmation.',
+    )
+    if (found && !(found instanceof Error)) {
       switched.current = true
       setOrder(found)
     }
@@ -56,7 +58,7 @@ export function OrderTrackPage() {
               {order.sample && ' · Sample order'}
             </p>
             <h1 ref={heading} tabIndex={-1} className="text-[40px] leading-[1.02] tracking-[-0.03em] outline-none md:text-[clamp(44px,4.8vw,72px)]">
-              {ORDER_STEPS.find((s) => s.status === order.status)?.label}
+              {orderStatusLabel(order.status)}
             </h1>
           </header>
         }
@@ -83,7 +85,7 @@ export function OrderTrackPage() {
             <AlertCircle aria-hidden className="mt-0.5 size-[22px] flex-none text-destructive" strokeWidth={1.6} />
             <div className="flex flex-col gap-1">
               <p className="font-semibold">We can’t find that order</p>
-              <p className="text-[15px] leading-[1.55] text-ink-2">Check that the order number and the email or phone match your confirmation.</p>
+              <p className="text-[15px] leading-[1.55] text-ink-2">{failed}</p>
               <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
                 Still stuck? WhatsApp us
               </a>
@@ -119,9 +121,6 @@ export function OrderTrackPage() {
             </a>
           </p>
         </div>
-        <p className="font-mono text-[11px] tracking-[0.02em] text-ash">
-          Order tracking isn’t connected yet. Try sample order GCR-0003 or GCR-0001 with rani@example.com or 0812 0000 0000.
-        </p>
       </section>
     </div>
   )

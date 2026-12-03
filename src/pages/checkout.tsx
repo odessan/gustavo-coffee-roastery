@@ -1,7 +1,7 @@
 import { AlertCircle, CreditCard, Lock, Truck } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { getCoffees, getCustomer, getSavedAddresses } from '@/api'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { getCoffees, getCustomer, getSavedAddresses, placeOrder } from '@/api'
 import { useCart } from '@/cart/cart-context'
 import { Field } from '@/components/common/field'
 import { Ph } from '@/components/common/ph'
@@ -21,6 +21,9 @@ export function CheckoutPage() {
   const [coffees, setCoffees] = useState<Coffee[]>()
   const [customer, setCustomer] = useState<Customer>()
   const [address, setAddress] = useState<SavedAddress>()
+  const [placing, setPlacing] = useState(false)
+  const [error, setError] = useState<string>()
+  const navigate = useNavigate()
   useEffect(() => {
     Promise.all([getCoffees(), getCustomer(), getSavedAddresses()]).then(([c, who, saved]) => {
       setCustomer(who)
@@ -54,15 +57,46 @@ export function CheckoutPage() {
   }
 
   const subtotal = items.reduce((sum, { line, offer }) => sum + offer.price * line.qty, 0)
+  const soldOut = items.some(({ offer }) => offer.soldOut)
+
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (placing || soldOut) return
+    const f = new FormData(e.currentTarget)
+    const get = (k: string) => String(f.get(k) ?? '').trim()
+    setPlacing(true)
+    setError(undefined)
+    try {
+      const order = await placeOrder({
+        lines: items.map(({ line }) => line),
+        contact: { email: get('email'), phone: get('phone') },
+        address: { name: get('name'), street: get('address'), city: get('city'), postal: get('postal'), note: get('note') || undefined },
+      })
+      navigate(`/order/${order.id}/thanks`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Check your connection and try again.')
+      setPlacing(false)
+    }
+  }
 
   const submit = (
     <div className="flex flex-col gap-3">
-      <Button disabled className="h-13 gap-2 text-base" aria-describedby="not-connected">
+      <div aria-live="polite">
+        {error && (
+          <p role="alert" className="flex gap-2.5 rounded-lg border border-destructive/40 bg-paper p-3.5 text-[15px] leading-[1.5]">
+            <AlertCircle aria-hidden className="mt-0.5 size-[18px] flex-none text-destructive" strokeWidth={1.6} />
+            <span>
+              <span className="font-semibold">Your order wasn’t placed.</span> {error}
+            </span>
+          </p>
+        )}
+      </div>
+      <Button type="submit" aria-disabled={placing || soldOut} className="h-13 gap-2 text-base aria-disabled:opacity-60" aria-describedby="not-connected">
         <Lock aria-hidden className="size-[18px]" strokeWidth={1.6} />
-        Pay {formatIDR(subtotal)} + shipping
+        {placing ? 'Placing order…' : `Place order · ${formatIDR(subtotal)} + shipping`}
       </Button>
       <p id="not-connected" className="text-center font-mono text-[11px] tracking-[0.02em] text-ash">
-        Opens when payments are connected. Nothing is charged.
+        {soldOut ? 'Remove the sold-out coffee first. ' : ''}Payments aren’t connected yet, so nothing is charged. How to pay: [to confirm].
       </p>
     </div>
   )
@@ -86,7 +120,7 @@ export function CheckoutPage() {
         </div>
       )}
 
-      <div className="mt-8 grid gap-12 md:mt-12 md:grid-cols-[minmax(0,1fr)_minmax(0,460px)] md:items-start md:gap-[clamp(32px,5vw,88px)]">
+      <form onSubmit={onSubmit} className="mt-8 grid gap-12 md:mt-12 md:grid-cols-[minmax(0,1fr)_minmax(0,460px)] md:items-start md:gap-[clamp(32px,5vw,88px)]">
         <aside className="flex flex-col gap-8 md:sticky md:top-28 md:col-start-2 md:row-start-1">
           <section aria-labelledby="order-title" className="flex flex-col border-y-2 border-ink pt-4 pb-5">
             <div className="flex items-baseline justify-between gap-3">
@@ -205,7 +239,7 @@ export function CheckoutPage() {
 
           <div className="md:hidden">{submit}</div>
         </div>
-      </div>
+      </form>
     </div>
   )
 }

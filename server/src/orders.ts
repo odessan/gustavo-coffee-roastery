@@ -2,16 +2,17 @@ import { Router } from 'express';
 import { ADMIN_FLOW } from '@/lib/admin';
 import type { AdminOrder, AdminOrderStatus } from '@/types';
 import { isObj, moveStock } from './catalog.ts';
-import { orders, products } from './db.ts';
+import { orders, products, type StoredOrder } from './db.ts';
 import { Problem } from './http.ts';
 
 type Change = { id: string; status: AdminOrderStatus; tracking?: string };
 
-const STATUSES: string[] = [...ADMIN_FLOW, 'cancelled'];
-const all = () => orders.find({}, { projection: { _id: 0 } }).sort({ _id: 1 }).toArray() as Promise<AdminOrder[]>;
+const STATUSES: string[] = ['pending', ...ADMIN_FLOW, 'cancelled'];
+const all = () => orders.find({}, { projection: { _id: 0, account: 0, guest: 0 } }).sort({ _id: 1 }).toArray() as Promise<AdminOrder[]>;
 const out = (s: AdminOrderStatus) => ADMIN_FLOW.indexOf(s) >= ADMIN_FLOW.indexOf('packed');
 
-function nextOrder(o: AdminOrder, c: Change, now: string): AdminOrder {
+function nextOrder(o: StoredOrder, c: Change, now: string): StoredOrder {
+  if (c.status === 'pending') return { ...o, status: c.status, history: { pending: o.history.pending ?? now }, tracking: undefined };
   if (c.status === 'cancelled') return { ...o, status: c.status, history: { ...o.history, cancelled: now }, tracking: undefined };
   const upTo = ADMIN_FLOW.indexOf(c.status);
   const history = Object.fromEntries(ADMIN_FLOW.slice(0, upTo + 1).map(s => [s, o.history[s] ?? now]));
@@ -56,6 +57,11 @@ adminOrders.post('/admin/orders/status', async (req, res) => {
   const list = changes as Change[];
   const found = await orders.find({ id: { $in: list.map(c => c.id) } }, { projection: { _id: 0 } }).toArray();
   if (list.some(c => !found.some(o => o.id === c.id))) throw new Problem('That order no longer exists. Reload the page.', 404);
+  for (const o of found) {
+    const to = list.find(x => x.id === o.id)!.status;
+    if (!o.history.paid && to !== 'pending' && to !== 'cancelled') throw new Problem(`${o.id} isn't paid yet. You can only cancel it.`, 409);
+    if (o.history.paid && to === 'pending') throw new Problem(`${o.id} is already paid.`, 409);
+  }
 
   const now = new Date().toISOString();
   for (const o of found) {
