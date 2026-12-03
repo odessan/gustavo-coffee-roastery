@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { after, before as setUp, test } from 'node:test'
 import type { AdminCategory, AdminOrder, AdminProduct, Customer, PlacedOrder, SavedAddress, StockEntry, StoreSettings } from '@/types'
 import { hashPassword } from './auth.ts'
@@ -119,40 +119,6 @@ test('settings reject a bad email and trim what they save', async () => {
   assert.equal(trimmed.status, 200)
   assert.equal(trimmed.data.name, saved.name)
   assert.deepEqual((await call('/admin/settings')).data, saved)
-})
-
-test('packing an order takes its stock and logs it; moving it back to paid returns it', async () => {
-  const products = (await call<AdminProduct[]>('/admin/products')).data
-  const counted = (o: AdminOrder) => o.lines.every((l) => products.find((p) => p.slug === l.slug)?.sizes[l.size].stock !== undefined)
-  const order = (await call<AdminOrder[]>('/admin/orders')).data.find((o) => o.status === 'paid' && counted(o))
-  assert.ok(order, 'needs a paid sample order')
-  const [line] = order.lines
-  const qty = order.lines.filter((l) => l.slug === line.slug && l.size === line.size).reduce((n, l) => n + l.qty, 0)
-  const onHand = async () => (await call<AdminProduct[]>('/admin/products')).data.find((p) => p.slug === line.slug)!.sizes[line.size].stock
-  const before = await onHand()
-  const start = new Date().toISOString()
-  const status = (status: string) => call<AdminOrder[]>('/admin/orders/status', 'POST', { changes: [{ id: order.id, status }] })
-
-  try {
-    assert.equal((await status('lost')).status, 400)
-    assert.equal((await call('/admin/orders/status', 'POST', { changes: [{ id: 'GCR-nope', status: 'packed' }] })).status, 404)
-
-    const packed = await status('packed')
-    assert.equal(packed.data.find((o) => o.id === order.id)!.status, 'packed')
-    assert.equal(await onHand(), before! - qty)
-    const log = (await call<StockEntry[]>('/admin/stock')).data
-    assert.ok(log.some((e) => e.slug === line.slug && e.size === line.size && e.delta === -line.qty && e.reason === `Order ${order.id} packed`))
-
-    const back = await status('paid')
-    assert.deepEqual(back.data.find((o) => o.id === order.id), order)
-    assert.equal(await onHand(), before)
-    assert.ok((await call<StockEntry[]>('/admin/stock')).data.some((e) => e.reason === `Order ${order.id} moved back to paid`))
-  } finally {
-    await status('paid')
-    const ids = (await call<StockEntry[]>('/admin/stock')).data.filter((e) => e.at >= start && e.reason.startsWith(`Order ${order.id} `)).map((e) => e.id)
-    if (ids.length) await call('/admin/stock/undo', 'POST', { ids })
-  }
-  assert.equal(await onHand(), before)
 })
 
 test('unknown routes and broken JSON get JSON errors', async () => {
@@ -309,4 +275,130 @@ test('guest tracking answers the same for a wrong number and a wrong contact, an
   const stranger = `${shoppers}-${randomBytes(3).toString('hex')}@example.test`
   for (let i = 0; i < 10; i++) assert.equal((await track(`GCR-${randomBytes(3).toString('hex')}`, stranger)).status, 404)
   assert.equal((await track(order.id, stranger)).status, 429)
+})
+
+const sigKey = process.env.MIDTRANS_SIGNATURE_KEY || process.env.MIDTRANS_SERVER_KEY
+const needsKey = { skip: sigKey ? false : 'set MIDTRANS_SIGNATURE_KEY (same as the API) to test payments' }
+
+function notify(id: string, gross: number, transaction_status: string, extra: Record<string, string> = {}) {
+  const n = { order_id: id, status_code: '200', gross_amount: `${gross}.00`, transaction_status, payment_type: 'qris', fraud_status: 'accept', ...extra }
+  const signature_key = createHash('sha512').update(`${n.order_id}${n.status_code}${n.gross_amount}${sigKey}`).digest('hex')
+  return call<{ ok?: boolean; error?: string }>('/payments/midtrans/notification', 'POST', { ...n, signature_key }, as(''))
+}
+
+async function stocked() {
+  const p = (await call<AdminProduct[]>('/products')).data.find((x) => x.sizes['200g'].on && x.sizes['200g'].price && (x.sizes['200g'].stock ?? 0) > 2)
+  assert.ok(p, 'needs a live coffee with counted 200g stock')
+  const onHand = async () => (await call<AdminProduct[]>('/admin/products')).data.find((x) => x.slug === p.slug)!.sizes['200g'].stock
+  return { p, onHand }
+}
+
+async function newOrder(slug: string) {
+  const res = await call<PlacedOrder>('/orders', 'POST', form(slug), as(''))
+  placed.push(res.data.id)
+  return { order: res.data, guest: cookieOf(res.res, 'gcr_guest') }
+}
+
+const adminOrder = async (id: string) => (await call<AdminOrder[]>('/admin/orders')).data.find((o) => o.id === id)!
+const setStatus = (id: string, status: string) => call<AdminOrder[]>('/admin/orders/status', 'POST', { changes: [{ id, status }] })
+
+async function undoOrderStock(start: string) {
+  const ids = (await call<StockEntry[]>('/admin/stock')).data.filter((e) => e.at >= start && placed.some((id) => e.reason.startsWith(`Order ${id} `))).map((e) => e.id)
+  if (ids.length) await call('/admin/stock/undo', 'POST', { ids })
+}
+
+test('Midtrans notifications need a valid signature and a matching amount', needsKey, async () => {
+  const { p } = await stocked()
+  const { order } = await newOrder(p.slug)
+  const forged = await call('/payments/midtrans/notification', 'POST', {
+    order_id: order.id, status_code: '200', gross_amount: `${order.total}.00`, transaction_status: 'settlement', signature_key: 'ab'.repeat(64),
+  }, as(''))
+  assert.equal(forged.status, 403)
+  assert.equal((await call('/payments/midtrans/notification', 'POST', { order_id: order.id }, as(''))).status, 403)
+  assert.equal((await notify(order.id, order.total + 1, 'settlement')).status, 409)
+  assert.equal((await notify('GCR-99999999', order.total, 'settlement')).status, 404)
+  assert.equal((await adminOrder(order.id)).status, 'pending')
+})
+
+test('a settled payment marks the order paid and takes stock once; packing and cancelling move it right', needsKey, async () => {
+  const { p, onHand } = await stocked()
+  const start = new Date().toISOString()
+  const before = await onHand()
+  const { order } = await newOrder(p.slug)
+  try {
+    assert.equal((await notify(order.id, order.total, 'pending')).status, 200)
+    assert.equal((await adminOrder(order.id)).status, 'pending')
+
+    assert.equal((await notify(order.id, order.total, 'settlement')).status, 200)
+    const paid = await adminOrder(order.id)
+    assert.equal(paid.status, 'paid')
+    assert.deepEqual(paid.payment, { by: 'midtrans', method: 'qris' })
+    assert.ok(paid.history.pending && paid.history.paid)
+    assert.ok(!('snap' in paid))
+    assert.equal(await onHand(), before! - 2)
+    assert.ok((await call<StockEntry[]>('/admin/stock')).data.some((e) => e.slug === p.slug && e.delta === -2 && e.reason === `Order ${order.id} paid`))
+
+    assert.equal((await notify(order.id, order.total, 'settlement')).status, 200)
+    assert.equal((await notify(order.id, order.total, 'expire')).status, 200)
+    assert.equal((await adminOrder(order.id)).status, 'paid')
+    assert.equal(await onHand(), before! - 2)
+
+    assert.equal((await setStatus(order.id, 'packed')).status, 200)
+    assert.equal(await onHand(), before! - 2)
+    assert.equal((await setStatus(order.id, 'paid')).status, 200)
+    assert.equal(await onHand(), before! - 2)
+    assert.equal((await setStatus(order.id, 'pending')).status, 409)
+
+    assert.equal((await setStatus(order.id, 'cancelled')).status, 200)
+    assert.equal(await onHand(), before)
+    assert.ok((await call<StockEntry[]>('/admin/stock')).data.some((e) => e.slug === p.slug && e.delta === 2 && e.reason === `Order ${order.id} cancelled`))
+  } finally {
+    await undoOrderStock(start)
+  }
+  assert.equal(await onHand(), before)
+})
+
+test('failed payments cancel an unpaid order; a challenged card is not paid', needsKey, async () => {
+  const { p, onHand } = await stocked()
+  const before = await onHand()
+  const { order } = await newOrder(p.slug)
+  assert.equal((await notify(order.id, order.total, 'capture', { fraud_status: 'challenge', payment_type: 'credit_card' })).status, 200)
+  assert.equal((await adminOrder(order.id)).status, 'pending')
+  assert.equal((await notify(order.id, order.total, 'expire')).status, 200)
+  assert.equal((await adminOrder(order.id)).status, 'cancelled')
+  assert.equal(await onHand(), before)
+})
+
+test('admin can mark an unpaid order paid by hand, once', async () => {
+  const { p, onHand } = await stocked()
+  const start = new Date().toISOString()
+  const before = await onHand()
+  const { order, guest } = await newOrder(p.slug)
+  try {
+    assert.equal((await setStatus(order.id, 'paid')).status, 409)
+    assert.equal((await call(`/admin/orders/${order.id}/paid`, 'POST', undefined, as(''))).status, 401)
+    assert.equal((await call('/admin/orders/GCR-99999999/paid', 'POST')).status, 404)
+
+    const marked = await call<AdminOrder[]>(`/admin/orders/${order.id}/paid`, 'POST')
+    assert.equal(marked.status, 200)
+    const paid = marked.data.find((o) => o.id === order.id)!
+    assert.equal(paid.status, 'paid')
+    assert.deepEqual(paid.payment, { by: 'admin', email })
+    assert.equal(await onHand(), before! - 2)
+    assert.equal((await call(`/admin/orders/${order.id}/paid`, 'POST')).status, 409)
+    assert.equal((await call<PlacedOrder>(`/orders/${order.id}`, 'GET', undefined, as(guest))).data.status, 'paid')
+  } finally {
+    await setStatus(order.id, 'cancelled')
+    await undoOrderStock(start)
+  }
+  assert.equal(await onHand(), before)
+})
+
+test('only the buyer can pay, check or cancel an unpaid order', async () => {
+  const p = await forSale()
+  const { order, guest } = await newOrder(p.slug)
+  for (const action of ['pay', 'check', 'cancel']) assert.equal((await call(`/orders/${order.id}/${action}`, 'POST', undefined, as('gcr_guest=someone-else'))).status, 404)
+  assert.equal((await call<PlacedOrder>(`/orders/${order.id}/check`, 'POST', undefined, as(guest))).data.status, 'pending')
+  assert.equal((await call<PlacedOrder>(`/orders/${order.id}/cancel`, 'POST', undefined, as(guest))).data.status, 'cancelled')
+  assert.equal((await call(`/orders/${order.id}/pay`, 'POST', undefined, as(guest))).status, 409)
 })

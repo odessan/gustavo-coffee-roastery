@@ -101,7 +101,7 @@ function DesktopDashboard({ orders }: { orders: AdminOrder[] }) {
                   Bags
                 </span>
                 <span role="columnheader" className="text-right">
-                  On shelf
+                  Stock left
                 </span>
                 <span role="columnheader">For order</span>
               </div>

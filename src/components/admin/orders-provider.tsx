@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { getAdminOrders, updateOrderStatus } from '@/api/admin'
+import { getAdminOrders, markOrderPaid, updateOrderStatus } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { useAdminProducts } from '@/components/admin/products-provider'
 import { cn } from '@/lib/utils'
@@ -10,6 +10,7 @@ type Change = { id: string; status: AdminOrderStatus; tracking?: string }
 interface OrdersState {
   orders: AdminOrder[] | undefined
   setStatus: (changes: Change[], message: string) => Promise<boolean>
+  markPaid: (id: string) => Promise<boolean>
   ticks: Record<string, boolean>
   toggleTick: (key: string) => void
   setTicks: (keys: string[], value: boolean) => void
@@ -69,10 +70,27 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     [orders, reload, failed],
   )
 
+  const markPaid = useCallback(
+    (id: string) =>
+      markOrderPaid(id)
+        .then((next) => {
+          setOrders(next)
+          setToast({ message: `${id} marked paid` })
+          reload()
+          return true
+        })
+        .catch((e) => {
+          failed('Not marked paid.')(e)
+          return false
+        }),
+    [reload, failed],
+  )
+
   const value = useMemo<OrdersState>(
     () => ({
       orders,
       setStatus,
+      markPaid,
       ticks,
       toggleTick: (key) => setTickMap((t) => ({ ...t, [key]: !t[key] })),
       setTicks: (keys, v) => setTickMap((t) => ({ ...t, ...Object.fromEntries(keys.map((k) => [k, v])) })),
@@ -90,7 +108,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         setToast(undefined)
       },
     }),
-    [orders, setStatus, ticks, tracking, toast, reload, failed],
+    [orders, setStatus, markPaid, ticks, tracking, toast, reload, failed],
   )
 
   return <OrdersContext value={value}>{children}</OrdersContext>

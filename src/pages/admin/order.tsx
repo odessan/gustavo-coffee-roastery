@@ -196,11 +196,43 @@ function TrackingField({ order, action }: { order: AdminOrder; action: Action })
   )
 }
 
+function MarkPaid({ order }: { order: AdminOrder }) {
+  const { markPaid } = useAdminOrders()
+  const [confirming, setConfirming] = useState(false)
+  const ref = useRef<HTMLButtonElement>(null)
+  const bags = bagCount(order)
+  return (
+    <>
+      <button ref={ref} type="button" onClick={() => setConfirming(true)} className={actionBtn(false)}>
+        Mark paid
+      </button>
+      <ConfirmDialog
+        open={confirming}
+        title={`Mark ${order.id} paid?`}
+        body={`Only for a payment taken outside Midtrans, such as a transfer straight to the shop's bank account. Midtrans payments mark the order paid on their own. ${plural(bags, 'bag')} ${bags === 1 ? 'leaves' : 'leave'} the shelf and the order moves to Roast day.`}
+        cancel="Not yet"
+        ok="Mark paid"
+        okClass={btnInk}
+        onOk={() => {
+          setConfirming(false)
+          markPaid(order.id)
+        }}
+        onClose={() => setConfirming(false)}
+        returnFocus={ref}
+      />
+    </>
+  )
+}
+
+const paidVia = (p: NonNullable<AdminOrder['payment']>) =>
+  p.by === 'admin' ? `Marked paid by ${p.email}` : `Midtrans${p.method ? ` · ${p.method.replace(/_/g, ' ')}` : ''}`
+
 function ActionButton({ action, order }: { action: Action; order: AdminOrder }) {
-  if (order.status === 'delivered' || order.status === 'cancelled' || order.status === 'pending') {
+  if (order.status === 'pending') return <MarkPaid order={order} />
+  if (order.status === 'delivered' || order.status === 'cancelled') {
     return (
       <p className="flex min-h-13 items-center justify-center rounded-[4px] bg-stone px-3 text-center text-sm text-ink-2">
-        {order.status === 'pending' ? 'Awaiting payment. Pack it once it’s paid.' : `${STATUS_LABEL[order.status]}. Nothing left to do.`}
+        {STATUS_LABEL[order.status]}. Nothing left to do.
       </p>
     )
   }
@@ -318,6 +350,9 @@ function OrderBody({
                 </span>
                 <span className={cn('pt-px', done || next ? 'font-semibold text-ink' : 'text-ash')}>
                   {STATUS_LABEL[s].replace(' · to pack', '')}
+                  {s === 'paid' && done && order.payment && (
+                    <span className="block font-mono text-[13px] font-normal text-ink-2 [overflow-wrap:anywhere]">{paidVia(order.payment)}</span>
+                  )}
                   {s === 'shipped' && done && order.tracking && (
                     <span className="block font-mono text-[13px] font-normal text-ink-2">Tracking {order.tracking}</span>
                   )}
@@ -368,7 +403,7 @@ function Corrections({ order, H, pad, head }: { order: AdminOrder; H: ElementTyp
       <ConfirmDialog
         open={confirming}
         title={`Cancel ${order.id}?`}
-        body={`${order.status === 'packed' ? `${plural(bagCount(order), 'bag')} ${bagCount(order) === 1 ? 'goes' : 'go'} back on the shelf. ` : ''}It leaves Roast day, the roast sheet and the order counts. Refunds aren't handled here yet: [refund steps to confirm].`}
+        body={`${order.history.paid ? `${plural(bagCount(order), 'bag')} ${bagCount(order) === 1 ? 'goes' : 'go'} back on the shelf. ` : ''}It leaves Roast day, the roast sheet and the order counts. Refunds aren't handled here yet: [refund steps to confirm].`}
         cancel="Keep order"
         ok="Cancel order"
         onOk={() => {

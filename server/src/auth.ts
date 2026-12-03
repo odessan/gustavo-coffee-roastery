@@ -66,7 +66,7 @@ export function setCookie(res: Response, name: string, value: string, maxAge?: n
   });
 }
 
-async function currentSession(req: Request) {
+export async function currentSession(req: Request) {
   const token = readCookie(req, COOKIE);
   return token ? sessions.findOne({ _id: tokenId(token), expiresAt: { $gt: new Date() } }) : null;
 }

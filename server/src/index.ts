@@ -5,6 +5,7 @@ import { checkout } from './checkout.ts';
 import { accounts, requireCustomer } from './customers.ts';
 import { ensureIndexes } from './db.ts';
 import { adminOrders } from './orders.ts';
+import { payments } from './payments.ts';
 import { settings } from './settings.ts';
 import { onError } from './http.ts';
 
@@ -23,6 +24,7 @@ app.use('/api/admin', requireAdmin);
 app.use('/api/account', requireCustomer);
 app.use('/api', accounts);
 app.use('/api', checkout);
+app.use('/api', payments);
 app.use('/api', catalog);
 app.use('/api', adminOrders);
 app.use('/api', settings);

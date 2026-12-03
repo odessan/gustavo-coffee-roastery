@@ -1,7 +1,7 @@
 import { MongoClient, type ObjectId } from 'mongodb';
 import type { AdminCategory, AdminOrder, AdminProduct, SavedAddress, StockEntry, StoreSettings } from '@/types';
 
-export type StoredOrder = AdminOrder & { account?: ObjectId; guest?: string };
+export type StoredOrder = AdminOrder & { account?: ObjectId; guest?: string; snap?: string };
 
 export const client = new MongoClient(process.env.MONGO_URL ?? 'mongodb://127.0.0.1:27017/gustavo', { ignoreUndefined: true });
 const db = client.db();

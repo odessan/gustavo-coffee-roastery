@@ -219,6 +219,22 @@ export async function placeOrder(order: { lines: CartLine[]; contact: PlacedOrde
   return http('/api/orders', 'POST', order)
 }
 
+export type Payment = { token: string; clientKey: string; script: string }
+
+const orderPath = (id: string, action: string) => `/api/orders/${encodeURIComponent(id)}/${action}`
+
+export async function payOrder(id: string): Promise<Payment> {
+  return http(orderPath(id, 'pay'), 'POST')
+}
+
+export async function checkPayment(id: string): Promise<PlacedOrder> {
+  return http(orderPath(id, 'check'), 'POST')
+}
+
+export async function cancelUnpaidOrder(id: string): Promise<PlacedOrder> {
+  return http(orderPath(id, 'cancel'), 'POST')
+}
+
 export async function getPlacedOrder(id: string): Promise<PlacedOrder | undefined> {
   return orMissing<PlacedOrder, undefined>(`/api/orders/${encodeURIComponent(id)}`, 404, undefined)
 }

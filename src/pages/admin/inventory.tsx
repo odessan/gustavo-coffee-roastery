@@ -121,8 +121,8 @@ function count(p: AdminProduct, s: Size) {
   return { text: String(z.stock), sr: `${z.stock === 1 ? 'bag' : 'bags'} of ${s}${z.stock <= 0 ? ', empty' : ''}`, empty: z.stock <= 0 }
 }
 
-function ClientDecision() {
-  return <p className="text-[13px] text-ash">[Client decision: take stock out when packed, or when paid]</p>
+function StockRule() {
+  return <p className="text-[13px] text-ink-2">Stock leaves when an order is paid and comes back if it’s cancelled. Below zero: paid orders need more bags.</p>
 }
 
 function DesktopInventory({ all, rows, show, filters, history, onAdjust, onBatch, drafts }: ViewProps & { drafts: AdminProduct[] }) {
@@ -147,8 +147,8 @@ function DesktopInventory({ all, rows, show, filters, history, onAdjust, onBatch
             / Catalogue
           </nav>
           <h1 className="text-[44px] leading-[1.05]">Inventory</h1>
-          <p className="text-base text-ink-2">Roasted bags on hand, by size. Stock leaves when an order is marked packed.</p>
-          <ClientDecision />
+          <p className="text-base text-ink-2">Roasted bags on hand, by size.</p>
+          <StockRule />
         </div>
         <div className="flex items-center gap-3">
           <SampleChip>Sample stock</SampleChip>
@@ -263,7 +263,7 @@ function PhoneInventory({ all, rows, show, filters, history, onAdjust, onBatch }
       </div>
       <div className="flex flex-col items-start gap-2 px-6">
         <SampleChip>Sample stock</SampleChip>
-        <ClientDecision />
+        <StockRule />
       </div>
       <section aria-label="Stock summary" className={cn(card, 'mx-4 grid grid-cols-3')}>
         {[

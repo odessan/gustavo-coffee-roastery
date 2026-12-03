@@ -1,22 +1,27 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { getPlacedOrder } from '@/api'
+import { checkPayment, getPlacedOrder, payOrder } from '@/api'
 import { useCart } from '@/cart/cart-context'
 import { Ph } from '@/components/common/ph'
 import { OrderView, orderH2, orderWrap } from '@/components/order/order-view'
+import { Button } from '@/components/ui/button'
 import { WHATSAPP_URL } from '@/lib/contact'
+import { openSnap } from '@/lib/snap'
 import type { PlacedOrder } from '@/types'
 
 export function OrderThanksPage() {
   const { id = '' } = useParams()
   const [loaded, setLoaded] = useState<{ id: string; order: PlacedOrder | null }>()
   useEffect(() => {
-    getPlacedOrder(id).then((o) => setLoaded({ id, order: o ?? null }))
+    getPlacedOrder(id).then((o) => {
+      setLoaded({ id, order: o ?? null })
+      if (o?.status === 'pending') checkPayment(id).then((order) => setLoaded({ id, order }), () => undefined)
+    })
   }, [id])
 
   const order = loaded?.id === id ? loaded.order : undefined
   const { clearForOrder } = useCart()
-  const orderId = order?.id
+  const orderId = order && order.status !== 'cancelled' ? order.id : undefined
   useEffect(() => {
     if (orderId) clearForOrder(orderId)
   }, [orderId, clearForOrder])
@@ -56,11 +61,7 @@ export function OrderThanksPage() {
           <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">
             <Ph text={`We've got your order. A receipt goes to ${order.contact.email} [receipt emails to confirm].`} />
           </p>
-          {order.status === 'pending' && (
-            <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">
-              <Ph text="Payments aren't connected yet, so nothing has been charged. How to pay: [to confirm]." />
-            </p>
-          )}
+          <PaymentState key={order.status} order={order} onChange={(next) => setLoaded({ id, order: next })} />
         </header>
       }
     >
@@ -87,5 +88,61 @@ export function OrderThanksPage() {
         </div>
       </section>
     </OrderView>
+  )
+}
+
+function PaymentState({ order, onChange }: { order: PlacedOrder; onChange: (order: PlacedOrder) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<string>()
+  const text = 'text-[15px] leading-[1.6] text-ink-2 md:text-[17px]'
+
+  const run = async (open: boolean) => {
+    setBusy(true)
+    setMessage(undefined)
+    try {
+      if (open) await openSnap(await payOrder(order.id))
+      const next = await checkPayment(order.id)
+      if (next.status === 'pending') setMessage('Not paid yet. Once you finish paying, it can take a minute to show here.')
+      onChange(next)
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Check your connection and try again.')
+    }
+    setBusy(false)
+  }
+
+  if (order.status === 'cancelled')
+    return (
+      <p className={text}>
+        <span className="font-semibold text-ink">This order is cancelled.</span> The payment didn’t go through or ran out of time, so you
+        haven’t been charged.{' '}
+        <Link to="/checkout" className="text-cherry hover:text-ink">
+          Back to checkout
+        </Link>
+      </p>
+    )
+  if (order.status !== 'pending')
+    return (
+      <p className={text}>
+        <span className="font-semibold text-ink">Payment received.</span> We’ll pack and ship it next.
+      </p>
+    )
+  return (
+    <div className="flex flex-col gap-3">
+      <p className={text}>
+        <span className="font-semibold text-ink">Waiting for your payment.</span> Paying by QRIS or bank transfer? Finish it in your bank or
+        e-wallet app. This page shows it once Midtrans confirms.
+      </p>
+      <div className="flex flex-wrap gap-2.5">
+        <Button type="button" aria-disabled={busy} onClick={() => !busy && run(true)} className="h-12 px-5 text-[15px] aria-disabled:opacity-60">
+          Show payment details
+        </Button>
+        <Button type="button" variant="outline" aria-disabled={busy} onClick={() => !busy && run(false)} className="h-12 px-5 text-[15px] aria-disabled:opacity-60">
+          {busy ? 'Checking…' : 'Check payment'}
+        </Button>
+      </div>
+      <p aria-live="polite" className="text-[15px] text-ink-2">
+        {message}
+      </p>
+    </div>
   )
 }

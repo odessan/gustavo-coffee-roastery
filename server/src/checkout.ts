@@ -146,13 +146,17 @@ checkout.post('/orders', async (req, res) => {
   res.status(201).json(toPlaced(order));
 });
 
-checkout.get('/orders/:id', async (req, res) => {
-  const o = await orders.findOne({ id: req.params.id });
+export async function ownOrder(req: Request) {
+  const o = await orders.findOne({ id: String(req.params.id) });
   const customer = o?.account ? await currentCustomer(req) : null;
   const guest = guestToken(req);
   const mine = o && ((customer && o.account?.equals(customer._id)) || (guest && o.guest === tokenId(guest)));
   if (!mine) throw new Problem(NOT_FOUND, 404);
-  res.json(toPlaced(o));
+  return o;
+}
+
+checkout.get('/orders/:id', async (req, res) => {
+  res.json(toPlaced(await ownOrder(req)));
 });
 
 checkout.post('/orders/track', async (req, res) => {

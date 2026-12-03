@@ -106,7 +106,7 @@ function Body({ orders }: { orders: NonNullable<ReturnType<typeof useAdminOrders
                 <th className={th}>Grind</th>
                 <th className={cn(th, 'text-right')}>Bags</th>
                 <th className={cn(th, 'text-right')}>Weight</th>
-                <th className={cn(th, 'text-right')}>On shelf</th>
+                <th className={cn(th, 'text-right')}>Stock left</th>
                 <th className={th}>For order</th>
               </tr>
             </thead>

@@ -194,6 +194,7 @@ export interface AdminOrder {
   email?: string
   lines: AdminOrderLine[]
   history: Partial<Record<AdminOrderStatus, string>>
+  payment?: { by: 'midtrans'; method?: string } | { by: 'admin'; email: string }
   tracking?: string
   sample?: boolean
 }

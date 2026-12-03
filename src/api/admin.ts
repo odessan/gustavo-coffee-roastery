@@ -72,6 +72,10 @@ export async function getAdminOrders(): Promise<AdminOrder[]> {
   return api('/orders')
 }
 
+export async function markOrderPaid(id: string): Promise<AdminOrder[]> {
+  return api(`/orders/${encodeURIComponent(id)}/paid`, 'POST')
+}
+
 export async function updateOrderStatus(changes: { id: string; status: AdminOrderStatus; tracking?: string }[]): Promise<AdminOrder[]> {
   return api('/orders/status', 'POST', { changes })
 }

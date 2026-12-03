@@ -3,11 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "start": "tsx src/index.ts",
+    "dev": "tsx watch --env-file-if-exists=.env.local src/index.ts",
+    "start": "tsx --env-file-if-exists=.env.local src/index.ts",
     "seed": "tsx src/seed.ts",
     "typecheck": "tsc -p .",
-    "test": "tsx --test src/api.test.ts",
+    "test": "tsx --env-file-if-exists=.env.local --test src/api.test.ts",
     "add-admin": "tsx src/add-admin.ts"
   },
   "dependencies": {

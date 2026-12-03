@@ -1,7 +1,7 @@
 import { AlertCircle, CreditCard, Lock, Truck } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { getCoffees, getCustomer, getSavedAddresses, placeOrder } from '@/api'
+import { cancelUnpaidOrder, getCoffees, getCustomer, getSavedAddresses, payOrder, placeOrder } from '@/api'
 import { useCart } from '@/cart/cart-context'
 import { Field } from '@/components/common/field'
 import { Ph } from '@/components/common/ph'
@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { formatIDR } from '@/lib/format'
 import { grindLabel, sizeLabel } from '@/lib/options'
+import { openSnap } from '@/lib/snap'
 import type { Coffee, Customer, SavedAddress } from '@/types'
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
@@ -17,7 +18,7 @@ const h2 = 'font-heading text-[22px] leading-tight font-semibold tracking-[-0.01
 
 export function CheckoutPage() {
   const { lines, count, setOpen } = useCart()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const [coffees, setCoffees] = useState<Coffee[]>()
   const [customer, setCustomer] = useState<Customer>()
   const [address, setAddress] = useState<SavedAddress>()
@@ -66,14 +67,22 @@ export function CheckoutPage() {
     const get = (k: string) => String(f.get(k) ?? '').trim()
     setPlacing(true)
     setError(undefined)
+    if (params.has('payment')) setParams({}, { replace: true })
+    let placed: string | undefined
     try {
       const order = await placeOrder({
         lines: items.map(({ line }) => line),
         contact: { email: get('email'), phone: get('phone') },
         address: { name: get('name'), street: get('address'), city: get('city'), postal: get('postal'), note: get('note') || undefined },
       })
-      navigate(`/order/${order.id}/thanks`)
+      placed = order.id
+      const result = await openSnap(await payOrder(order.id))
+      if (result === 'paid' || result === 'pending') return navigate(`/order/${order.id}/thanks`)
+      await cancelUnpaidOrder(order.id).catch(() => undefined)
+      setPlacing(false)
+      navigate('/checkout?payment=failed')
     } catch (err) {
+      if (placed) await cancelUnpaidOrder(placed).catch(() => undefined)
       setError(err instanceof Error ? err.message : 'Check your connection and try again.')
       setPlacing(false)
     }
@@ -91,12 +100,12 @@ export function CheckoutPage() {
           </p>
         )}
       </div>
-      <Button type="submit" aria-disabled={placing || soldOut} className="h-13 gap-2 text-base aria-disabled:opacity-60" aria-describedby="not-connected">
+      <Button type="submit" aria-disabled={placing || soldOut} className="h-13 gap-2 text-base aria-disabled:opacity-60" aria-describedby="pay-note">
         <Lock aria-hidden className="size-[18px]" strokeWidth={1.6} />
-        {placing ? 'Placing order…' : `Place order · ${formatIDR(subtotal)} + shipping`}
+        {placing ? 'Opening payment…' : `Pay ${formatIDR(subtotal)}`}
       </Button>
-      <p id="not-connected" className="text-center font-mono text-[11px] tracking-[0.02em] text-ash">
-        {soldOut ? 'Remove the sold-out coffee first. ' : ''}Payments aren’t connected yet, so nothing is charged. How to pay: [to confirm].
+      <p id="pay-note" className="text-center font-mono text-[11px] tracking-[0.02em] text-ash">
+        {soldOut ? 'Remove the sold-out coffee first. ' : ''}Opens a secure Midtrans window. Shipping isn’t in this payment: [how shipping is paid: to confirm].
       </p>
     </div>
   )
@@ -226,13 +235,13 @@ export function CheckoutPage() {
             <h2 id="payment-title" className={h2}>
               Payment
             </h2>
-            <div className="flex flex-col gap-3 rounded-lg border border-dashed border-line-strong bg-band p-5">
+            <div className="flex flex-col gap-3 rounded-lg border border-line-strong bg-paper p-5">
               <span className="flex items-center gap-3 font-medium">
                 <CreditCard aria-hidden className="size-5 text-crema" strokeWidth={1.6} />
-                Midtrans · not connected yet
+                Midtrans
               </span>
               <p className="text-[15px] leading-[1.55] text-ink-2">
-                <Ph text="You'll pay in a secure Midtrans window. Methods [QRIS, e-wallets, virtual account, cards: to confirm]." />
+                After you tap Pay, a secure Midtrans window opens. Pay with QRIS, GoPay, ShopeePay or a bank transfer to a virtual account (BCA, BNI, BRI, Permata, Mandiri and other banks).
               </p>
             </div>
           </section>
