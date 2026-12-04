@@ -1,4 +1,4 @@
-import { AlertCircle, ArrowLeft, Check, Heart, MapPin, Package } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Check, Heart, Mail, MapPin, Package } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import {
@@ -9,10 +9,12 @@ import {
   getSavedAddresses,
   getWishlist,
   requestPasswordReset,
+  resendVerification,
   setNewPassword,
   setSaved,
   signIn,
   signOut,
+  verifyEmail,
 } from '@/api'
 import { useCart } from '@/cart/cart-context'
 import { ProductCard } from '@/components/coffee/product-card'
@@ -44,6 +46,7 @@ export function AccountPage() {
   const [params] = useSearchParams()
   const orderId = params.get('order')
   const resetToken = params.get('reset') ?? undefined
+  const verifyToken = params.get('verify')
   const settled = useRef(false)
   useEffect(() => {
     getCustomer().then((c) => setCustomer(c ?? null))
@@ -68,6 +71,7 @@ export function AccountPage() {
         <Skeleton className="h-32 w-full max-w-[640px]" />
       </div>
     )
+  if (verifyToken) return <ConfirmEmail token={verifyToken} customer={customer} onConfirmed={() => customer && setCustomer({ ...customer, verified: true })} />
   if (!customer || resetToken) return <SignIn onSignedIn={setCustomer} resetToken={resetToken} onReset={() => setCustomer(null)} />
   if (orderId) return <AccountOrder id={orderId} />
   return <Dashboard customer={customer} onSignOut={() => signOut().then(() => setCustomer(null))} />
@@ -247,6 +251,94 @@ function SignIn({ onSignedIn, resetToken, onReset }: { onSignedIn: (c: Customer)
   )
 }
 
+function ConfirmEmail({ token, customer, onConfirmed }: { token: string; customer: Customer | null; onConfirmed: () => void }) {
+  const [result, setResult] = useState<'ok' | string>()
+  const started = useRef(false)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    verifyEmail(token)
+      .then(() => {
+        setResult('ok')
+        onConfirmed()
+      })
+      .catch((err) => setResult(err instanceof Error ? err.message : 'Check your connection and try again.'))
+  }, [token, onConfirmed])
+
+  const ok = result === 'ok' || customer?.verified
+  const heading = ok ? 'Email confirmed' : result ? 'That link didn’t work' : 'Confirming your email…'
+
+  return (
+    <div className={wrap}>
+      <section
+        aria-labelledby="account-title"
+        aria-busy={!result && !ok}
+        className="mx-auto flex max-w-[488px] flex-col gap-[26px] pt-10 pb-12 md:pt-[clamp(56px,7vw,112px)] md:pb-[clamp(96px,10vw,160px)]"
+      >
+        <div role="status" className="flex flex-col gap-2.5">
+          <h1 id="account-title" className="text-[34px] tracking-[-0.02em] md:text-[44px]">
+            {heading}
+          </h1>
+          {(ok || result) && (
+            <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">
+              {ok ? 'Order updates and password reset links will reach you there.' : result}
+            </p>
+          )}
+        </div>
+        {(ok || result) && (
+          <Button type="button" onClick={() => navigate('/account', { replace: true })} className="h-13 text-base">
+            {customer ? 'Go to your account' : 'Sign in'}
+          </Button>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function ConfirmBanner({ email }: { email: string }) {
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | string>('idle')
+
+  const resend = async () => {
+    if (state === 'sending') return
+    setState('sending')
+    try {
+      await resendVerification()
+      setState('sent')
+    } catch (err) {
+      setState(err instanceof Error ? err.message : 'Check your connection and try again.')
+    }
+  }
+
+  const failed = !['idle', 'sending', 'sent'].includes(state)
+  return (
+    <div className="flex gap-4 rounded-lg border border-line-strong bg-paper p-4">
+      <Mail aria-hidden className="mt-0.5 size-[22px] flex-none text-ink" strokeWidth={1.6} />
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="font-semibold">Confirm your email</p>
+        <p role="status" className="text-[15px] leading-[1.55] [overflow-wrap:anywhere] text-ink-2">
+          {state === 'sent'
+            ? `New link sent to ${email}. It can take a few minutes; check spam too.`
+            : failed
+              ? state
+              : `We sent a link to ${email}. Open it so order updates reach you.`}
+        </p>
+        {state !== 'sent' && (
+          <button
+            type="button"
+            onClick={resend}
+            aria-disabled={state === 'sending'}
+            className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink aria-disabled:opacity-60"
+          >
+            {state === 'sending' ? 'Sending…' : 'Send a new link'}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function Dashboard({ customer, onSignOut }: { customer: Customer; onSignOut: () => void }) {
   const [params] = useSearchParams()
   const tab = TABS.find((t) => t.id === params.get('tab'))?.id ?? 'orders'
@@ -274,6 +366,7 @@ function Dashboard({ customer, onSignOut }: { customer: Customer; onSignOut: () 
             {customer.sample && <span className="text-ash"> · sample customer, for layout only</span>}
           </p>
         </div>
+        {customer.verified === false && <ConfirmBanner email={customer.email} />}
 
         <aside className="flex flex-col md:gap-1 md:border-t md:border-ink md:pt-4">
           <nav aria-label="Account sections" className="-mx-6 flex gap-1.5 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:flex-col md:gap-1 md:px-0">

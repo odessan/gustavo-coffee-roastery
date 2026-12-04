@@ -6,6 +6,7 @@ import { newToken, tokenId } from '../utils/cookies.ts';
 import { limiter } from '../utils/limiter.ts';
 import { hashPassword, passwordMatches, unknownUser } from '../utils/password.ts';
 import { Problem } from '../utils/problem.ts';
+import { sendConfirmation } from './verify-email.ts';
 
 export const SESSION_TTL = 30 * 86_400_000;
 export const CUSTOMER_WRONG = "That email and password don't match. Try again.";
@@ -14,7 +15,7 @@ const signUps = limiter(50, 60 * 60_000);
 const MAX_WISHLIST = 200;
 
 const slugs = (v: unknown) => (Array.isArray(v) ? v.filter(isSlug) : []);
-const view = (c: { name: string; email: string }): Customer => ({ name: c.name, email: c.email });
+const view = (c: { name: string; email: string; verifiedAt?: Date }): Customer => ({ name: c.name, email: c.email, verified: !!c.verifiedAt });
 
 export async function customerFor(token?: string) {
   const session = token && (await customerSessions.findOne({ _id: tokenId(token), expiresAt: { $gt: new Date() } }));
@@ -42,6 +43,7 @@ export async function signUp(input: { name: string; email: string; password: str
     if (e?.code === 11000) throw new Problem('An account with that email already exists. Sign in instead.', 409);
     throw e;
   });
+  await sendConfirmation(doc.email, doc.name);
   return { token: await startSession(insertedId, wishlist), customer: view(doc) };
 }
 

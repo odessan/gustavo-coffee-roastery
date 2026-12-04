@@ -126,6 +126,7 @@ export interface AdminInquiry extends WholesaleInquiry {
 export interface Customer {
   name: string
   email: string
+  verified?: boolean
   sample?: boolean
 }
 

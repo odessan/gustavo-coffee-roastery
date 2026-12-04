@@ -30,6 +30,12 @@ export function checkResetRequest(body: unknown) {
   return email.trim().toLowerCase();
 }
 
+export function checkToken(body: unknown, expired: string) {
+  const { token } = fields(body);
+  if (typeof token !== 'string' || !token || token.length > 200) throw new Problem(expired);
+  return token;
+}
+
 export function checkNewPassword(body: unknown, min: number, expired: string) {
   const { token, password } = fields(body);
   if (typeof token !== 'string' || !token || token.length > 200) throw new Problem(expired);

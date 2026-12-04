@@ -218,6 +218,14 @@ export async function setNewPassword(token: string, password: string): Promise<v
   await http('/api/password', 'POST', { token, password })
 }
 
+export async function verifyEmail(token: string): Promise<void> {
+  await http('/api/verify-email', 'POST', { token })
+}
+
+export async function resendVerification(): Promise<void> {
+  await http('/api/account/verify-email', 'POST')
+}
+
 export async function getOrders(): Promise<PlacedOrder[]> {
   return orMissing<PlacedOrder[], PlacedOrder[]>('/api/account/orders', 401, [])
 }

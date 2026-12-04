@@ -12,3 +12,5 @@ account.post('/password', c.newPassword);
 account.get('/account/addresses', c.addresses);
 account.get('/account/wishlist', c.wishlist);
 account.put('/account/wishlist', c.saveWishlist);
+account.post('/verify-email', c.verifyEmail);
+account.post('/account/verify-email', c.resendVerification);

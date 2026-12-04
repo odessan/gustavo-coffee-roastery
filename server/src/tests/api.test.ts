@@ -209,7 +209,7 @@ const form = (slug: string, extra: Record<string, unknown> = {}) => ({
 test('customers sign up, sign in and out; sessions never cross with admin', async () => {
   const up = await signUp('a')
   assert.equal(up.status, 201)
-  assert.deepEqual(up.data, { name: 'Test Shopper', email: up.who.email })
+  assert.deepEqual(up.data, { name: 'Test Shopper', email: up.who.email, verified: false })
   assert.match(up.res.headers.get('set-cookie')!, /HttpOnly/i)
   assert.deepEqual((await call('/session', 'GET', undefined, as(up.cookie))).data, up.data)
   assert.equal((await call('/admin/products', 'GET', undefined, as(up.cookie))).status, 401)
@@ -464,7 +464,7 @@ test('a signed email link opens its own order and nothing else', needsLinkSecret
   assert.equal((await call<PlacedOrder>(`/orders/${a.order.id}/check?key=${key}`, 'POST', undefined, as(''))).data.status, 'pending')
 })
 
-const resetToken = async (kind: 'admin' | 'customer', who: string) => {
+const resetToken = async (kind: 'admin' | 'customer' | 'verify', who: string) => {
   const token = randomBytes(32).toString('base64url')
   await resets.insertOne({ _id: createHash('sha256').update(token).digest('base64url'), kind, email: who, expiresAt: new Date(Date.now() + 60_000) })
   return token
@@ -505,4 +505,21 @@ test('admins reset their password with an admin token only, and a customer token
 
   assert.equal((await call('/admin/session', 'GET', undefined, as(adminCookie))).status, 401)
   assert.equal((await call('/admin/session', 'POST', { email: resetAdmin, password: 'twelve chars plus' }, as(''))).status, 200)
+})
+
+test('new customers confirm their email once with an emailed token; a reset token never confirms', async () => {
+  const up = await signUp('verify')
+  assert.ok(await resets.findOne({ kind: 'verify', email: up.who.email }))
+  assert.equal((await call('/account/verify-email', 'POST', undefined, as(''))).status, 401)
+  assert.equal((await call('/account/verify-email', 'POST', undefined, as(up.cookie))).status, 204)
+
+  assert.equal((await call('/verify-email', 'POST', { token: await resetToken('customer', up.who.email) }, as(''))).status, 400)
+  assert.equal((await call('/verify-email', 'POST', { token: 'wrong-token' }, as(''))).status, 400)
+  const token = await resetToken('verify', up.who.email)
+  assert.equal((await call('/verify-email', 'POST', { token }, as(''))).status, 204)
+  assert.equal((await call('/verify-email', 'POST', { token }, as(''))).status, 400)
+  assert.equal(await resets.countDocuments({ kind: 'verify', email: up.who.email }), 0)
+  assert.equal((await call<Customer>('/session', 'GET', undefined, as(up.cookie))).data.verified, true)
+  assert.equal((await call('/account/verify-email', 'POST', undefined, as(up.cookie))).status, 204)
+  assert.equal(await resets.countDocuments({ kind: 'verify', email: up.who.email }), 0)
 })

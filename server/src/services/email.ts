@@ -117,6 +117,21 @@ export function paymentReceived(o: StoredOrder) {
   });
 }
 
+export function confirmEmail(to: string, name: string, link: string) {
+  sendLater({
+    to,
+    name,
+    subject: 'Confirm your email',
+    link,
+    html: layout(
+      'Confirm your email',
+      p(`Hi ${esc(name.trim().split(/\s+/)[0])}, thanks for making an account. Confirm that <strong style="color:${C.ink}">${esc(to)}</strong> is your email so your order updates reach you.`) +
+        button(link, 'Confirm my email') +
+        p('The link works for 7 days. If you didn’t make an account with us, ignore this email.'),
+    ),
+  });
+}
+
 export function passwordReset(to: string, link: string, admin: boolean) {
   sendLater({
     to,

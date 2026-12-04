@@ -5,7 +5,8 @@ import * as account from '../services/account.ts';
 import { EXPIRED, requestReset, setPassword } from '../services/password-reset.ts';
 import { CUSTOMER_COOKIE, readCookie, setCookie } from '../utils/cookies.ts';
 import { Problem } from '../utils/problem.ts';
-import { checkNewPassword, checkResetRequest, checkSignIn, checkSignUp, checkWishlistChange } from '../validators/account.ts';
+import { resendConfirmation, verify, VERIFY_EXPIRED } from '../services/verify-email.ts';
+import { checkNewPassword, checkResetRequest, checkSignIn, checkSignUp, checkToken, checkWishlistChange } from '../validators/account.ts';
 
 export async function signUp(req: Request, res: Response) {
   const input = checkSignUp(req.body);
@@ -56,5 +57,15 @@ export async function newPassword(req: Request, res: Response) {
   const { token, password } = checkNewPassword(req.body, 8, EXPIRED);
   await setPassword('customer', token, password);
   res.clearCookie(CUSTOMER_COOKIE, { path: '/api' });
+  res.status(204).end();
+}
+
+export async function verifyEmail(req: Request, res: Response) {
+  await verify(checkToken(req.body, VERIFY_EXPIRED));
+  res.status(204).end();
+}
+
+export async function resendVerification(req: Request, res: Response) {
+  await resendConfirmation(customerOf(req));
   res.status(204).end();
 }

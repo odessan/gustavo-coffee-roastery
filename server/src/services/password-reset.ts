@@ -38,7 +38,7 @@ export async function setPassword(kind: ResetKind, token: string, password: stri
     if (!r.matchedCount) throw new Problem(EXPIRED);
     await sessions.deleteMany({ email: reset.email });
   } else {
-    const c = await customers.findOneAndUpdate({ email: reset.email }, { $set: { password: hash } });
+    const c = await customers.findOneAndUpdate({ email: reset.email }, { $set: { password: hash }, $min: { verifiedAt: new Date() } });
     if (!c) throw new Problem(EXPIRED);
     await customerSessions.deleteMany({ customer: c._id });
   }
