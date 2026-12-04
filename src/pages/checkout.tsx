@@ -49,7 +49,7 @@ export function CheckoutPage() {
     return (
       <section className={`${wrap} flex flex-col items-start gap-4 py-16 md:py-24`}>
         <h1 className="text-4xl md:text-6xl">Nothing to check out yet</h1>
-        <p className="text-ink-2">Your cart is empty. Two questions and we'll match you to a coffee.</p>
+        <p className="text-ink-2">Your cart is empty. Two questions and we’ll match you to a coffee.</p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <Button asChild className="h-12 px-5 text-[15px]">
             <Link to="/find">Find your coffee</Link>
@@ -123,9 +123,9 @@ export function CheckoutPage() {
         <div role="alert" className="mt-6 flex max-w-[640px] gap-4 rounded-lg border border-destructive/40 bg-paper p-4 md:mt-8 md:p-5">
           <AlertCircle aria-hidden className="mt-0.5 size-[22px] flex-none text-destructive" strokeWidth={1.6} />
           <div className="flex flex-col gap-1">
-            <p className="font-semibold">Payment didn't go through</p>
+            <p className="font-semibold">Payment didn’t go through</p>
             <p className="text-[15px] leading-[1.55] text-ink-2">
-              You haven't been charged. Your cart is saved: try again or pick another payment method.
+              You haven’t been charged. Your cart is saved: try again or pick another payment method.
             </p>
             <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
               Need help? WhatsApp us

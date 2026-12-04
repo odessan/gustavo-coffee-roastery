@@ -286,7 +286,7 @@ export function ShopPage() {
       <div className="lg:flex lg:items-start lg:gap-[clamp(28px,4vw,64px)]">
         <aside
           aria-label="Filters"
-          className="hidden w-[284px] shrink-0 flex-col pt-6 lg:sticky lg:-mx-1.5 lg:px-1.5 lg:top-[76px] lg:flex lg:max-h-[calc(100svh-76px)] lg:overflow-y-auto lg:pb-10 lg:[scrollbar-width:none]"
+          className="hidden w-[320px] shrink-0 flex-col pt-6 lg:sticky lg:-mx-1.5 lg:px-1.5 lg:top-[76px] lg:flex lg:max-h-[calc(100svh-76px)] lg:overflow-y-auto lg:pb-10 lg:[scrollbar-width:none]"
         >
           <div className="flex items-center justify-between pb-2">
             <h2 className="text-[22px]">Filter</h2>
@@ -364,10 +364,10 @@ export function ShopPage() {
               </h2>
               <p className="max-w-[44ch] text-[15px] leading-relaxed text-ink-2">
                 {chips.length
-                  ? "Try removing a filter, or answer two questions and we'll match you instead."
+                  ? "Try removing a filter, or answer two questions and we’ll match you instead."
                   : current.id
-                    ? "See every coffee we're roasting now, or answer two questions and we'll match you instead."
-                    : "Check back soon, or answer two questions and we'll match you instead."}
+                    ? "See every coffee we’re roasting now, or answer two questions and we’ll match you instead."
+                    : "Check back soon, or answer two questions and we’ll match you instead."}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
                 {(chips.length > 0 || current.id) && (
@@ -376,7 +376,7 @@ export function ShopPage() {
                   </Button>
                 )}
                 <Link to="/find" className="flex min-h-11 items-center font-medium text-cherry hover:underline">
-                  Find your coffee →
+                  Find your coffee
                 </Link>
               </div>
             </div>
@@ -437,7 +437,7 @@ function FilterPanel({
                 aria-pressed={active}
                 disabled={none}
                 onClick={() => toggle('flavor', f.family)}
-                className={`flex min-h-12 items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[13px] leading-tight font-medium transition-opacity duration-150 ${
+                className={`flex min-h-12 items-center justify-between gap-1 rounded-lg px-2.5 py-2 text-left text-[13px] leading-tight font-medium whitespace-nowrap transition-opacity duration-150 ${
                   none ? 'border border-dashed border-line-strong text-ash' : `text-ink ${f.bg}`
                 } ${
                   active ? 'outline-2 outline-offset-2 outline-cream focus-visible:outline-ring' : 'hover:opacity-90'

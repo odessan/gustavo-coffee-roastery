@@ -224,8 +224,8 @@ export function SiteLayout() {
         </main>
 
         <footer className="rule-lit bg-deep text-[15px] text-ink/80">
-          <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-4 gap-y-7 px-6 pt-18 pb-10 md:grid-cols-6 md:gap-9 md:px-14 md:pt-16">
-            <div className="col-span-2 flex flex-col gap-4 border-b border-ink/15 pb-7 md:max-w-[360px] md:border-0 md:pb-0">
+          <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-4 gap-y-7 px-6 pt-18 pb-10 md:grid-cols-4 md:gap-9 md:px-14 md:pt-16 lg:grid-cols-6">
+            <div className="col-span-2 flex flex-col gap-4 border-b border-ink/15 pb-7 md:col-span-4 md:max-w-[360px] md:border-0 md:pb-0 lg:col-span-2">
               <img
                 src="/images/logo.webp"
                 alt="Gustavo Coffee Roastery"

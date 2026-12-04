@@ -68,7 +68,7 @@ export function CartDrawer() {
             <div className="flex-1 overflow-y-auto px-6 pt-7 pb-6 md:px-8 md:pt-9">
               <h3 className="text-[26px] leading-tight tracking-[-0.02em] md:text-[30px]">Nothing in here yet</h3>
               <p className="mt-2 max-w-[36ch] text-[15px] leading-relaxed text-ink-2">
-                Start with a flavour you like. We'll show you the coffees that taste that way.
+                Start with a flavour you like. We’ll show you the coffees that taste that way.
               </p>
               <ul className="mt-6 grid grid-cols-2 gap-2 md:mt-7">
                 {FLAVORS.map((f) => (
@@ -86,7 +86,7 @@ export function CartDrawer() {
             </div>
 
             <div className="flex flex-col gap-1 border-t border-line bg-paper px-6 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:px-8 md:pt-6 md:pb-8">
-              <p className="text-sm text-ink-2">Not sure? Two questions and we'll match you.</p>
+              <p className="text-sm text-ink-2">Not sure? Two questions and we’ll match you.</p>
               <Button asChild className="mt-2 h-13 justify-between px-5 text-base md:h-14">
                 <Link to="/find">
                   Find your coffee

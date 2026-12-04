@@ -64,7 +64,7 @@ export function ProductPage() {
     return (
       <section className={`${wrap} flex flex-col items-start gap-4 py-16 md:py-24`}>
         <span className="label">Not found</span>
-        <h1 className="text-4xl md:text-6xl">We can't find that coffee</h1>
+        <h1 className="text-4xl md:text-6xl">We can’t find that coffee</h1>
         <p className="text-ink-2">It may have sold out and been taken off the shelf.</p>
         <Button asChild className="h-12 px-5 text-[15px]">
           <Link to="/shop">Browse all coffee</Link>
@@ -223,7 +223,7 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
               </div>
             )}
             <p className="text-[13px] text-ash">
-              Whole bean stays fresh longest. We grind to order if you don't have a grinder.
+              Whole bean stays fresh longest. We grind to order if you don’t have a grinder.
             </p>
           </Choice>
 
@@ -312,7 +312,7 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
           </p>
           <span className="label mt-3">How we roasted it</span>
           <p className="leading-[1.65] text-ink-2">
-            {c.roast}. Every batch is logged in Cropster and checked against this coffee's profile, so your bag matches
+            {c.roast}. Every batch is logged in Cropster and checked against this coffee’s profile, so your bag matches
             the last one.
           </p>
         </div>
@@ -389,7 +389,7 @@ function Gallery({ coffee: c }: { coffee: Coffee }) {
         {slides.map((_, i) => (
           <span
             key={i}
-            className={`h-1 rounded-full transition-all ${i === active ? 'w-[18px] bg-ink' : 'w-1.5 bg-ink/30'}`}
+            className={`h-1 rounded-full transition-colors ${i === active ? 'w-[18px] bg-ink' : 'w-1.5 bg-ink/30'}`}
           />
         ))}
       </div>
@@ -503,7 +503,7 @@ function FlavourProfile({ coffee: c }: { coffee: Coffee }) {
         )
       })}
       {PROFILE_AXES.some(([k]) => c.profile[k] === undefined) && (
-        <span className="text-xs text-ash">[Values set per coffee from the roastery's cupping notes]</span>
+        <span className="text-xs text-ash">[Values set per coffee from the roastery’s cupping notes]</span>
       )}
     </div>
   )
@@ -541,7 +541,7 @@ function Recipe({ coffee: c }: { coffee: Coffee }) {
               </dl>
               {!r && <span className="text-xs text-ash">[{b} recipe for this coffee from the roastery]</span>}
               <Link to={`/learn/brew/${b.toLowerCase()}`} className="hit self-start text-[15px] font-medium text-cherry">
-                View the full {b} guide →
+                View the full {b} guide
               </Link>
             </TabsContent>
           )
