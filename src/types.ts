@@ -41,10 +41,12 @@ export interface CoffeeSeed {
   producer?: string
   harvest?: string
   roastedOn?: string
-  recipes?: Partial<Record<BrewMethod, BrewRecipe>>
+  recipes?: BrewRecipes
 }
 
 export type BrewMethod = 'V60' | 'Kalita' | 'AeroPress'
+
+export type BrewRecipes = Partial<Record<BrewMethod, BrewRecipe>>
 
 export interface BrewRecipe {
   dose?: string
@@ -244,11 +246,13 @@ export interface AdminProduct {
   variety: string
   producer: string
   harvest: string
+  roastedOn?: string
   process: string
   roast: string
   notes: string[]
   flavorFamilies: FlavorFamily[]
   profile: FlavorProfile
+  recipes?: BrewRecipes
   sizes: Record<Size, ProductSize>
   listed: Size
   grinds: Grind[]

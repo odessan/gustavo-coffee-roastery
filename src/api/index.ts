@@ -42,9 +42,7 @@ function toCoffee(p: AdminProduct, categories: AdminCategory[]): Coffee | undefi
     sizes.map((s) => [s, { price: p.sizes[s].price!, compareAtPrice: p.sizes[s].oldPrice, soldOut: (p.sizes[s].stock ?? 1) <= 0 }]),
   ) as Coffee['offers']
   const listed = offers[p.listed] ?? offers[sizes[0]]!
-  const seed = coffees.find((c) => c.slug === p.slug)
   return {
-    ...seed,
     slug: p.slug,
     name: p.name,
     category: category.slug,
@@ -60,9 +58,11 @@ function toCoffee(p: AdminProduct, categories: AdminCategory[]): Coffee | undefi
     flavorFamilies: p.flavorFamilies,
     producer: p.producer.trim() || undefined,
     harvest: p.harvest.trim() || undefined,
+    roastedOn: p.roastedOn?.trim() || undefined,
+    recipes: p.recipes,
     price: listed.price,
     compareAtPrice: listed.compareAtPrice,
-    image: p.image ?? seed?.image ?? '',
+    image: p.image ?? coffees.find((c) => c.slug === p.slug)?.image ?? '',
     isNew: p.isNew,
     sizes,
     offers,

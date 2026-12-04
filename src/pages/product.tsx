@@ -12,26 +12,18 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { LabelStage } from '@/components/coffee/label-stage'
 import { ProductCard } from '@/components/coffee/product-card'
+import { RECIPE_FIELDS, RECIPE_METHODS } from '@/lib/brew'
 import { FLAVORS } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { GRINDS, firstInStock, grindLabel, sizeLabel } from '@/lib/options'
 import { termsIn } from '@/lib/processes'
-import type { BrewMethod, BrewRecipe, Coffee, FlavorFamily, Grind, RelatedCoffee, Size } from '@/types'
+import type { Coffee, FlavorFamily, Grind, RelatedCoffee, Size } from '@/types'
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 const h2 = 'text-[28px] leading-[1.1] md:text-[clamp(24px,2.4vw,32px)]'
 const layout =
   'md:mx-auto md:grid md:max-w-[1360px] md:grid-cols-[minmax(0,1fr)_minmax(0,540px)] md:items-start md:gap-[clamp(28px,4vw,72px)] md:px-14 md:pt-5'
 
-const BREWS: BrewMethod[] = ['V60', 'Kalita', 'AeroPress']
-const RECIPE_FIELDS: [keyof BrewRecipe, string][] = [
-  ['dose', 'Dose'],
-  ['water', 'Water'],
-  ['ratio', 'Ratio'],
-  ['grind', 'Grind'],
-  ['temperature', 'Temperature'],
-  ['time', 'Time'],
-]
 
 const SHIPPING: { icon: typeof Truck; text: string }[] = [
   { icon: Clock, text: 'Same-day courier [if offered]: order by [cut-off time]' },
@@ -508,7 +500,7 @@ function Recipe({ coffee: c }: { coffee: Coffee }) {
       <h2 className={`${h2} mb-2`}>Our recipe</h2>
       <Tabs defaultValue="V60" className="gap-4">
         <TabsList className="h-auto gap-1.5 bg-transparent p-0">
-          {BREWS.map((b) => (
+          {RECIPE_METHODS.map((b) => (
             <TabsTrigger
               key={b}
               value={b}
@@ -518,7 +510,7 @@ function Recipe({ coffee: c }: { coffee: Coffee }) {
             </TabsTrigger>
           ))}
         </TabsList>
-        {BREWS.map((b) => {
+        {RECIPE_METHODS.map((b) => {
           const r = c.recipes?.[b]
           return (
             <TabsContent key={b} value={b} className="flex flex-col gap-3.5">

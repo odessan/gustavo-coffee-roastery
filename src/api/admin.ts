@@ -94,11 +94,13 @@ function fromCoffee(c: CoffeeSeed): AdminProduct {
     variety: c.variety,
     producer: c.producer ?? '',
     harvest: c.harvest ?? '',
+    roastedOn: c.roastedOn,
     process: c.process,
     roast: c.roast,
     notes: c.notes,
     flavorFamilies: c.flavorFamilies,
     profile: {},
+    recipes: c.recipes,
     sizes: Object.fromEntries(
       SIZES.map((s, i) => [
         s,

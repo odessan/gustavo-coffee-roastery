@@ -8,12 +8,13 @@ import { LeaveGuard } from '@/components/common/leave-guard'
 import { btnGhost, btnInk, btnSaved, fieldClass, floatBar, grindShort, money, moneyText, parseMoney, pillBtn, plural } from '@/lib/admin'
 import { BASES, composeProcess, parseProcess, ROAST_SHORT, ROAST_TONE, ROASTS, SIZES, slugify, STATUS_HINT, STATUS_TEXT } from '@/lib/admin-products'
 import { useAdminTitle } from '@/lib/admin-route'
+import { RECIPE_FIELDS, RECIPE_METHODS } from '@/lib/brew'
 import { FLAVORS } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { useBack } from '@/lib/nav'
 import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
-import type { AdminProduct, FlavorFamily, FlavorProfile, Grind, ProductStatus, Size } from '@/types'
+import type { AdminProduct, BrewMethod, BrewRecipe, BrewRecipes, FlavorFamily, FlavorProfile, Grind, ProductStatus, Size } from '@/types'
 
 type SizeForm = { on: boolean; price: string; oldPrice: string; stock: string }
 
@@ -32,9 +33,11 @@ interface Form {
   coferment: boolean
   infused: boolean
   roast: string
+  roastedOn: string
   notes: string[]
   flavorFamilies: FlavorFamily[]
   profile: FlavorProfile
+  recipes: BrewRecipes
   sizes: Record<Size, SizeForm>
   listed: Size
   grinds: Grind[]
@@ -68,9 +71,11 @@ function toForm(p?: AdminProduct): Form {
     harvest: p?.harvest ?? '',
     ...proc,
     roast: p?.roast ?? '',
+    roastedOn: p?.roastedOn ?? '',
     notes: p?.notes ?? [],
     flavorFamilies: p?.flavorFamilies ?? [],
     profile: p?.profile ?? {},
+    recipes: p?.recipes ?? {},
     sizes: Object.fromEntries(
       SIZES.map((s) => {
         const z = p?.sizes[s] ?? { on: s === '200g' }
@@ -164,6 +169,11 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
 
   const up = (patch: Partial<Form>) => setForm((x) => ({ ...x, ...patch }))
   const upSize = (s: Size, patch: Partial<SizeForm>) => setForm((x) => ({ ...x, sizes: { ...x.sizes, [s]: { ...x.sizes[s], ...patch } } }))
+  const upRecipe = (m: BrewMethod, k: keyof BrewRecipe, v: string) =>
+    setForm((x) => {
+      const r = { ...x.recipes[m], [k]: v || undefined }
+      return { ...x, recipes: { ...x.recipes, [m]: Object.values(r).some(Boolean) ? r : undefined } }
+    })
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
   const dirty = JSON.stringify(f) !== JSON.stringify(baseline)
@@ -439,6 +449,9 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
         </div>
         {errorFor('roast', 'Pick a roast level.')}
       </div>
+      <Fl label={<>Roasted on{optional}</>} hint="Shown on the coffee’s lot card. Update it with each batch.">
+        <input type="text" placeholder="[Batch date]" value={f.roastedOn} onChange={(e) => up({ roastedOn: e.target.value })} className={cn(field, '@min-[540px]:max-w-[260px]')} />
+      </Fl>
     </section>
   )
 
@@ -542,6 +555,32 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
           })}
         </div>
       </div>
+    </section>
+  )
+
+  const recipesSec = (
+    <section aria-labelledby="s-brew" className={cn(sec, 'gap-7')}>
+      <div className="flex flex-col gap-1.5">
+        <h2 id="s-brew" className="text-2xl">
+          Brew recipes
+        </h2>
+        <p className="text-[13px] text-ash">Shown under “Our recipe” on the coffee’s page. Fill in only what the roastery has dialled in.</p>
+      </div>
+      {RECIPE_METHODS.map((m) => (
+        <fieldset key={m} className="flex flex-col gap-3">
+          <legend className="pb-3 text-sm font-semibold">
+            {m}
+            {optional}
+          </legend>
+          <div className="grid grid-cols-2 gap-4 @min-[540px]:grid-cols-3">
+            {RECIPE_FIELDS.map(([k, label]) => (
+              <Fl key={k} label={label}>
+                <input type="text" value={f.recipes[m]?.[k] ?? ''} onChange={(e) => upRecipe(m, k, e.target.value)} className={cn(field, 'font-mono')} />
+              </Fl>
+            ))}
+          </div>
+        </fieldset>
+      ))}
     </section>
   )
 
@@ -976,6 +1015,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
           {originSec}
           {processSec}
           {tasteSec}
+          {recipesSec}
           {sizesSec}
           {availability}
           {deleteSec}
@@ -1001,6 +1041,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
             {originSec}
             {processSec}
             {tasteSec}
+            {recipesSec}
           </div>
           <div className="order-1 min-w-0 @min-[1000px]:order-none @min-[1000px]:col-span-2">{sizesSec}</div>
           <div className="order-2 flex min-w-0 flex-col gap-6 @min-[1000px]:order-none @min-[1000px]:col-start-2 @min-[1000px]:row-start-1">

@@ -83,6 +83,21 @@ test('product save validates, keeps order, rejects a taken web address', async (
   assert.deepEqual(after.data.map((p) => p.slug), before.map((p) => p.slug))
 })
 
+test('product save checks brew recipes and keeps only filled-in values', async () => {
+  const copy = { ...(await call<AdminProduct[]>('/admin/products')).data[0], slug: 'smoke-recipes', name: 'Smoke recipes', status: 'draft' }
+  assert.equal((await call('/admin/products', 'POST', { product: { ...copy, recipes: { Espresso: { dose: '18 g' } } } })).status, 400)
+  assert.equal((await call('/admin/products', 'POST', { product: { ...copy, recipes: { V60: { dose: 18 } } } })).status, 400)
+  assert.equal((await call('/admin/products', 'POST', { product: { ...copy, roastedOn: 5 } })).status, 400)
+
+  const recipes = { V60: { dose: ' 15 g ', water: '' }, Kalita: { time: '  ' } }
+  const saved = await call<AdminProduct[]>('/admin/products', 'POST', { product: { ...copy, roastedOn: ' test date ', recipes } })
+  assert.equal(saved.status, 201)
+  const p = saved.data.find((x) => x.slug === 'smoke-recipes')!
+  assert.equal(p.roastedOn, 'test date')
+  assert.deepEqual(p.recipes, { V60: { dose: '15 g' } })
+  await call('/admin/products/smoke-recipes', 'DELETE')
+})
+
 test('stock refuses to go below zero, records moves, and undo restores them', async () => {
   const [p] = (await call<AdminProduct[]>('/admin/products')).data.filter((x) => x.sizes['200g'].stock !== undefined)
   const onHand = p.sizes['200g'].stock!

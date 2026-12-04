@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { defaultSettings, sampleCategories, sampleHistory, sampleOrders, sampleProducts, type StockMove } from '@/api/admin';
+import { RECIPE_FIELDS, RECIPE_METHODS } from '@/lib/brew';
 import { SIZES, categoryProblem, categorySlug, slugify } from '@/lib/admin-products';
 import { FLAVORS } from '@/lib/flavors';
 import { GRINDS } from '@/lib/options';
-import type { AdminCategory, AdminProduct, Size, StockEntry } from '@/types';
+import type { AdminCategory, AdminProduct, BrewRecipes, Size, StockEntry } from '@/types';
 import { ensureIndexes, lists, orders, products, stock } from './db.ts';
 import { Problem } from './http.ts';
 
@@ -30,6 +31,27 @@ export const isCount = (v: unknown) => v === undefined || (Number.isSafeInteger(
 export const isStrings = (v: unknown, allowed?: string[]) =>
   Array.isArray(v) && v.every(x => typeof x === 'string' && (!allowed || allowed.includes(x)));
 const isSize = (v: unknown): v is Size => SIZES.includes(v as Size);
+const RECIPE_KEYS: string[] = RECIPE_FIELDS.map(([k]) => k);
+const isRecipes = (v: unknown): v is BrewRecipes =>
+  isObj(v) &&
+  Object.entries(v).every(
+    ([m, r]) =>
+      (RECIPE_METHODS as string[]).includes(m) &&
+      isObj(r) &&
+      Object.entries(r).every(([k, x]) => RECIPE_KEYS.includes(k) && (x === undefined || typeof x === 'string')),
+  );
+const cleanRecipes = (v: BrewRecipes) =>
+  Object.fromEntries(
+    RECIPE_METHODS.flatMap(m => {
+      const r = Object.fromEntries(
+        RECIPE_FIELDS.flatMap(([k]) => {
+          const x = v[m]?.[k]?.trim();
+          return x ? [[k, x]] : [];
+        }),
+      );
+      return Object.keys(r).length ? [[m, r]] : [];
+    }),
+  ) as BrewRecipes;
 
 export function checkProduct(v: unknown, categories: AdminCategory[]): AdminProduct {
   const bad = (what: string) => new Problem(`Check the ${what} and save again.`);
@@ -52,6 +74,8 @@ export function checkProduct(v: unknown, categories: AdminCategory[]): AdminProd
     throw bad('prices and stock');
   if (typeof p.isNew !== 'boolean' || typeof p.lowStockEmail !== 'boolean' || !isCount(p.lowStockAlert)) throw bad('stock alert');
   if (p.image !== undefined && typeof p.image !== 'string') throw bad('label image');
+  if (p.roastedOn !== undefined && typeof p.roastedOn !== 'string') throw bad('roast date');
+  if (p.recipes !== undefined && !isRecipes(p.recipes)) throw bad('brew recipes');
   if (p.category && !categories.some(c => c.id === p.category)) throw new Problem('Pick a category that exists.');
   if (p.status === 'live' && (!p.category || !SIZES.some(s => p.sizes[s].on && p.sizes[s].price)))
     throw new Problem('A live coffee needs a category and a price for at least one size.');
@@ -62,7 +86,9 @@ export function checkProduct(v: unknown, categories: AdminCategory[]): AdminProd
     slug: p.slug,
     notes: p.notes,
     flavorFamilies: p.flavorFamilies,
+    roastedOn: p.roastedOn?.trim() || undefined,
     profile: { acidity, sweetness, body },
+    recipes: p.recipes && cleanRecipes(p.recipes),
     sizes: Object.fromEntries(
       SIZES.map(s => [s, { on: p.sizes[s].on, price: p.sizes[s].price, oldPrice: p.sizes[s].oldPrice, stock: p.sizes[s].stock }]),
     ) as AdminProduct['sizes'],
