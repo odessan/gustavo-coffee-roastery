@@ -41,7 +41,7 @@ export function OrderView({
 
   return (
     <div className={`${orderWrap} pt-8 pb-14 md:pt-[clamp(40px,5vw,80px)] md:pb-[clamp(96px,10vw,160px)]`}>
-      <div className="grid gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,460px)] md:items-start md:gap-[clamp(32px,5vw,88px)]">
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:items-start lg:gap-[clamp(32px,5vw,88px)]">
         <div className="flex flex-col gap-10 md:gap-12">
           {header}
 
@@ -73,7 +73,7 @@ export function OrderView({
           </section>
         </div>
 
-        <aside className="flex flex-col gap-8 md:sticky md:top-28 md:col-start-2 md:row-span-2 md:row-start-1">
+        <aside className="flex flex-col gap-8 lg:sticky lg:top-28 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <section aria-labelledby="order-title" className="flex flex-col border-y-2 border-ink pt-4 pb-5">
             <h2 id="order-title" className="font-heading text-xl font-semibold tracking-[-0.01em]">
               Your order <span className="font-mono text-sm font-normal text-ash">({count})</span>
@@ -114,7 +114,7 @@ export function OrderView({
           <div className="hidden md:block">{keepShopping}</div>
         </aside>
 
-        <div className="flex flex-col gap-12 md:col-start-1 md:row-start-2">
+        <div className="flex flex-col gap-12 lg:col-start-1 lg:row-start-2">
           <section aria-labelledby="details-title" className="flex flex-col gap-5">
             <h2 id="details-title" className={orderH2}>
               Contact and delivery

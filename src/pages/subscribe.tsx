@@ -108,7 +108,7 @@ export function SubscribePage() {
                   ) : i === 1 ? (
                     <RhythmPlate />
                   ) : (
-                    <ChangePlate swapTo={coffees.find((c) => c.slug === 'blackcurrant-candy')} />
+                    <ChangePlate swapTo={coffees.find((c) => c.slug === 'blackcurrant-candy' && !c.soldOut) ?? coffees.find((c) => !c.soldOut && c.slug !== 'sweet-iced-tea')} />
                   )}
                 </div>
               </div>
@@ -213,7 +213,11 @@ function ManageLink() {
 }
 
 function Shelf({ coffees, every }: { coffees: Coffee[]; every: Frequency }) {
-  const bags = SHELF.map((slug) => coffees.find((c) => c.slug === slug)).filter((c): c is Coffee => !!c)
+  const inStock = coffees.filter((c) => !c.soldOut)
+  const bags = [
+    ...SHELF.map((slug) => inStock.find((c) => c.slug === slug)).filter((c): c is Coffee => !!c),
+    ...inStock.filter((c) => !SHELF.includes(c.slug)),
+  ].slice(0, 3)
   const first = nextShipDay()
   const end = new Date(first)
   end.setMonth(end.getMonth() + 2)
@@ -298,12 +302,12 @@ function Shelf({ coffees, every }: { coffees: Coffee[]; every: Frequency }) {
   )
 }
 
+const CHIP = 'rounded-md bg-deep/80 px-2 py-1 font-mono text-[11px] leading-none backdrop-blur-sm'
+
 function SubscribeCard({
   to,
   stage,
   families = [],
-const CHIP = 'rounded-md bg-deep/80 px-2 py-1 font-mono text-[11px] leading-none backdrop-blur-sm'
-
   label,
   name,
   meta,
@@ -313,11 +317,11 @@ const CHIP = 'rounded-md bg-deep/80 px-2 py-1 font-mono text-[11px] leading-none
   notes = [],
   blurb,
   price,
+  soldOut = false,
 }: {
   to: string
   stage: ReactNode
   families?: Coffee['flavorFamilies']
-  soldOut = false,
   label?: string
   name: string
   meta?: string
@@ -327,12 +331,14 @@ const CHIP = 'rounded-md bg-deep/80 px-2 py-1 font-mono text-[11px] leading-none
   notes?: string[]
   blurb?: string
   price: ReactNode
+  soldOut?: boolean
 }) {
   return (
     <article className="group @container relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-paper transition-[border-color,box-shadow] duration-300 ease-out hover:border-cherry/50 hover:shadow-[0_28px_56px_-32px_var(--brand)] has-[:focus-visible]:border-cherry/50 motion-reduce:transition-none">
       <div className="stage relative grid aspect-[4/3] place-items-center overflow-hidden" style={spillFor(families)}>
-  soldOut?: boolean
         {stage}
+        {soldOut && <span className={`${CHIP} absolute top-3 left-3 font-medium tracking-[0.1em] text-ink uppercase`}>Sold out</span>}
+        {roast && <span className={`${CHIP} absolute top-3 right-3 text-ink-2`}>{roast}</span>}
       </div>
       <div className="flex flex-1 flex-col gap-2.5 p-5">
         {meta && (
@@ -353,8 +359,6 @@ const CHIP = 'rounded-md bg-deep/80 px-2 py-1 font-mono text-[11px] leading-none
             ))}
           </ul>
         )}
-        {soldOut && <span className={`${CHIP} absolute top-3 left-3 font-medium tracking-[0.1em] text-ink uppercase`}>Sold out</span>}
-        {roast && <span className={`${CHIP} absolute top-3 right-3 text-ink-2`}>{roast}</span>}
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-line px-5 py-4">
         <span className="min-w-0 font-mono text-[16px] tabular-nums">{price}</span>

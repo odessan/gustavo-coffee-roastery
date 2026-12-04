@@ -129,8 +129,8 @@ export function CheckoutPage() {
         </div>
       )}
 
-      <form onSubmit={onSubmit} className="mt-8 grid gap-12 md:mt-12 md:grid-cols-[minmax(0,1fr)_minmax(0,460px)] md:items-start md:gap-[clamp(32px,5vw,88px)]">
-        <aside className="flex flex-col gap-8 md:sticky md:top-28 md:col-start-2 md:row-start-1">
+      <form onSubmit={onSubmit} className="mt-8 grid gap-12 md:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:items-start lg:gap-[clamp(32px,5vw,88px)]">
+        <aside className="flex flex-col gap-8 lg:sticky lg:top-28 lg:col-start-2 lg:row-start-1">
           <section aria-labelledby="order-title" className="flex flex-col border-y-2 border-ink pt-4 pb-5">
             <div className="flex items-baseline justify-between gap-3">
               <h2 id="order-title" className="font-heading text-xl font-semibold tracking-[-0.01em]">
@@ -176,7 +176,7 @@ export function CheckoutPage() {
           <div className="hidden md:block">{submit}</div>
         </aside>
 
-        <div className="flex flex-col gap-12 md:col-start-1 md:row-start-1">
+        <div className="flex flex-col gap-12 lg:col-start-1 lg:row-start-1">
           <section aria-labelledby="contact-title" className="flex flex-col gap-5">
             <div className="flex flex-col gap-1.5">
               <h2 id="contact-title" className={h2}>

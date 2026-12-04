@@ -252,7 +252,6 @@ export function SiteLayout() {
           </div>
           <div className="mx-auto flex max-w-[1360px] flex-wrap justify-between gap-3 border-t border-ink/15 px-6 pt-5 pb-8 md:px-14">
             <span className="label text-ink/55">© Gustavo Coffee Roastery</span>
-            <span className="label text-ink/55">ID / EN</span>
           </div>
         </footer>
       </div>

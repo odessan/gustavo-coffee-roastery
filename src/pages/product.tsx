@@ -22,7 +22,7 @@ import type { Coffee, FlavorFamily, Grind, RelatedCoffee, Size } from '@/types'
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 const h2 = 'text-[28px] leading-[1.1] md:text-[clamp(24px,2.4vw,32px)]'
 const layout =
-  'md:mx-auto md:grid md:max-w-[1360px] md:grid-cols-[minmax(0,1fr)_minmax(0,540px)] md:items-start md:gap-[clamp(28px,4vw,72px)] md:px-14 md:pt-5'
+  'md:mx-auto md:max-w-[1360px] md:px-14 md:pt-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-[clamp(28px,4vw,72px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,540px)]'
 
 
 const SHIPPING: { icon: typeof Truck; text: string }[] = [
@@ -51,7 +51,7 @@ export function ProductPage() {
         ) : (
           <Skeleton className="aspect-square bg-sand md:rounded-lg" />
         )}
-        <div className="flex flex-col gap-4 px-6 pt-[22px] md:px-0 md:pt-0">
+        <div className="flex flex-col gap-4 px-6 pt-[22px] md:px-0 md:pt-8 lg:pt-0">
           <Skeleton className="h-3 w-1/3 bg-sand" />
           <Skeleton className="h-10 w-3/4 bg-sand" />
           <Skeleton className="h-6 w-2/3 bg-sand" />
@@ -128,7 +128,7 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
       <section className={layout}>
         <Gallery coffee={c} />
 
-        <div className="flex flex-col gap-6 px-6 pt-[22px] md:gap-5 md:px-0 md:pt-0">
+        <div className="flex flex-col gap-6 px-6 pt-[22px] md:gap-5 md:px-0 md:pt-8 lg:pt-0">
           <nav aria-label="Breadcrumb" className="label md:order-first">
             <Link to="/shop" className="hit hover:text-ink">
               Shop
@@ -160,9 +160,7 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
             <p className="leading-[1.65] text-ash">[Two-sentence description from the roastery]</p>
           )}
           <div className="flex items-center justify-between gap-3">
-            <a href="#reviews" className="hit text-[13px] text-ink-2 md:text-sm">
-              No reviews yet · <span className="text-cherry">Be the first</span>
-            </a>
+            <span className="text-[13px] text-ink-2 md:text-sm">No reviews yet</span>
             <button
               type="button"
               aria-pressed={saved}
@@ -293,7 +291,7 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
       </section>
 
       <section
-        className={`${wrap} grid gap-18 pt-18 md:grid-cols-3 md:gap-[clamp(28px,4vw,56px)] md:pt-[clamp(80px,9vw,144px)]`}
+        className={`${wrap} grid gap-18 pt-18 lg:grid-cols-3 lg:gap-[clamp(28px,4vw,56px)] md:pt-[clamp(80px,9vw,144px)]`}
       >
         <LotCard coffee={c} />
         <FlavourProfile coffee={c} />
@@ -324,7 +322,7 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
         <span className="label">Reviews</span>
         <div className="flex flex-col gap-2 rounded-lg border border-dashed border-line-strong p-5 md:max-w-[560px]">
           <span className="font-heading text-lg font-semibold">No reviews yet</span>
-          <span className="text-sm leading-normal text-ink-2">Reviews open when the store backend is connected.</span>
+          <span className="text-sm leading-normal text-ink-2">Reviews will show here once they open.</span>
         </div>
       </section>
 
@@ -344,7 +342,7 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
 
       <div
         inert={mainAddVisible}
-        className={`sticky bottom-0 z-30 flex items-center gap-3 border-t bg-stone/95 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur transition-[translate,opacity] duration-200 ease-out md:hidden ${mainAddVisible ? 'pointer-events-none translate-y-full opacity-0' : ''}`}
+        className={`sticky bottom-0 z-30 flex items-center gap-3 border-t bg-stone/95 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur transition-[translate,opacity] duration-200 ease-out md:px-14 lg:hidden ${mainAddVisible ? 'pointer-events-none translate-y-full opacity-0' : ''}`}
       >
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="truncate text-[13px] font-semibold">{summary}</span>
@@ -376,18 +374,18 @@ function Gallery({ coffee: c }: { coffee: Coffee }) {
   ]
 
   return (
-    <section aria-label="Product images" className="relative md:sticky md:top-24">
+    <section aria-label="Product images" className="relative lg:sticky lg:top-24">
       <div
         onScroll={(e) => setActive(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-        className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] md:grid md:grid-cols-2 md:gap-3 md:overflow-visible"
+        className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] lg:grid lg:grid-cols-2 lg:gap-3 lg:overflow-visible"
       >
         {slides.map((s, i) => (
-          <div key={i} className={`aspect-square w-full shrink-0 snap-start ${i === 0 ? 'md:col-span-2' : ''}`}>
+          <div key={i} className={`aspect-square w-full shrink-0 snap-start ${i === 0 ? 'lg:col-span-2' : ''}`}>
             {s}
           </div>
         ))}
       </div>
-      <div aria-hidden className="absolute inset-x-0 bottom-3.5 flex justify-center gap-1.5 md:hidden">
+      <div aria-hidden className="absolute inset-x-0 bottom-3.5 flex justify-center gap-1.5 lg:hidden">
         {slides.map((_, i) => (
           <span
             key={i}

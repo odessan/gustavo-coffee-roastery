@@ -98,9 +98,9 @@ function LatestReleases({ coffees }: { coffees: Coffee[] }) {
           <MoreLink to="/shop">View all</MoreLink>
         </SectionHead>
       </div>
-      <div className="flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:grid md:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] md:gap-x-7 md:gap-y-14 md:overflow-visible md:px-0">
+      <div className="flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:grid md:grid-cols-2 md:gap-x-7 md:gap-y-14 md:overflow-visible md:px-0 lg:grid-cols-4">
         {coffees.map((c) => (
-          <div key={c.slug} className="flex w-[264px] shrink-0 snap-start md:w-auto">
+          <div key={c.slug} className="flex w-[264px] shrink-0 snap-start md:w-auto md:nth-[n+5]:hidden">
             <ProductCard coffee={c} />
           </div>
         ))}
@@ -285,7 +285,7 @@ function Wholesale() {
 function ReleaseList() {
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    toast('Sign-up isn’t connected yet', { description: 'The release list opens when the store backend is live.' })
+    toast('Sign-up isn’t open yet', { description: 'The release list opens soon. Follow new coffees in the shop until then.' })
   }
 
   return (
