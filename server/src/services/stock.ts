@@ -1,0 +1,47 @@
+import { randomUUID } from 'node:crypto';
+import type { StockMove } from '@/api/admin';
+import { incStock, products } from '../models/product.ts';
+import { stock } from '../models/stock.ts';
+import { Problem } from '../utils/problem.ts';
+
+export async function moveStock(moves: StockMove[], reason: string, allowNegative = false) {
+  const done: StockMove[] = [];
+  try {
+    for (const m of moves) {
+      const path = `sizes.${m.size}.stock`;
+      const enough = m.delta < 0 && !allowNegative ? { [path]: { $gte: -m.delta } } : {};
+      const r = await products.updateOne({ slug: m.slug, ...enough }, { $inc: { [path]: m.delta } });
+      if (!r.modifiedCount) {
+        const p = await products.findOne({ slug: m.slug });
+        throw new Problem(
+          p ? `Only ${p.sizes[m.size].stock ?? 0} bags of ${m.size} on hand.` : 'Pick a coffee and a whole number of bags.',
+        );
+      }
+      done.push(m);
+    }
+  } catch (e) {
+    await Promise.all(done.map(m => incStock(m.slug, m.size, -m.delta)));
+    throw e;
+  }
+
+  const names = new Map((await products.find({ slug: { $in: done.map(m => m.slug) } }).toArray()).map(p => [p.slug, p.name]));
+  const at = new Date().toISOString();
+  const entries = done.map(m => ({
+    id: randomUUID(),
+    at,
+    slug: m.slug,
+    name: names.get(m.slug) ?? m.slug,
+    size: m.size,
+    delta: m.delta,
+    reason,
+  }));
+  if (entries.length) await stock.insertMany(entries);
+  return entries.map(e => e.id);
+}
+
+export async function undoStock(ids: string[]) {
+  for (const id of ids) {
+    const e = await stock.findOneAndDelete({ id });
+    if (e) await incStock(e.slug, e.size, -e.delta);
+  }
+}

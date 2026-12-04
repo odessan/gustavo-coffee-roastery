@@ -1,0 +1,113 @@
+import type { ObjectId } from 'mongodb';
+import { sizeLabel } from '@/lib/options';
+import type { AdminOrderLine, CartLine, OrderStatus, PlacedOrder } from '@/types';
+import { customers } from '../models/customer.ts';
+import { lists } from '../models/list.ts';
+import { nextOrderId, orders, type StoredOrder } from '../models/order.ts';
+import { products } from '../models/product.ts';
+import { phoneDigits } from '../utils/checks.ts';
+import { tokenId } from '../utils/cookies.ts';
+import { limiter } from '../utils/limiter.ts';
+import { Problem } from '../utils/problem.ts';
+import { NO_MATCH, type OrderForm } from '../validators/order.ts';
+import { customerFor } from './account.ts';
+
+const tracking = limiter(10, 15 * 60_000);
+
+const CUSTOMER_STATUS: Record<StoredOrder['status'], OrderStatus> = {
+  pending: 'pending',
+  paid: 'paid',
+  packed: 'roasting',
+  shipped: 'shipped',
+  delivered: 'delivered',
+  cancelled: 'cancelled',
+};
+
+export function toPlaced(o: StoredOrder): PlacedOrder {
+  const subtotal = o.lines.reduce((sum, l) => sum + l.price * l.qty, 0);
+  return {
+    id: o.id,
+    placedAt: o.placedAt,
+    status: CUSTOMER_STATUS[o.status],
+    lines: o.lines.map(({ slug, size, grind, qty, price, name, image }) => ({ slug, size, grind, qty, price, name, image })),
+    subtotal,
+    total: subtotal,
+    contact: { email: o.email ?? '', phone: o.phone ?? '' },
+    address: {
+      name: o.address?.name ?? o.customer.name,
+      street: o.address?.street ?? '',
+      city: o.address?.city ?? o.customer.city,
+      postal: o.address?.postal ?? '',
+      note: o.address?.note,
+    },
+    tracking: o.tracking,
+    sample: o.sample,
+  };
+}
+
+async function priced(cart: CartLine[]): Promise<AdminOrderLine[]> {
+  const found = await products.find({ slug: { $in: cart.map((l) => l.slug) }, status: 'live', category: { $ne: '' } }).toArray();
+  const categories = (await lists.findOne({ _id: 'categories' }))?.list ?? [];
+  return cart.map((l) => {
+    const p = found.find((x) => x.slug === l.slug && categories.some((c) => c.id === x.category));
+    const size = p?.sizes[l.size];
+    if (!p || !size?.on || !size.price) throw new Problem('A coffee in your cart is no longer sold. Remove it and try again.', 409);
+    const wanted = cart.filter((x) => x.slug === l.slug && x.size === l.size).reduce((n, x) => n + x.qty, 0);
+    if (size.stock !== undefined && size.stock < wanted)
+      throw new Problem(
+        size.stock <= 0
+          ? `${p.name} ${sizeLabel(l.size)} is sold out. Remove it from your cart.`
+          : `Only ${size.stock} bags of ${p.name} ${sizeLabel(l.size)} left. Lower the amount in your cart.`,
+        409,
+      );
+    return { slug: p.slug, name: p.name, image: p.image ?? '', size: l.size, grind: l.grind, qty: l.qty, price: size.price };
+  });
+}
+
+export async function placeOrder(form: OrderForm, owner: { account: ObjectId } | { guest: string }) {
+  const lines = await priced(form.lines);
+  const now = new Date().toISOString();
+  const order: StoredOrder = {
+    id: await nextOrderId(),
+    placedAt: now,
+    status: 'pending',
+    history: { pending: now },
+    customer: { name: form.address.name, city: form.address.city, orderNumber: (await orders.countDocuments({ email: form.email })) + 1 },
+    address: form.address,
+    phone: form.phone,
+    email: form.email,
+    lines,
+    ...('account' in owner ? { account: owner.account } : { guest: tokenId(owner.guest) }),
+  };
+  await orders.insertOne({ ...order });
+  if ('account' in owner) await customers.updateOne({ _id: owner.account }, { $set: { address: { ...form.address, phone: form.phone } } });
+  return toPlaced(order);
+}
+
+export async function ownedOrder(id: string, customerToken?: string, guestToken?: string) {
+  const o = await orders.findOne({ id });
+  const customer = o?.account ? await customerFor(customerToken) : null;
+  const mine = o && ((customer && o.account?.equals(customer._id)) || (guestToken && o.guest === tokenId(guestToken)));
+  if (!mine) throw new Problem('Order not found.', 404);
+  return o;
+}
+
+export async function trackOrder(id: string, who: string, ip: string | undefined) {
+  const keys = [`${ip}|n|${id}`, `${ip}|c|${who}`];
+  if (keys.some((k) => tracking.locked(k))) throw new Problem('Too many tries. Wait 15 minutes, then try again.', 429);
+
+  const o = await orders.findOne({ id });
+  const phone = phoneDigits(who);
+  const match =
+    o && (who.includes('@') ? o.email === who : phone.length >= 8 && !!o.phone && phone === phoneDigits(o.phone));
+  if (!match) {
+    keys.forEach((k) => tracking.hit(k));
+    throw new Problem(NO_MATCH, 404);
+  }
+  return toPlaced(o);
+}
+
+export async function ordersFor(account: ObjectId) {
+  const list = await orders.find({ account }).sort({ placedAt: -1 }).toArray();
+  return list.map(toPlaced);
+}

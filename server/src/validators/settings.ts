@@ -1,14 +1,12 @@
-import { Router } from 'express';
-import { SETTINGS_FIX, defaultSettings, settingsErrors } from '@/api/admin';
+import { SETTINGS_FIX, settingsErrors } from '@/api/admin';
 import type { StoreSettings } from '@/types';
-import { isCount, isObj, isStrings } from './catalog.ts';
-import { lists } from './db.ts';
-import { Problem } from './http.ts';
+import { isCount, isObj, isStrings } from '../utils/checks.ts';
+import { Problem } from '../utils/problem.ts';
 
 const TEXT = ['name', 'email', 'whatsapp', 'days', 'address', 'city', 'cutoff', 'notifyEmail'] as const;
 const NOTICES = ['low', 'sold', 'paid', 'sheet'] as const;
 
-function checkSettings(v: unknown): StoreSettings {
+export function checkSettings(v: unknown): StoreSettings {
   const bad = new Problem('Check the settings and save again.');
   if (!isObj(v) || !TEXT.every(k => typeof v[k] === 'string')) throw bad;
   const s = v as unknown as StoreSettings;
@@ -37,15 +35,3 @@ function checkSettings(v: unknown): StoreSettings {
     zones: s.zones.map(z => ({ id: z.id, name: z.name.trim(), rate: z.rate, days: z.days.trim() })),
   };
 }
-
-export const settings = Router();
-
-settings.get('/admin/settings', async (_req, res) => {
-  res.json({ ...defaultSettings, ...(await lists.findOne({ _id: 'settings' }))?.settings });
-});
-
-settings.put('/admin/settings', async (req, res) => {
-  const next = checkSettings(req.body?.settings);
-  await lists.replaceOne({ _id: 'settings' }, { settings: next }, { upsert: true });
-  res.json(next);
-});

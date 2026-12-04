@@ -1,8 +1,10 @@
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { isEmail } from '@/api/admin';
-import { hashPassword } from './auth.ts';
-import { admins, client, ensureIndexes, sessions } from './db.ts';
+import { client } from '../config/db.ts';
+import { admins, sessions } from '../models/admin.ts';
+import { ensureIndexes } from '../models/index.ts';
+import { hashPassword } from '../utils/password.ts';
 
 async function askHidden(question: string) {
   process.stdout.write(question);

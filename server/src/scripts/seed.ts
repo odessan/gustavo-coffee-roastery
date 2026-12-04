@@ -1,6 +1,8 @@
 import { sampleCategories, sampleOrders } from '@/api/admin';
-import { loadSamples } from './catalog.ts';
-import { client, orders, products } from './db.ts';
+import { client } from '../config/db.ts';
+import { loadSamples } from '../services/catalog.ts';
+import { orders } from '../models/order.ts';
+import { products } from '../models/product.ts';
 
 try {
   if (!process.argv.includes('--reset') && (await products.estimatedDocumentCount())) {

@@ -1,12 +1,9 @@
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, RequestHandler } from 'express';
+import { Problem } from '../utils/problem.ts';
 
-export class Problem extends Error {
-  status: number;
-  constructor(message: string, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
+export const notFound: RequestHandler = (_req, res) => {
+  res.status(404).json({ error: 'Not found.' });
+};
 
 export const onError: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof Problem) return void res.status(err.status).json({ error: err.message });

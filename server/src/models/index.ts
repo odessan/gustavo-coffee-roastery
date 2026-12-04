@@ -1,0 +1,24 @@
+import { admins, sessions } from './admin.ts';
+import { customerSessions, customers } from './customer.ts';
+import { inquiries } from './inquiry.ts';
+import { counters, orderNumber, orders } from './order.ts';
+import { products } from './product.ts';
+import { stock } from './stock.ts';
+
+export async function ensureIndexes() {
+  await Promise.all([
+    products.createIndex({ slug: 1 }, { unique: true }),
+    products.createIndex({ position: 1 }),
+    stock.createIndex({ id: 1 }, { unique: true }),
+    stock.createIndex({ at: -1 }),
+    orders.createIndex({ id: 1 }, { unique: true }),
+    admins.createIndex({ email: 1 }, { unique: true }),
+    sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    customers.createIndex({ email: 1 }, { unique: true }),
+    customerSessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    orders.createIndex({ account: 1 }),
+    inquiries.createIndex({ at: -1 }),
+  ]);
+  const ids = await orders.find({}, { projection: { id: 1 } }).toArray();
+  await counters.updateOne({ _id: 'orders' }, { $max: { seq: Math.max(0, ...ids.map(o => orderNumber(o.id))) } }, { upsert: true });
+}
