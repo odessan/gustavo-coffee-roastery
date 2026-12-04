@@ -60,7 +60,7 @@ export function BrewPage() {
             )}
           </p>
           <Link to="/learn/brew/v60" className="flex min-h-11 items-center font-medium text-cherry">
-            Start with the V60 guide →
+            Start with the V60 guide
           </Link>
         </section>
       )}
@@ -210,7 +210,7 @@ function Guide({ guide: g, name, coffees }: { guide: BrewGuide; name: string; co
             <h2 className={h2}>{g.next.name}</h2>
             <p className="text-[15px] leading-[1.7] text-ink-2 md:text-base">{g.next.text}</p>
             <Link to={`/learn/brew/${g.next.method}`} className="flex min-h-11 items-center font-medium text-cherry">
-              Read the guide →
+              Read the guide
             </Link>
           </div>
         </section>

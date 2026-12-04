@@ -93,7 +93,7 @@ function Answer({ item }: { item: HelpTopic['items'][number] }) {
       </p>
       {item.link && (
         <Link to={item.link.to} className="flex min-h-11 items-center self-start font-medium text-cherry hover:text-ink">
-          {item.link.label} →
+          {item.link.label}
         </Link>
       )}
     </>

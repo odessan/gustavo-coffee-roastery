@@ -152,7 +152,7 @@ export function FindPage() {
               </span>
               <span className="text-sm leading-[1.55] text-ink-2 md:text-[15px] md:leading-[1.6]">{emptyNote}</span>
               <a href={WHATSAPP_URL} className="flex min-h-11 items-center font-medium text-cherry">
-                Ask us on WhatsApp →
+                Ask us on WhatsApp
               </a>
             </div>
           ))}

@@ -51,7 +51,7 @@ const STEPS: Step[] = [
     todo: '[Recipes per coffee and guides for more methods, once the roastery sends them.]',
     extra: (
       <Link to="/learn/brew/v60" className="flex min-h-11 items-center self-start font-medium text-cherry">
-        Open the brewing guides →
+        Open the brewing guides
       </Link>
     ),
   },

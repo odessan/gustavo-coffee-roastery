@@ -81,7 +81,7 @@ export function ArticlePage() {
         <span className="label">Journal</span>
         <h1 className="text-[40px] leading-[1.02] tracking-[-0.025em] md:text-6xl">Story not found</h1>
         <Link to="/journal" className="flex min-h-11 items-center font-medium text-cherry">
-          See all stories →
+          See all stories
         </Link>
       </section>
     )

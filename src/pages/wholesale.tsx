@@ -190,7 +190,7 @@ function InquiryForm() {
             : 'We opened WhatsApp with your details filled in. Press send there and we’ll reply Monday to Saturday.'}
         </p>
         <a href={sent.continueUrl} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start font-medium text-cherry">
-          {sent.saved ? 'Rather talk now? Send it in WhatsApp →' : 'WhatsApp didn’t open? Open it here →'}
+          {sent.saved ? 'Rather talk now? Send it in WhatsApp' : 'WhatsApp didn’t open? Open it here'}
         </a>
       </div>
     )

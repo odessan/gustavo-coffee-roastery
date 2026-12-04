@@ -120,7 +120,7 @@ function Moods() {
           No jargon needed. Pick a feeling and we'll match it to what's on the shelf.
         </p>
         <Link to="/find" className="hidden pt-1.5 font-medium text-cherry md:block">
-          Take the two-question quiz →
+          Take the two-question quiz
         </Link>
       </div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">

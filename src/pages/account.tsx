@@ -562,7 +562,7 @@ function Orders() {
 
   const details = (id: string) => (
     <Link to={`?order=${id}`} aria-describedby={`order-${id}`} className="flex min-h-11 items-center gap-1 font-medium text-cherry hover:text-ink">
-      Details<span aria-hidden>→</span>
+      Details
     </Link>
   )
 
@@ -606,7 +606,7 @@ function Orders() {
                 }}
                 className="flex min-h-11 items-center gap-1 font-medium text-cherry hover:text-ink"
               >
-                Buy again<span aria-hidden>→</span>
+                Buy again
               </button>
             </div>
           </>
