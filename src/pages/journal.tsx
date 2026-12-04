@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
+import { Newspaper } from 'lucide-react'
 import { getArticle, getArticles, getCoffees } from '@/api'
+import { Empty } from '@/components/common/empty'
 import { PhotoPlaceholder } from '@/components/common/photo-placeholder'
 import { ArticleCard } from '@/components/journal/article-card'
 import { spillFor } from '@/lib/flavors'
@@ -14,14 +16,14 @@ const chip =
   'flex h-11 flex-none items-center rounded-full border border-line-strong px-3.5 text-sm capitalize hover:border-ink aria-[current=true]:border-ink aria-[current=true]:bg-ink aria-[current=true]:text-stone md:px-[18px] md:text-[15px]'
 
 export function JournalPage() {
-  const [articles, setArticles] = useState<Article[]>([])
+  const [articles, setArticles] = useState<Article[]>()
   const [params] = useSearchParams()
   const category = params.get('category')
   useEffect(() => {
     getArticles().then(setArticles)
   }, [])
-  const categories = [...new Set(articles.map((a) => a.category))]
-  const shown = category ? articles.filter((a) => a.category === category) : articles
+  const categories = [...new Set(articles?.map((a) => a.category))]
+  const shown = category ? articles?.filter((a) => a.category === category) : articles
 
   return (
     <section className={`${wrap} flex flex-col gap-7 pt-10 pb-12 md:gap-11 md:pt-[clamp(56px,7vw,112px)] md:pb-[clamp(96px,10vw,160px)]`}>
@@ -30,8 +32,12 @@ export function JournalPage() {
         <h1 className="text-[40px] leading-[1.02] tracking-[-0.025em] md:text-[clamp(44px,5.8vw,88px)] md:leading-[0.98] md:tracking-[-0.035em]">
           Coffee stories
         </h1>
-        <p className="font-mono text-[11px] tracking-[0.02em] text-ash">Suggested first stories (titles to confirm)</p>
       </div>
+      {articles?.length === 0 && (
+        <Empty icon={Newspaper} title="No stories yet" action={<Link to="/shop">Browse coffee</Link>}>
+          Nothing is published here yet. New stories will appear on this page.
+        </Empty>
+      )}
       {categories.length > 1 && (
         <nav aria-label="Categories" className="-mx-6 flex gap-2 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
           <Link to="/journal" replace preventScrollReset aria-current={!category} className={chip}>
@@ -44,8 +50,8 @@ export function JournalPage() {
           ))}
         </nav>
       )}
-      <div className="grid gap-10 md:grid-cols-3 md:gap-7">
-        {shown.map((a) => (
+      <div className="grid gap-10 empty:hidden md:grid-cols-3 md:gap-7">
+        {shown?.map((a) => (
           <ArticleCard key={a.slug} article={a} />
         ))}
       </div>

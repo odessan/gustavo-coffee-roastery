@@ -270,7 +270,7 @@ export function SearchPage() {
               </Group>
             </div>
             <div className="empty:hidden md:flex-[1_1_280px] md:empty:block">
-              <Group title="Journal & pages">
+              <Group title={found.articles.length ? 'Journal & pages' : 'Pages'}>
                 {[
                   ...found.articles.map((a) => (
                     <Row

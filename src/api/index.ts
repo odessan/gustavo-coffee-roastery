@@ -1,4 +1,3 @@
-import { articles } from '@/data/mock/articles'
 import { brewGuides } from '@/data/mock/brew-guides'
 import { coffees } from '@/data/mock/coffees'
 import { helpTopics } from '@/data/mock/help'
@@ -114,11 +113,11 @@ export async function getRelatedCoffees(slug: string, limit = 4): Promise<Relate
 }
 
 export async function getArticles(): Promise<Article[]> {
-  return articles
+  return []
 }
 
 export async function getArticle(slug: string): Promise<Article | undefined> {
-  return articles.find((a) => a.slug === slug)
+  return (await getArticles()).find((a) => a.slug === slug)
 }
 
 export async function searchAll(query: string): Promise<SearchResults> {
@@ -127,7 +126,7 @@ export async function searchAll(query: string): Promise<SearchResults> {
   const hit = (...fields: string[]) => fields.some((f) => f.toLowerCase().includes(q))
   return {
     coffees: (await getCoffees()).filter((c) => hit(c.name, c.country, c.region, c.process, c.variety, ...c.notes)),
-    articles: articles.filter((a) => hit(a.title, a.excerpt)),
+    articles: (await getArticles()).filter((a) => hit(a.title, a.excerpt)),
   }
 }
 
