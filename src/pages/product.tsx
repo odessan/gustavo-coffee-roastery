@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { LabelStage } from '@/components/coffee/label-stage'
 import { ProductCard } from '@/components/coffee/product-card'
 import { RECIPE_FIELDS, RECIPE_METHODS } from '@/lib/brew'
-import { FLAVORS } from '@/lib/flavors'
+import { FLAVORS, PROFILE_AXES } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { GRINDS, firstInStock, grindLabel, sizeLabel } from '@/lib/options'
 import { termsIn } from '@/lib/processes'
@@ -480,16 +480,33 @@ function FlavourProfile({ coffee: c }: { coffee: Coffee }) {
           </li>
         ))}
       </ul>
-      {['Acidity', 'Sweetness', 'Body', 'Fermentation'].map((axis) => (
-        <div key={axis} className="flex flex-col gap-2">
-          <div className="flex justify-between font-mono text-[13px]">
-            <span className="label text-ink-2">{axis}</span>
-            <span className="text-ash">[–]</span>
+      {PROFILE_AXES.map(([k, axis, lo, hi]) => {
+        const v = c.profile[k]
+        return (
+          <div key={k} className="flex flex-col gap-2">
+            <div className="flex justify-between font-mono text-[13px]">
+              <span className="label text-ink-2">{axis}</span>
+              {v === undefined ? <span className="text-ash">[–]</span> : <span className="tabular-nums">{v} / 5</span>}
+            </div>
+            {v === undefined ? (
+              <div className="h-px bg-line-strong" />
+            ) : (
+              <>
+                <div aria-hidden className="h-1 rounded-full bg-line-strong">
+                  <div className="h-full rounded-full bg-ink" style={{ width: `${v * 20}%` }} />
+                </div>
+                <div className="flex justify-between text-xs text-ash">
+                  <span>{lo}</span>
+                  <span>{hi}</span>
+                </div>
+              </>
+            )}
           </div>
-          <div className="h-px bg-line-strong" />
-        </div>
-      ))}
-      <span className="text-xs text-ash">[Values set per coffee from the roastery's cupping notes]</span>
+        )
+      })}
+      {PROFILE_AXES.some(([k]) => c.profile[k] === undefined) && (
+        <span className="text-xs text-ash">[Values set per coffee from the roastery's cupping notes]</span>
+      )}
     </div>
   )
 }

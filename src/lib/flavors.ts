@@ -1,5 +1,11 @@
 import type { CSSProperties } from 'react'
-import type { FlavorFamily } from '@/types'
+import type { FlavorFamily, FlavorProfile } from '@/types'
+
+export const PROFILE_AXES: [keyof FlavorProfile, string, string, string][] = [
+  ['acidity', 'Acidity', 'Soft', 'Juicy'],
+  ['sweetness', 'Sweetness', 'Dry', 'Syrupy'],
+  ['body', 'Body', 'Tea-like', 'Heavy'],
+]
 
 export const FLAVORS: { family: FlavorFamily; label: string; hint: string; bg: string }[] = [
   { family: 'fruity', label: 'Sweet & fruity', hint: 'Peach, berries, candy', bg: 'bg-flavor-fruity' },

@@ -9,7 +9,7 @@ import { btnGhost, btnInk, btnSaved, fieldClass, floatBar, grindShort, money, mo
 import { BASES, composeProcess, parseProcess, ROAST_SHORT, ROAST_TONE, ROASTS, SIZES, slugify, STATUS_HINT, STATUS_TEXT } from '@/lib/admin-products'
 import { useAdminTitle } from '@/lib/admin-route'
 import { RECIPE_FIELDS, RECIPE_METHODS } from '@/lib/brew'
-import { FLAVORS } from '@/lib/flavors'
+import { FLAVORS, PROFILE_AXES } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { useBack } from '@/lib/nav'
 import { useMedia } from '@/lib/use-media'
@@ -50,12 +50,6 @@ interface Form {
 
 const GRINDS: Grind[] = ['whole-bean', 'coarse', 'medium', 'fine']
 const COUNTRIES = ['Indonesia', 'Ethiopia']
-const PROFILE: [keyof FlavorProfile, string, string, string][] = [
-  ['acidity', 'Acidity', 'Soft', 'Juicy'],
-  ['sweetness', 'Sweetness', 'Dry', 'Syrupy'],
-  ['body', 'Body', 'Tea-like', 'Heavy'],
-]
-
 function toForm(p?: AdminProduct): Form {
   const proc = parseProcess(p?.process ?? '')
   return {
@@ -528,7 +522,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
           Flavour profile <span className="font-normal text-ash">· set after cupping</span>
         </span>
         <div className="grid gap-5 @min-[540px]:grid-cols-3">
-          {PROFILE.map(([k, label, lo, hi]) => {
+          {PROFILE_AXES.map(([k, label, lo, hi]) => {
             const v = f.profile[k]
             return (
               <label key={k} className="flex flex-col gap-1">

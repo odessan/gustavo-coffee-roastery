@@ -56,6 +56,7 @@ function toCoffee(p: AdminProduct, categories: AdminCategory[]): Coffee | undefi
     roast: p.roast,
     notes: p.notes,
     flavorFamilies: p.flavorFamilies,
+    profile: p.profile ?? {},
     producer: p.producer.trim() || undefined,
     harvest: p.harvest.trim() || undefined,
     roastedOn: p.roastedOn?.trim() || undefined,
