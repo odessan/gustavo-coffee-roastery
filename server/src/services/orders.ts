@@ -3,7 +3,7 @@ import type { AdminOrder, AdminOrderStatus } from '@/types';
 import { allOrders, orders, type StatusChange, type StoredOrder } from '../models/order.ts';
 import { products } from '../models/product.ts';
 import { Problem } from '../utils/problem.ts';
-import { paymentReceived } from './email.ts';
+import { orderShipped, paymentReceived } from './email.ts';
 import { moveStock } from './stock.ts';
 
 const isOut = (s: AdminOrderStatus) => ADMIN_FLOW.includes(s);
@@ -65,8 +65,10 @@ export async function changeStatus(list: StatusChange[]) {
   const now = new Date().toISOString();
   for (const o of found) {
     const c = list.find(x => x.id === o.id)!;
-    await orders.replaceOne({ id: o.id }, withStatus(o, c, now));
+    const next = withStatus(o, c, now);
+    await orders.replaceOne({ id: o.id }, next);
     if (isOut(o.status) !== isOut(c.status)) await moveOrderStock(o, c.status);
+    if (c.status === 'shipped' && (!o.history.shipped || next.tracking !== o.tracking)) orderShipped(next);
   }
   return allOrders();
 }

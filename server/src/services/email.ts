@@ -117,6 +117,26 @@ export function paymentReceived(o: StoredOrder) {
   });
 }
 
+export function orderShipped(o: StoredOrder) {
+  if (!o.email || o.sample) return;
+  const link = orderLink(o.id);
+  sendLater({
+    to: o.email,
+    name: o.address?.name,
+    subject: `Order ${o.id}: shipped`,
+    link,
+    html: layout(
+      'Your coffee is on its way',
+      p(`Hi ${esc(firstName(o))}, order <strong style="color:${C.ink}">${esc(o.id)}</strong> has left the roastery.`) +
+        (o.tracking
+          ? p(`Tracking number: <strong style="color:${C.ink};font-family:monospace">${esc(o.tracking)}</strong>`)
+          : p('We’ll share the tracking number on your order page once the courier gives it to us.')) +
+        button(link, 'View your order') +
+        lines(o),
+    ),
+  });
+}
+
 export function confirmEmail(to: string, name: string, link: string) {
   sendLater({
     to,

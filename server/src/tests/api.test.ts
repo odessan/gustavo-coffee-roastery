@@ -415,7 +415,7 @@ test('failed payments cancel an unpaid order; a challenged card is not paid', ne
   assert.equal(await onHand(), before)
 })
 
-test('admin can mark an unpaid order paid by hand, once', async () => {
+test('admin can mark an unpaid order paid by hand, once, then ship it with tracking', async () => {
   const { p, onHand } = await stocked()
   const start = new Date().toISOString()
   const before = await onHand()
@@ -433,6 +433,12 @@ test('admin can mark an unpaid order paid by hand, once', async () => {
     assert.equal(await onHand(), before! - 2)
     assert.equal((await call(`/admin/orders/${order.id}/paid`, 'POST')).status, 409)
     assert.equal((await call<PlacedOrder>(`/orders/${order.id}`, 'GET', undefined, as(guest))).data.status, 'paid')
+
+    const ship = (tracking?: string) => call<AdminOrder[]>('/admin/orders/status', 'POST', { changes: [{ id: order.id, status: 'shipped', tracking }] })
+    assert.equal((await ship('JNE-TEST-1')).status, 200)
+    assert.equal((await ship()).status, 200)
+    assert.equal((await ship('JNE-TEST-2')).data.find((o) => o.id === order.id)!.tracking, 'JNE-TEST-2')
+    assert.equal((await call<PlacedOrder>(`/orders/${order.id}`, 'GET', undefined, as(guest))).data.tracking, 'JNE-TEST-2')
   } finally {
     await setStatus(order.id, 'cancelled')
     await undoOrderStock(start)
