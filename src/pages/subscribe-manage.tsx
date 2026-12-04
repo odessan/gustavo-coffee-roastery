@@ -1,8 +1,9 @@
-import { Pause, Pencil, Play, RotateCcw, X } from 'lucide-react'
+import { Pause, Pencil, Play, Repeat, RotateCcw, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { getCoffees, getSubscriptions, saveSubscription } from '@/api'
+import { Empty } from '@/components/common/empty'
 import { SheetGrabber } from '@/components/layout/sheet-grabber'
 import { BlankLotCard, PlanFields } from '@/components/subscription/plan-fields'
 import { Button } from '@/components/ui/button'
@@ -44,19 +45,28 @@ export function SubscribeManagePage() {
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-10">
         <div className="flex flex-col gap-3">
           <h1 className="text-[36px] leading-none tracking-[-0.03em] md:text-[clamp(40px,4.4vw,64px)]">Your subscriptions</h1>
-          <p className="font-mono text-[11px] leading-[1.6] tracking-[0.02em] text-ash">
-            Sample subscriptions, for layout only. Changes stay in this tab; nothing is charged.
-          </p>
+          {!!subs?.length && (
+            <p className="font-mono text-[11px] leading-[1.6] tracking-[0.02em] text-ash">
+              Changes stay in this tab; nothing is charged.
+            </p>
+          )}
         </div>
-        <Link
-          to="/subscribe/build"
-          className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink md:self-auto"
-        >
-          Start another subscription
-        </Link>
+        {!!subs?.length && (
+          <Link
+            to="/subscribe/build"
+            className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink md:self-auto"
+          >
+            Start another subscription
+          </Link>
+        )}
       </div>
 
       <div className="mt-8 flex flex-col gap-6 md:mt-12 md:gap-8">
+        {subs?.length === 0 && (
+          <Empty icon={Repeat} title="No subscriptions yet" action={<Link to="/subscribe/build">Build your subscription</Link>}>
+            Nothing is charged yet. Subscriptions open when payments are connected.
+          </Empty>
+        )}
         {subs?.map((s) => (
           <SubscriptionCard key={s.id} sub={s} coffee={coffees.find((c) => c.slug === s.coffee)} coffees={coffees} onSave={save} />
         ))}

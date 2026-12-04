@@ -2,7 +2,6 @@ import { articles } from '@/data/mock/articles'
 import { brewGuides } from '@/data/mock/brew-guides'
 import { coffees } from '@/data/mock/coffees'
 import { helpTopics } from '@/data/mock/help'
-import { sampleSubscriptions } from '@/data/mock/subscriptions'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { termsIn } from '@/lib/processes'
 import { ApiError, http, markServerDown } from '@/api/http'
@@ -271,7 +270,7 @@ export async function getSubscriptions(): Promise<Subscription[]> {
     if (Array.isArray(saved)) return saved as Subscription[]
   } catch {
   }
-  return sampleSubscriptions()
+  return []
 }
 
 export async function saveSubscription(sub: Subscription): Promise<Subscription[]> {
