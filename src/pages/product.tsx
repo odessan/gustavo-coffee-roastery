@@ -331,9 +331,9 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
       {related.length > 0 && (
         <section className="flex flex-col gap-6 pt-12 pb-10 md:mx-auto md:max-w-[1360px] md:gap-10 md:px-14 md:pt-[clamp(80px,9vw,144px)] md:pb-0">
           <h2 className={`${h2} px-6 md:px-0`}>If you enjoyed this</h2>
-          <div className="flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:grid md:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] md:gap-x-7 md:gap-y-14 md:overflow-visible md:px-0">
+          <div className="flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:grid md:grid-cols-2 md:gap-x-7 md:gap-y-14 md:overflow-visible md:px-0 lg:grid-cols-4">
             {related.map(({ coffee: r, reason }) => (
-              <div key={r.slug} className="flex w-[264px] shrink-0 snap-start flex-col gap-3 md:w-auto">
+              <div key={r.slug} className="flex w-[264px] shrink-0 snap-start flex-col gap-3 md:w-auto [&>article]:flex-1">
                 <span className="label text-cherry">{reason}</span>
                 <ProductCard coffee={r} />
               </div>

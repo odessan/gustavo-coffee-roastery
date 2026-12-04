@@ -6,7 +6,7 @@ import { Radio } from '@/components/common/choice'
 import { Ph } from '@/components/common/ph'
 import { ChangePlate, ChoosePlate, RhythmPlate } from '@/components/subscription/diagrams'
 import { BlankLotCard } from '@/components/subscription/plan-fields'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { spillFor } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { FREQUENCIES, ROASTERS_CHOICE, dayKey, deliveryDates, formatDay, nextShipDay } from '@/lib/subscription'
@@ -128,15 +128,16 @@ export function SubscribePage() {
           <li className="w-[248px] shrink-0 snap-start md:w-auto">
             <SubscribeCard
               to={`/subscribe/build?coffee=${ROASTERS_CHOICE}&every=${every}`}
-              stage={<BlankLotCard className="aspect-[4/5] w-[58%]" caption="This delivery’s coffee" />}
+              stage={<BlankLotCard className="aspect-[4/5] w-[42%] translate-y-[6%]" caption="This delivery’s coffee" />}
               name="Roaster’s choice"
-              notes="A different coffee each delivery"
-              price={<span className="text-ash">[Price to confirm]</span>}
+              blurb="A different coffee each delivery"
+              price={<span className="font-sans text-[13px] whitespace-nowrap text-ash">[Price to confirm]</span>}
             />
           </li>
-          {coffees.map((c) => (
+          {[...coffees].sort((a, b) => Number(a.soldOut) - Number(b.soldOut)).map((c) => (
             <li key={c.slug} className="w-[248px] shrink-0 snap-start md:w-auto">
               <SubscribeCard
+                soldOut={c.soldOut}
                 to={`/subscribe/build?coffee=${c.slug}&every=${every}`}
                 stage={
                   <img
@@ -145,13 +146,17 @@ export function SubscribePage() {
                     loading="lazy"
                     width={512}
                     height={512}
-                    className="stage-label aspect-square w-[78%] -translate-y-[3%] object-contain"
+                    className="stage-label aspect-square w-[52%] translate-y-[8%] object-contain transition-transform duration-[400ms] ease-out group-hover:translate-y-[5%] motion-reduce:transition-none motion-reduce:group-hover:translate-y-[8%]"
                   />
                 }
                 families={c.flavorFamilies}
                 label={c.image}
                 name={c.name}
-                notes={c.notes.join(', ')}
+                meta={c.country === 'Indonesia' ? c.region : `${c.region}, ${c.country}`}
+                altitude={c.altitude}
+                detail={[c.process, c.variety].filter(Boolean).join(' · ')}
+                roast={c.roast}
+                notes={c.notes}
                 price={
                   <>
                     <span className="font-sans text-[13px] text-ash">from </span>
@@ -297,44 +302,83 @@ function SubscribeCard({
   to,
   stage,
   families = [],
+const CHIP = 'rounded-md bg-deep/80 px-2 py-1 font-mono text-[11px] leading-none backdrop-blur-sm'
+
   label,
   name,
-  notes,
+  meta,
+  altitude,
+  detail,
+  roast,
+  notes = [],
+  blurb,
   price,
 }: {
   to: string
   stage: ReactNode
   families?: Coffee['flavorFamilies']
+  soldOut = false,
   label?: string
   name: string
-  notes: string
+  meta?: string
+  altitude?: string
+  detail?: string
+  roast?: string
+  notes?: string[]
+  blurb?: string
   price: ReactNode
 }) {
   return (
-    <article className="group relative flex h-full flex-col">
-      <div className="stage relative grid aspect-[5/6] place-items-center overflow-hidden rounded-lg" style={spillFor(families)}>
+    <article className="group @container relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-paper transition-[border-color,box-shadow] duration-300 ease-out hover:border-cherry/50 hover:shadow-[0_28px_56px_-32px_var(--brand)] has-[:focus-visible]:border-cherry/50 motion-reduce:transition-none">
+      <div className="stage relative grid aspect-[4/3] place-items-center overflow-hidden" style={spillFor(families)}>
+  soldOut?: boolean
         {stage}
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 pt-4">
-        <h3 className="text-[22px] leading-[1.15] tracking-[-0.02em]">{name}</h3>
-        <p className="text-[15px] leading-snug">{notes}</p>
+      <div className="flex flex-1 flex-col gap-2.5 p-5">
+        {meta && (
+          <p className="flex items-baseline justify-between gap-3 font-mono text-xs leading-snug text-ash">
+            <span className="min-w-0 truncate">{meta}</span>
+            {altitude && <span className="shrink-0 tabular-nums">{altitude}</span>}
+          </p>
+        )}
+        <h3 className="text-[22px] leading-[1.15] tracking-[-0.02em] text-balance transition-colors duration-200 group-hover:text-cherry">{name}</h3>
+        {detail && <p className="font-mono text-xs leading-relaxed text-ash">{detail}</p>}
+        {blurb && <p className="text-[15px] leading-snug text-ink-2">{blurb}</p>}
+        {notes.length > 0 && (
+          <ul aria-label="Tasting notes" className="mt-1.5 flex flex-wrap gap-2">
+            {notes.map((n) => (
+              <li key={n} className="rounded-md border border-line bg-stone px-2.5 py-1.5 text-[13px] leading-tight text-ink-2">
+                {n}
+              </li>
+            ))}
+          </ul>
+        )}
+        {soldOut && <span className={`${CHIP} absolute top-3 left-3 font-medium tracking-[0.1em] text-ink uppercase`}>Sold out</span>}
+        {roast && <span className={`${CHIP} absolute top-3 right-3 text-ink-2`}>{roast}</span>}
       </div>
-      <div className="rule-lit mt-4 flex items-center justify-between gap-2 pt-3">
-        <span className="font-mono text-[15px] tabular-nums">{price}</span>
-        <Link
-          to={to}
-          viewTransition={!!label}
-          state={label ? { label, families } : undefined}
-          onClick={(e) => {
-            const img = e.currentTarget.closest('article')?.querySelector<HTMLImageElement>('img.stage-label')
-            if (img && label) img.style.viewTransitionName = 'coffee-label'
-          }}
-          className="flex min-h-11 items-center gap-1.5 text-[15px] font-medium text-cherry after:absolute after:inset-0 after:rounded-lg group-hover:text-ink focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-ring"
-          aria-label={`Subscribe to ${name}`}
-        >
-          Subscribe
-          <ArrowRight aria-hidden className="size-4 transition-transform duration-160 ease-out group-hover:translate-x-0.5" strokeWidth={1.6} />
-        </Link>
+      <div className="flex items-center justify-between gap-2 border-t border-line px-5 py-4">
+        <span className="min-w-0 font-mono text-[16px] tabular-nums">{price}</span>
+        {soldOut ? (
+          <span className="label flex min-h-11 items-center">Sold out</span>
+        ) : (
+          <Link
+            to={to}
+            viewTransition={!!label}
+            state={label ? { label, families } : undefined}
+            onClick={(e) => {
+              const img = e.currentTarget.closest('article')?.querySelector<HTMLImageElement>('img.stage-label')
+              if (img && label) img.style.viewTransitionName = 'coffee-label'
+            }}
+            className={buttonVariants({
+              className:
+                'size-11 shrink-0 gap-1.5 rounded-lg p-0 text-sm @[270px]:w-auto @[270px]:px-4 after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring',
+            })}
+            aria-label={`Subscribe to ${name}`}
+          >
+            <span className="hidden @[270px]:inline">Subscribe</span>
+            <ArrowRight aria-hidden className="size-4 transition-transform duration-160 ease-out group-hover:translate-x-0.5" strokeWidth={1.8} />
+          </Link>
+        )}
       </div>
     </article>
   )
