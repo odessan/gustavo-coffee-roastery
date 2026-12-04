@@ -3,6 +3,7 @@ import type { AdminOrder, AdminOrderStatus } from '@/types';
 import { allOrders, orders, type StatusChange, type StoredOrder } from '../models/order.ts';
 import { products } from '../models/product.ts';
 import { Problem } from '../utils/problem.ts';
+import { paymentReceived } from './email.ts';
 import { moveStock } from './stock.ts';
 
 const isOut = (s: AdminOrderStatus) => ADMIN_FLOW.includes(s);
@@ -32,8 +33,10 @@ export async function markPaid(id: string, payment: NonNullable<AdminOrder['paym
     { id, 'history.paid': { $exists: false } },
     { $set: { status: 'paid', 'history.paid': new Date().toISOString(), payment }, $unset: { 'history.cancelled': '' } },
   );
-  if (o) await moveOrderStock(o, 'paid');
-  return !!o;
+  if (!o) return false;
+  await moveOrderStock(o, 'paid');
+  paymentReceived(o);
+  return true;
 }
 
 export async function cancelUnpaid(id: string) {

@@ -7,7 +7,8 @@ import { Problem } from '../utils/problem.ts';
 
 export const currentAdmin = (req: Request) => sessionFor(readCookie(req, ADMIN_COOKIE));
 export const currentCustomer = (req: Request) => customerFor(readCookie(req, CUSTOMER_COOKIE));
-export const ownOrder = (req: Request) => ownedOrder(String(req.params.id), readCookie(req, CUSTOMER_COOKIE), readCookie(req, GUEST_COOKIE));
+export const ownOrder = (req: Request) =>
+  ownedOrder(String(req.params.id), readCookie(req, CUSTOMER_COOKIE), readCookie(req, GUEST_COOKIE), req.query.key);
 
 const signedIn = new WeakMap<Request, SignedInCustomer>();
 export const customerOf = (req: Request) => signedIn.get(req)!;

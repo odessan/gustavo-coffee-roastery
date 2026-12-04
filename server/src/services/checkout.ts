@@ -7,10 +7,12 @@ import { nextOrderId, orders, type StoredOrder } from '../models/order.ts';
 import { products } from '../models/product.ts';
 import { phoneDigits } from '../utils/checks.ts';
 import { tokenId } from '../utils/cookies.ts';
+import { orderKeyMatches } from '../utils/links.ts';
 import { limiter } from '../utils/limiter.ts';
 import { Problem } from '../utils/problem.ts';
 import { NO_MATCH, type OrderForm } from '../validators/order.ts';
 import { customerFor } from './account.ts';
+import { orderReceived } from './email.ts';
 
 const tracking = limiter(10, 15 * 60_000);
 
@@ -81,13 +83,15 @@ export async function placeOrder(form: OrderForm, owner: { account: ObjectId } |
   };
   await orders.insertOne({ ...order });
   if ('account' in owner) await customers.updateOne({ _id: owner.account }, { $set: { address: { ...form.address, phone: form.phone } } });
+  orderReceived(order);
   return toPlaced(order);
 }
 
-export async function ownedOrder(id: string, customerToken?: string, guestToken?: string) {
+export async function ownedOrder(id: string, customerToken?: string, guestToken?: string, key?: unknown) {
   const o = await orders.findOne({ id });
-  const customer = o?.account ? await customerFor(customerToken) : null;
-  const mine = o && ((customer && o.account?.equals(customer._id)) || (guestToken && o.guest === tokenId(guestToken)));
+  const customer = o?.account && !orderKeyMatches(o.id, key) ? await customerFor(customerToken) : null;
+  const mine =
+    o && (orderKeyMatches(o.id, key) || (customer && o.account?.equals(customer._id)) || (guestToken && o.guest === tokenId(guestToken)));
   if (!mine) throw new Problem('Order not found.', 404);
   return o;
 }

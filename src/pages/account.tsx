@@ -1,8 +1,19 @@
 import { AlertCircle, ArrowLeft, Check, Heart, MapPin, Package } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { toast } from 'sonner'
-import { createAccount, getCoffees, getCustomer, getOrders, getSavedAddresses, getWishlist, setSaved, signIn, signOut } from '@/api'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import {
+  createAccount,
+  getCoffees,
+  getCustomer,
+  getOrders,
+  getSavedAddresses,
+  getWishlist,
+  requestPasswordReset,
+  setNewPassword,
+  setSaved,
+  signIn,
+  signOut,
+} from '@/api'
 import { useCart } from '@/cart/cart-context'
 import { ProductCard } from '@/components/coffee/product-card'
 import { Field } from '@/components/common/field'
@@ -30,7 +41,9 @@ const TABS = [
 
 export function AccountPage() {
   const [customer, setCustomer] = useState<Customer | null>()
-  const orderId = useSearchParams()[0].get('order')
+  const [params] = useSearchParams()
+  const orderId = params.get('order')
+  const resetToken = params.get('reset') ?? undefined
   const settled = useRef(false)
   useEffect(() => {
     getCustomer().then((c) => setCustomer(c ?? null))
@@ -55,17 +68,46 @@ export function AccountPage() {
         <Skeleton className="h-32 w-full max-w-[640px]" />
       </div>
     )
-  if (!customer) return <SignIn onSignedIn={setCustomer} />
+  if (!customer || resetToken) return <SignIn onSignedIn={setCustomer} resetToken={resetToken} onReset={() => setCustomer(null)} />
   if (orderId) return <AccountOrder id={orderId} />
   return <Dashboard customer={customer} onSignOut={() => signOut().then(() => setCustomer(null))} />
 }
 
-function SignIn({ onSignedIn }: { onSignedIn: (c: Customer) => void }) {
-  const [creating, setCreating] = useState(false)
+type Mode = 'signin' | 'create' | 'forgot' | 'sent' | 'new'
+
+const HEADINGS: Record<Mode, string> = {
+  signin: 'Welcome back',
+  create: 'Create an account',
+  forgot: 'Reset your password',
+  sent: 'Check your email',
+  new: 'Choose a new password',
+}
+
+const FAILED: Record<Mode, string> = {
+  signin: 'That didn’t sign you in',
+  create: 'Your account wasn’t created',
+  forgot: 'The reset link wasn’t sent',
+  sent: '',
+  new: 'Your password wasn’t changed',
+}
+
+function SignIn({ onSignedIn, resetToken, onReset }: { onSignedIn: (c: Customer) => void; resetToken?: string; onReset: () => void }) {
+  const [mode, setMode] = useState<Mode>(resetToken ? 'new' : 'signin')
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState<string>()
+  const [notice, setNotice] = useState<string>()
+  const [sentTo, setSentTo] = useState('')
   const [params] = useSearchParams()
+  const navigate = useNavigate()
   const forWishlist = params.get('tab') === 'wishlist'
+  const creating = mode === 'create'
+  const choosing = creating || mode === 'new'
+
+  const switchTo = (next: Mode) => {
+    setMode(next)
+    setFailed(undefined)
+    setNotice(undefined)
+  }
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -74,13 +116,34 @@ function SignIn({ onSignedIn }: { onSignedIn: (c: Customer) => void }) {
     const [name, email, password] = ['name', 'email', 'password'].map((k) => String(f.get(k) ?? '').trim())
     setPending(true)
     setFailed(undefined)
+    setNotice(undefined)
     try {
-      onSignedIn(creating ? await createAccount(name, email, password) : await signIn(email, password))
+      if (mode === 'forgot') {
+        await requestPasswordReset(email)
+        setSentTo(email)
+        setMode('sent')
+      } else if (mode === 'new') {
+        await setNewPassword(resetToken ?? '', password)
+        onReset()
+        navigate('/account', { replace: true })
+        setMode('signin')
+        setNotice('Password changed. Sign in with your new password.')
+      } else {
+        onSignedIn(creating ? await createAccount(name, email, password) : await signIn(email, password))
+      }
     } catch (err) {
       setFailed(err instanceof Error ? err.message : 'Check your connection and try again.')
-      setPending(false)
     }
+    setPending(false)
   }
+
+  const backToSignIn = (
+    <p className="text-center text-sm text-ink-2">
+      <button type="button" onClick={() => switchTo('signin')} className="min-h-11 font-medium text-ink underline underline-offset-4">
+        Back to sign in
+      </button>
+    </p>
+  )
 
   return (
     <div className={wrap}>
@@ -88,21 +151,41 @@ function SignIn({ onSignedIn }: { onSignedIn: (c: Customer) => void }) {
         aria-labelledby="account-title"
         className="mx-auto flex max-w-[488px] flex-col gap-[26px] pt-10 pb-12 md:pt-[clamp(56px,7vw,112px)] md:pb-[clamp(96px,10vw,160px)]"
       >
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5" role={mode === 'sent' ? 'status' : undefined}>
           <h1 id="account-title" className="text-[34px] tracking-[-0.02em] md:text-[44px]">
-            {creating ? 'Create an account' : 'Welcome back'}
+            {HEADINGS[mode]}
           </h1>
-          {forWishlist && (
+          {forWishlist && (mode === 'signin' || creating) && (
             <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">
               {creating ? 'Create an account to keep your saved coffees.' : 'Sign in to see your saved coffees.'}
             </p>
           )}
+          {mode === 'forgot' && (
+            <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">
+              Enter the email you signed up with. We’ll send a link to choose a new password.
+            </p>
+          )}
+          {mode === 'sent' && (
+            <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">
+              If <span className="font-semibold text-ink">{sentTo}</span> has an account, a reset link is on its way. It can take a few
+              minutes; check spam too. The link works for 1 hour.
+            </p>
+          )}
+          {mode === 'new' && (
+            <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">Saving it signs you out on your other devices.</p>
+          )}
         </div>
+        {notice && (
+          <div role="status" className="flex gap-4 rounded-lg border border-line-strong bg-paper p-4">
+            <Check aria-hidden className="mt-0.5 size-[22px] flex-none text-ink" strokeWidth={1.6} />
+            <p className="font-semibold">{notice}</p>
+          </div>
+        )}
         {failed && (
           <div role="alert" className="flex gap-4 rounded-lg border border-destructive/40 bg-paper p-4">
             <AlertCircle aria-hidden className="mt-0.5 size-[22px] flex-none text-destructive" strokeWidth={1.6} />
             <div className="flex flex-col gap-1">
-              <p className="font-semibold">{creating ? 'Your account wasn’t created' : 'That didn’t sign you in'}</p>
+              <p className="font-semibold">{FAILED[mode]}</p>
               <p className="text-[15px] leading-[1.55] text-ink-2">{failed}</p>
               <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
                 Still stuck? WhatsApp us
@@ -110,49 +193,55 @@ function SignIn({ onSignedIn }: { onSignedIn: (c: Customer) => void }) {
             </div>
           </div>
         )}
-        <form onSubmit={submit} className="flex flex-col gap-3.5">
-          {creating && <Field label="Name" name="name" autoComplete="name" required />}
-          <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
-          <Field
-            label="Password"
-            name="password"
-            type="password"
-            autoComplete={creating ? 'new-password' : 'current-password'}
-            minLength={creating ? 8 : undefined}
-            aria-describedby={creating ? 'password-hint' : undefined}
-            required
-          />
-          {creating && (
-            <p id="password-hint" className="-mt-1.5 text-[13px] text-ash">
-              At least 8 characters.
-            </p>
-          )}
-          {!creating && (
-            <button
-              type="button"
-              onClick={() => toast('Password reset isn’t connected yet', { description: 'It arrives with the store backend.' })}
-              className="flex min-h-11 items-center self-end text-sm underline-offset-4 hover:underline"
-            >
-              Forgot password?
-            </button>
-          )}
-          <Button type="submit" aria-disabled={pending} className="h-13 text-base aria-disabled:opacity-60">
-            {pending ? (creating ? 'Creating account…' : 'Signing in…') : creating ? 'Create account' : 'Sign in'}
+        {mode === 'sent' ? (
+          <Button type="button" onClick={() => switchTo('signin')} className="h-13 text-base">
+            Back to sign in
           </Button>
-        </form>
-        <p className="text-center text-sm text-ink-2">
-          {creating ? 'Already have an account?' : 'New here?'}{' '}
-          <button
-            type="button"
-            onClick={() => {
-              setCreating(!creating)
-              setFailed(undefined)
-            }}
-            className="min-h-11 font-medium text-ink underline underline-offset-4"
-          >
-            {creating ? 'Sign in' : 'Create an account'}
-          </button>
-        </p>
+        ) : (
+          <form key={mode === 'new' ? 'new' : 'account'} onSubmit={submit} className="flex flex-col gap-3.5">
+            {creating && <Field label="Name" name="name" autoComplete="name" required />}
+            {mode !== 'new' && <Field label="Email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />}
+            {mode !== 'forgot' && (
+              <Field
+                label={mode === 'new' ? 'New password' : 'Password'}
+                name="password"
+                type="password"
+                autoComplete={choosing ? 'new-password' : 'current-password'}
+                minLength={choosing ? 8 : undefined}
+                aria-describedby={choosing ? 'password-hint' : undefined}
+                required
+              />
+            )}
+            {choosing && (
+              <p id="password-hint" className="-mt-1.5 text-[13px] text-ash">
+                At least 8 characters.
+              </p>
+            )}
+            {mode === 'signin' && (
+              <button
+                type="button"
+                onClick={() => switchTo('forgot')}
+                className="flex min-h-11 items-center self-end text-sm underline-offset-4 hover:underline"
+              >
+                Forgot password?
+              </button>
+            )}
+            <Button type="submit" aria-disabled={pending} className="h-13 text-base aria-disabled:opacity-60">
+              {pending
+                ? { signin: 'Signing in…', create: 'Creating account…', forgot: 'Sending…', new: 'Saving…', sent: '' }[mode]
+                : { signin: 'Sign in', create: 'Create account', forgot: 'Send reset link', new: 'Save new password', sent: '' }[mode]}
+            </Button>
+          </form>
+        )}
+        {(mode === 'signin' || creating) && (
+          <p className="text-center text-sm text-ink-2">
+            {creating ? 'Already have an account?' : 'New here?'}{' '}
+            <button type="button" onClick={() => switchTo(creating ? 'signin' : 'create')} className="min-h-11 font-medium text-ink underline underline-offset-4">
+              {creating ? 'Sign in' : 'Create an account'}
+            </button>
+          </p>
+        )}
+        {(mode === 'forgot' || mode === 'new') && backToSignIn}
       </section>
     </div>
   )

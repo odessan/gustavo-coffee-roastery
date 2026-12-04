@@ -210,6 +210,14 @@ export async function signOut(): Promise<void> {
   await http('/api/session', 'DELETE')
 }
 
+export async function requestPasswordReset(email: string): Promise<void> {
+  await http('/api/password-reset', 'POST', { email })
+}
+
+export async function setNewPassword(token: string, password: string): Promise<void> {
+  await http('/api/password', 'POST', { token, password })
+}
+
 export async function getOrders(): Promise<PlacedOrder[]> {
   return orMissing<PlacedOrder[], PlacedOrder[]>('/api/account/orders', 401, [])
 }
@@ -224,22 +232,23 @@ export async function placeOrder(order: { lines: CartLine[]; contact: PlacedOrde
 
 export type Payment = { token: string; clientKey: string; script: string }
 
-const orderPath = (id: string, action: string) => `/api/orders/${encodeURIComponent(id)}/${action}`
+const orderPath = (id: string, action?: string, key?: string) =>
+  `/api/orders/${encodeURIComponent(id)}${action ? `/${action}` : ''}${key ? `?key=${encodeURIComponent(key)}` : ''}`
 
-export async function payOrder(id: string): Promise<Payment> {
-  return http(orderPath(id, 'pay'), 'POST')
+export async function payOrder(id: string, key?: string): Promise<Payment> {
+  return http(orderPath(id, 'pay', key), 'POST')
 }
 
-export async function checkPayment(id: string): Promise<PlacedOrder> {
-  return http(orderPath(id, 'check'), 'POST')
+export async function checkPayment(id: string, key?: string): Promise<PlacedOrder> {
+  return http(orderPath(id, 'check', key), 'POST')
 }
 
 export async function cancelUnpaidOrder(id: string): Promise<PlacedOrder> {
   return http(orderPath(id, 'cancel'), 'POST')
 }
 
-export async function getPlacedOrder(id: string): Promise<PlacedOrder | undefined> {
-  return orMissing<PlacedOrder, undefined>(`/api/orders/${encodeURIComponent(id)}`, 404, undefined)
+export async function getPlacedOrder(id: string, key?: string): Promise<PlacedOrder | undefined> {
+  return orMissing<PlacedOrder, undefined>(orderPath(id, undefined, key), 404, undefined)
 }
 
 export async function findOrder(number: string, emailOrPhone: string): Promise<PlacedOrder | undefined> {

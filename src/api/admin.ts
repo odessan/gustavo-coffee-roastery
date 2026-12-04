@@ -38,7 +38,13 @@ export async function adminSignOut(): Promise<void> {
   await api('/session', 'DELETE')
 }
 
-export async function requestAdminPasswordReset(_email: string): Promise<void> {}
+export async function requestAdminPasswordReset(email: string): Promise<void> {
+  await http('/api/admin/password-reset', 'POST', { email })
+}
+
+export async function setAdminPassword(token: string, password: string): Promise<void> {
+  await http('/api/admin/password', 'POST', { token, password })
+}
 
 export async function resetSampleData(): Promise<void> {
   await api('/reset', 'POST')

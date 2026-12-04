@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { checkPayment, getPlacedOrder, payOrder } from '@/api'
 import { useCart } from '@/cart/cart-context'
-import { Ph } from '@/components/common/ph'
 import { OrderView, orderH2, orderWrap } from '@/components/order/order-view'
 import { Button } from '@/components/ui/button'
 import { WHATSAPP_URL } from '@/lib/contact'
@@ -11,13 +10,14 @@ import type { PlacedOrder } from '@/types'
 
 export function OrderThanksPage() {
   const { id = '' } = useParams()
+  const key = useSearchParams()[0].get('key') ?? undefined
   const [loaded, setLoaded] = useState<{ id: string; order: PlacedOrder | null }>()
   useEffect(() => {
-    getPlacedOrder(id).then((o) => {
+    getPlacedOrder(id, key).then((o) => {
       setLoaded({ id, order: o ?? null })
-      if (o?.status === 'pending') checkPayment(id).then((order) => setLoaded({ id, order }), () => undefined)
+      if (o?.status === 'pending') checkPayment(id, key).then((order) => setLoaded({ id, order }), () => undefined)
     })
-  }, [id])
+  }, [id, key])
 
   const order = loaded?.id === id ? loaded.order : undefined
   const { clearForOrder } = useCart()
@@ -59,9 +59,9 @@ export function OrderThanksPage() {
           </p>
           <h1 className="text-[40px] leading-[1.02] tracking-[-0.03em] md:text-[clamp(44px,4.8vw,72px)]">Thank you, {firstName}.</h1>
           <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">
-            <Ph text={`We've got your order. A receipt goes to ${order.contact.email} [receipt emails to confirm].`} />
+            We've got your order and sent the details to <span className="text-ink">{order.contact.email}</span>.
           </p>
-          <PaymentState key={order.status} order={order} onChange={(next) => setLoaded({ id, order: next })} />
+          <PaymentState key={order.status} order={order} linkKey={key} onChange={(next) => setLoaded({ id, order: next })} />
         </header>
       }
     >
@@ -82,8 +82,8 @@ export function OrderThanksPage() {
             <Link to="/order/track" className="text-cherry hover:text-ink">
               Track your order
             </Link>{' '}
-            with order number <span className="font-mono text-ink">{order.id}</span> and your email or phone.{' '}
-            <Ph text="We'll also send updates by [email or WhatsApp: to confirm]." />
+            with order number <span className="font-mono text-ink">{order.id}</span> and your email or phone. The emails we send link
+            back to this page too.
           </p>
         </div>
       </section>
@@ -91,7 +91,7 @@ export function OrderThanksPage() {
   )
 }
 
-function PaymentState({ order, onChange }: { order: PlacedOrder; onChange: (order: PlacedOrder) => void }) {
+function PaymentState({ order, linkKey, onChange }: { order: PlacedOrder; linkKey?: string; onChange: (order: PlacedOrder) => void }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string>()
   const text = 'text-[15px] leading-[1.6] text-ink-2 md:text-[17px]'
@@ -100,8 +100,8 @@ function PaymentState({ order, onChange }: { order: PlacedOrder; onChange: (orde
     setBusy(true)
     setMessage(undefined)
     try {
-      if (open) await openSnap(await payOrder(order.id))
-      const next = await checkPayment(order.id)
+      if (open) await openSnap(await payOrder(order.id, linkKey))
+      const next = await checkPayment(order.id, linkKey)
       if (next.status === 'pending') setMessage('Not paid yet. Once you finish paying, it can take a minute to show here.')
       onChange(next)
     } catch (e) {

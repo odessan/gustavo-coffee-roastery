@@ -3,6 +3,7 @@ import { customerSessions, customers } from './customer.ts';
 import { inquiries } from './inquiry.ts';
 import { counters, orderNumber, orders } from './order.ts';
 import { products } from './product.ts';
+import { resets } from './reset.ts';
 import { stock } from './stock.ts';
 
 export async function ensureIndexes() {
@@ -18,6 +19,7 @@ export async function ensureIndexes() {
     customerSessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     orders.createIndex({ account: 1 }),
     inquiries.createIndex({ at: -1 }),
+    resets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
   ]);
   const ids = await orders.find({}, { projection: { id: 1 } }).toArray();
   await counters.updateOne({ _id: 'orders' }, { $max: { seq: Math.max(0, ...ids.map(o => orderNumber(o.id))) } }, { upsert: true });

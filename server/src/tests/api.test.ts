@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { after, before as setUp, test } from 'node:test'
 import type { AdminCategory, AdminInquiry, AdminOrder, AdminProduct, Customer, PlacedOrder, SavedAddress, StockEntry, StoreSettings } from '@/types'
 import { client } from '../config/db.ts'
@@ -8,6 +8,7 @@ import { customerSessions, customers } from '../models/customer.ts'
 import { inquiries } from '../models/inquiry.ts'
 import { orders } from '../models/order.ts'
 import { products } from '../models/product.ts'
+import { resets } from '../models/reset.ts'
 import { hashPassword } from '../utils/password.ts'
 
 const base = process.env.API_URL ?? 'http://127.0.0.1:3001/api'
@@ -32,6 +33,7 @@ setUp(async () => {
 })
 
 const shoppers = `shopper-${randomBytes(4).toString('hex')}`
+const resetAdmin = `reset-admin-${randomBytes(4).toString('hex')}@example.test`
 const placed: string[] = []
 
 after(async () => {
@@ -42,6 +44,10 @@ after(async () => {
   await customers.deleteMany({ email: { $regex: `^${shoppers}` } })
   await orders.deleteMany({ id: { $in: placed } })
   await inquiries.deleteMany({ email: { $regex: `^${shoppers}` } })
+  await resets.deleteMany({ email: { $in: [email, resetAdmin] } })
+  await resets.deleteMany({ email: { $regex: `^${shoppers}` } })
+  await admins.deleteOne({ email: resetAdmin })
+  await sessions.deleteMany({ email: resetAdmin })
   await client.close()
 })
 
@@ -441,4 +447,62 @@ test('only the buyer can pay, check or cancel an unpaid order', async () => {
   assert.equal((await call<PlacedOrder>(`/orders/${order.id}/check`, 'POST', undefined, as(guest))).data.status, 'pending')
   assert.equal((await call<PlacedOrder>(`/orders/${order.id}/cancel`, 'POST', undefined, as(guest))).data.status, 'cancelled')
   assert.equal((await call(`/orders/${order.id}/pay`, 'POST', undefined, as(guest))).status, 409)
+})
+
+const linkSecret = process.env.LINK_SECRET
+const needsLinkSecret = { skip: linkSecret ? false : 'set LINK_SECRET (same as the API) to test signed order links' }
+const linkKey = (id: string) => createHmac('sha256', linkSecret!).update(`order:${id}`).digest('base64url')
+
+test('a signed email link opens its own order and nothing else', needsLinkSecret, async () => {
+  const p = await forSale()
+  const a = await newOrder(p.slug)
+  const b = await newOrder(p.slug)
+  const key = encodeURIComponent(linkKey(a.order.id))
+  assert.equal((await call<PlacedOrder>(`/orders/${a.order.id}?key=${key}`, 'GET', undefined, as(''))).data.id, a.order.id)
+  assert.equal((await call(`/orders/${b.order.id}?key=${key}`, 'GET', undefined, as(''))).status, 404)
+  assert.equal((await call(`/orders/${a.order.id}?key=not-the-key`, 'GET', undefined, as(''))).status, 404)
+  assert.equal((await call<PlacedOrder>(`/orders/${a.order.id}/check?key=${key}`, 'POST', undefined, as(''))).data.status, 'pending')
+})
+
+const resetToken = async (kind: 'admin' | 'customer', who: string) => {
+  const token = randomBytes(32).toString('base64url')
+  await resets.insertOne({ _id: createHash('sha256').update(token).digest('base64url'), kind, email: who, expiresAt: new Date(Date.now() + 60_000) })
+  return token
+}
+
+test('customers reset a forgotten password once with an emailed token, and old sessions end', async () => {
+  const up = await signUp('reset')
+  assert.equal((await call('/password-reset', 'POST', { email: `${shoppers}-nobody@example.test` }, as(''))).status, 204)
+  assert.equal((await call('/password-reset', 'POST', { email: up.who.email.toUpperCase() }, as(''))).status, 204)
+  assert.ok(await resets.findOne({ kind: 'customer', email: up.who.email }))
+  assert.equal((await call('/password-reset', 'POST', { email: 'not-an-email' }, as(''))).status, 400)
+
+  const token = await resetToken('customer', up.who.email)
+  assert.equal((await call('/password', 'POST', { token, password: 'short' }, as(''))).status, 400)
+  assert.equal((await call('/password', 'POST', { token: 'wrong-token', password: 'a brand new password' }, as(''))).status, 400)
+  assert.equal((await call('/password', 'POST', { token, password: 'a brand new password' }, as(''))).status, 204)
+  assert.equal((await call('/password', 'POST', { token, password: 'another new password' }, as(''))).status, 400)
+  assert.equal(await resets.countDocuments({ kind: 'customer', email: up.who.email }), 0)
+
+  assert.equal((await call('/session', 'GET', undefined, as(up.cookie))).status, 401)
+  assert.equal((await call('/session', 'POST', { email: up.who.email, password: up.who.password }, as(''))).status, 401)
+  assert.equal((await call('/session', 'POST', { email: up.who.email, password: 'a brand new password' }, as(''))).status, 200)
+})
+
+test('admins reset their password with an admin token only, and a customer token never works there', async () => {
+  const old = 'the old admin password'
+  await admins.insertOne({ email: resetAdmin, password: await hashPassword(old) })
+  const signedIn = await call('/admin/session', 'POST', { email: resetAdmin, password: old }, as(''))
+  const adminCookie = cookieOf(signedIn.res, 'gcr_admin')
+  assert.equal((await call('/admin/password-reset', 'POST', { email: resetAdmin }, as(''))).status, 204)
+  assert.ok(await resets.findOne({ kind: 'admin', email: resetAdmin }))
+
+  const customerToken = await resetToken('customer', resetAdmin)
+  assert.equal((await call('/admin/password', 'POST', { token: customerToken, password: 'twelve chars plus' }, as(''))).status, 400)
+  const token = await resetToken('admin', resetAdmin)
+  assert.equal((await call('/admin/password', 'POST', { token, password: 'too short' }, as(''))).status, 400)
+  assert.equal((await call('/admin/password', 'POST', { token, password: 'twelve chars plus' }, as(''))).status, 204)
+
+  assert.equal((await call('/admin/session', 'GET', undefined, as(adminCookie))).status, 401)
+  assert.equal((await call('/admin/session', 'POST', { email: resetAdmin, password: 'twelve chars plus' }, as(''))).status, 200)
 })

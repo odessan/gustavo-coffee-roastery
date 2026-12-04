@@ -2,9 +2,10 @@ import type { Request, Response } from 'express';
 import type { SavedAddress } from '@/types';
 import { currentCustomer, customerOf } from '../middlewares/auth.ts';
 import * as account from '../services/account.ts';
+import { EXPIRED, requestReset, setPassword } from '../services/password-reset.ts';
 import { CUSTOMER_COOKIE, readCookie, setCookie } from '../utils/cookies.ts';
 import { Problem } from '../utils/problem.ts';
-import { checkSignIn, checkSignUp, checkWishlistChange } from '../validators/account.ts';
+import { checkNewPassword, checkResetRequest, checkSignIn, checkSignUp, checkWishlistChange } from '../validators/account.ts';
 
 export async function signUp(req: Request, res: Response) {
   const input = checkSignUp(req.body);
@@ -44,4 +45,16 @@ export function wishlist(req: Request, res: Response) {
 export async function saveWishlist(req: Request, res: Response) {
   const { slug, saved } = checkWishlistChange(req.body);
   res.json(await account.saveWishlist(customerOf(req), slug, saved));
+}
+
+export async function requestPasswordReset(req: Request, res: Response) {
+  await requestReset('customer', checkResetRequest(req.body), req.ip ?? '');
+  res.status(204).end();
+}
+
+export async function newPassword(req: Request, res: Response) {
+  const { token, password } = checkNewPassword(req.body, 8, EXPIRED);
+  await setPassword('customer', token, password);
+  res.clearCookie(CUSTOMER_COOKIE, { path: '/api' });
+  res.status(204).end();
 }

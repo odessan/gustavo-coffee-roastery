@@ -23,3 +23,16 @@ export function checkWishlistChange(body: unknown) {
   if (!isSlug(slug) || typeof saved !== 'boolean') throw new Problem('Pick a coffee to save.');
   return { slug, saved };
 }
+
+export function checkResetRequest(body: unknown) {
+  const { email } = fields(body);
+  if (typeof email !== 'string' || !isEmail(email) || email.length > 200) throw new Problem('Enter a valid email address.');
+  return email.trim().toLowerCase();
+}
+
+export function checkNewPassword(body: unknown, min: number, expired: string) {
+  const { token, password } = fields(body);
+  if (typeof token !== 'string' || !token || token.length > 200) throw new Problem(expired);
+  if (typeof password !== 'string' || password.length < min || password.length > 1024) throw new Problem(`Use a password of at least ${min} characters.`);
+  return { token, password };
+}
