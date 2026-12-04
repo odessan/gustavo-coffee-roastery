@@ -17,7 +17,7 @@ export const grindLabel = (g: Grind) =>
 
 export const ORDER_STEPS: { status: OrderStatus; label: string; detail: string }[] = [
   { status: 'paid', label: 'Paid', detail: '' },
-  { status: 'roasting', label: 'Roasting', detail: 'Roasting and shipping happen Mon–Sat.' },
+  { status: 'roasting', label: 'Roasting', detail: 'Roasting and shipping happen Monday to Saturday.' },
   { status: 'shipped', label: 'Shipped', detail: 'Dispatch [time to confirm] by [courier to confirm]. Order cut-off [to confirm].' },
   { status: 'delivered', label: 'Delivered', detail: '[Delivery time to confirm]' },
 ]

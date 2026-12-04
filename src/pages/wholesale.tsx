@@ -123,7 +123,7 @@ export function WholesalePage() {
               <ContactLink href={WHATSAPP_URL} icon={<MessageCircle />} title="WhatsApp" detail={WHATSAPP_NUMBER} />
               <ContactLink href={`mailto:${EMAIL}`} icon={<Mail />} title="Email" detail={EMAIL} />
               <span className="pt-1 text-xs text-ink/60 md:pt-1.5 md:text-[13px]">
-                Monday – Saturday · [typical reply time]
+                Monday to Saturday · [typical reply time]
               </span>
             </div>
           </aside>

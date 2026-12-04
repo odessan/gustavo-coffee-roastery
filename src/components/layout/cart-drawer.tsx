@@ -223,7 +223,7 @@ export function CartDrawer() {
                   </Link>
                 </Button>
               )}
-              <span className="pt-1 text-center text-xs text-ash md:text-[13px]">Ships Monday – Saturday</span>
+              <span className="pt-1 text-center text-xs text-ash md:text-[13px]">Ships Monday to Saturday</span>
             </div>
           </>
         )}

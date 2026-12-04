@@ -37,7 +37,7 @@ const PAGES = [
   {
     label: 'Shipping',
     to: '/help/shipping',
-    sub: 'Roasting and shipping Monday – Saturday',
+    sub: 'Roasting and shipping Monday to Saturday',
   },
 ]
 

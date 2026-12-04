@@ -93,7 +93,7 @@ export function CheckoutPage() {
     }
   }
 
-  const submit = (
+  const submit = (note: string) => (
     <div className="flex flex-col gap-3">
       <div aria-live="polite">
         {error && (
@@ -105,12 +105,12 @@ export function CheckoutPage() {
           </p>
         )}
       </div>
-      <Button type="submit" aria-disabled={placing || soldOut} className="h-13 gap-2 text-base aria-disabled:opacity-60" aria-describedby="pay-note">
+      <Button type="submit" aria-disabled={placing || soldOut} className="h-13 gap-2 text-base aria-disabled:opacity-60" aria-describedby={note}>
         <Lock aria-hidden className="size-[18px]" strokeWidth={1.6} />
         {placing ? 'Opening payment…' : `Pay ${formatIDR(subtotal)}`}
       </Button>
-      <p id="pay-note" className="text-center font-mono text-[11px] tracking-[0.02em] text-ash">
-        {soldOut ? 'Remove the sold-out coffee first. ' : ''}Opens a secure Midtrans window. Shipping isn’t in this payment: [how shipping is paid: to confirm].
+      <p id={note} className="text-center text-[13px] leading-[1.5] text-ink-2">
+        {soldOut ? 'Remove the sold-out coffee first. ' : ''}Shipping isn’t in this payment: [how shipping is paid: to confirm].
       </p>
     </div>
   )
@@ -178,7 +178,7 @@ export function CheckoutPage() {
             </dl>
           </section>
 
-          <div className="hidden md:block">{submit}</div>
+          <div className="hidden md:block">{submit('pay-note-summary')}</div>
         </aside>
 
         <div className="flex flex-col gap-12 lg:col-start-1 lg:row-start-1">
@@ -231,7 +231,7 @@ export function CheckoutPage() {
                 Live rates · not connected yet
               </span>
               <p className="text-[15px] leading-[1.55] text-ink-2">
-                <Ph text="Courier choices and prices for your address appear here. Couriers [to confirm]. Roasting and shipping Mon–Sat; cut-off [to confirm]." />
+                <Ph text="Courier choices and prices for your address appear here. Couriers [to confirm]. Roasting and shipping Monday to Saturday; cut-off [to confirm]." />
               </p>
             </div>
           </section>
@@ -251,7 +251,7 @@ export function CheckoutPage() {
             </div>
           </section>
 
-          <div className="md:hidden">{submit}</div>
+          <div className="md:hidden">{submit('pay-note-form')}</div>
         </div>
       </form>
     </div>

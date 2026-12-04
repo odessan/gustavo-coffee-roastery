@@ -120,7 +120,7 @@ export function SiteLayout() {
           </button>
         </div>
       ) : (
-        <p className="label border-b bg-deep py-2.5 text-center text-crema">Roasting &amp; shipping Monday – Saturday</p>
+        <p className="label border-b bg-deep py-2.5 text-center text-crema">Roasting &amp; shipping Monday to Saturday</p>
       )}
 
       <div className="relative flex flex-1 flex-col">
@@ -236,7 +236,7 @@ export function SiteLayout() {
                 <br />
                 WhatsApp +62 877 7748 4358
                 <br />
-                Monday – Saturday · closed Sundays
+                Monday to Saturday · closed Sundays
               </p>
             </div>
             {footer.map((group) => (
