@@ -23,7 +23,12 @@ export function SubscribeCheckoutPage() {
     getCoffees().then(setCoffees)
   }, [])
 
-  if (!coffees) return null
+  if (!coffees)
+    return (
+      <section aria-busy="true" className={`${wrap} py-16`}>
+        <h1 className="sr-only">Check out</h1>
+      </section>
+    )
   const coffee = coffees.find((c) => c.slug === plan.coffee)
   if (!plan.coffee || (!coffee && plan.coffee !== 'roasters-choice')) {
     return (

@@ -23,8 +23,8 @@ export function ChoosePlate({ coffee }: { coffee?: Coffee }) {
 }
 
 export function RhythmPlate() {
-  const pill = 'flex h-7 items-center rounded-full border border-line-strong px-2.5 text-[11px] text-ink-2'
-  const on = 'border-ink bg-ink text-stone'
+  const pill = 'flex h-6 items-center rounded-full border border-line px-2 font-mono text-[10px] text-ash'
+  const on = 'border-ink-2/60 bg-sand text-ink'
   return (
     <div aria-hidden className={`${plate} flex flex-col justify-center gap-4 border bg-paper px-[7%]`}>
       <div className="flex flex-col gap-1.5">
@@ -39,9 +39,9 @@ export function RhythmPlate() {
       </div>
       <div className="flex flex-col gap-1.5">
         <span className={mini}>Grind</span>
-        <div className="grid grid-cols-4 overflow-hidden rounded-md border border-ink text-center text-[11px]">
+        <div className="grid grid-cols-4 overflow-hidden rounded-md border border-line text-center font-mono text-[10px]">
           {['Bean', 'Coarse', 'Medium', 'Fine'].map((g) => (
-            <span key={g} className={`py-1.5 ${g === 'Medium' ? 'bg-ink text-stone' : 'text-ink-2'}`}>
+            <span key={g} className={`py-1 ${g === 'Medium' ? 'bg-sand text-ink' : 'text-ash'}`}>
               {g}
             </span>
           ))}

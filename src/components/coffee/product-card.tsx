@@ -70,7 +70,7 @@ export function ProductCard({ coffee }: { coffee: Coffee }) {
         </ul>
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-3 @[220px]:px-5 @[220px]:py-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line px-3 py-3 @[220px]:px-5 @[220px]:py-4">
         <p className="flex min-w-0 flex-col gap-0.5 font-mono tabular-nums">
           {coffee.sizes.length > 1 && <span className="text-[11px] text-ash">from</span>}
           <span className="text-[14px] text-ink @[220px]:text-[16px]">{formatIDR(coffee.price)}</span>
@@ -81,7 +81,9 @@ export function ProductCard({ coffee }: { coffee: Coffee }) {
             </s>
           )}
         </p>
-        {!coffee.soldOut && (
+        {coffee.soldOut ? (
+          <span className="label flex shrink-0 items-center @[220px]:min-h-11">Sold out</span>
+        ) : (
           <Button
             className="relative z-10 size-11 shrink-0 gap-1.5 rounded-lg p-0 text-sm @[220px]:w-auto @[220px]:px-4"
             aria-label={`Add ${coffee.name} to cart`}
