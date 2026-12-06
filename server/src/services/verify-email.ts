@@ -9,7 +9,7 @@ import type { SignedInCustomer } from './account.ts';
 
 const TTL = 7 * 86_400_000;
 export const VERIFY_EXPIRED = 'This confirmation link has expired or was already used. Sign in to get a new one.';
-const resends = limiter(3, 60 * 60_000);
+const resends = limiter('verify-resend', 3, 60 * 60_000);
 
 export async function sendConfirmation(email: string, name: string) {
   const token = newToken();
@@ -19,8 +19,8 @@ export async function sendConfirmation(email: string, name: string) {
 
 export async function resendConfirmation(customer: SignedInCustomer) {
   if (customer.verifiedAt) return;
-  if (resends.locked(customer.email)) throw new Problem('We’ve sent 3 links in the last hour. Wait an hour, then try again.', 429);
-  resends.hit(customer.email);
+  if (await resends.locked(customer.email)) throw new Problem('We’ve sent 3 links in the last hour. Wait an hour, then try again.', 429);
+  await resends.hit(customer.email);
   await sendConfirmation(customer.email, customer.name);
 }
 

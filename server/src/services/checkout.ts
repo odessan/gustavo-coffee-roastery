@@ -1,6 +1,6 @@
 import type { ObjectId } from 'mongodb';
 import { sizeLabel } from '@/lib/options';
-import type { AdminOrderLine, CartLine, OrderStatus, PlacedOrder } from '@/types';
+import type { AdminOrderLine, CartLine, OrderStatus, PlacedOrder, TrackedOrder } from '@/types';
 import { customers } from '../models/customer.ts';
 import { lists } from '../models/list.ts';
 import { nextOrderId, orders, type StoredOrder } from '../models/order.ts';
@@ -14,7 +14,7 @@ import { NO_MATCH, type OrderForm } from '../validators/order.ts';
 import { customerFor } from './account.ts';
 import { orderReceived } from './email.ts';
 
-const tracking = limiter(10, 15 * 60_000);
+const tracking = limiter('tracking', 10, 15 * 60_000);
 
 const CUSTOMER_STATUS: Record<StoredOrder['status'], OrderStatus> = {
   pending: 'pending',
@@ -96,19 +96,20 @@ export async function ownedOrder(id: string, customerToken?: string, guestToken?
   return o;
 }
 
-export async function trackOrder(id: string, who: string, ip: string | undefined) {
+export async function trackOrder(id: string, who: string, ip: string | undefined): Promise<TrackedOrder> {
   const keys = [`${ip}|n|${id}`, `${ip}|c|${who}`];
-  if (keys.some((k) => tracking.locked(k))) throw new Problem('Too many tries. Wait 15 minutes, then try again.', 429);
+  if ((await Promise.all(keys.map((k) => tracking.locked(k)))).some(Boolean)) throw new Problem('Too many tries. Wait 15 minutes, then try again.', 429);
 
   const o = await orders.findOne({ id });
   const phone = phoneDigits(who);
   const match =
     o && (who.includes('@') ? o.email === who : phone.length >= 8 && !!o.phone && phone === phoneDigits(o.phone));
   if (!match) {
-    keys.forEach((k) => tracking.hit(k));
+    await Promise.all(keys.map((k) => tracking.hit(k)));
     throw new Problem(NO_MATCH, 404);
   }
-  return toPlaced(o);
+  const { contact: _contact, address: _address, ...tracked } = toPlaced(o);
+  return tracked;
 }
 
 export async function ordersFor(account: ObjectId) {

@@ -434,13 +434,15 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
         </ul>
       </Card>
 
-      <Card id="sample" title="Sample data" hint="Products, stock, categories, orders and settings are saved on the store server.">
-        <div>
-          <button type="button" onClick={() => setResetting(true)} className={btnGhost}>
-            Reset sample data
-          </button>
-        </div>
-      </Card>
+      {import.meta.env.DEV && (
+        <Card id="sample" title="Sample data" hint="Products, stock, categories, orders and settings are saved on the store server.">
+          <div>
+            <button type="button" onClick={() => setResetting(true)} className={btnGhost}>
+              Reset sample data
+            </button>
+          </div>
+        </Card>
+      )}
     </div>
   )
 
@@ -506,7 +508,7 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
         onClose={() => setConfirm(false)}
         onOk={discard}
       />
-      <ConfirmDialog
+      {import.meta.env.DEV && <ConfirmDialog
         open={resetting}
         title="Reset all sample data?"
         body="Products, stock, categories, orders and settings go back to the samples the site started with, here and on the shop."
@@ -521,7 +523,7 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
               notify(`Sample data not reset. ${e instanceof ApiError ? e.message : 'Try again.'}`)
             })
         }
-      />
+      />}
       <LeaveGuard when={dirty} text="Your settings aren’t saved yet. If you leave, the changes are lost." />
     </div>
   )

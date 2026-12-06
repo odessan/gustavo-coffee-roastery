@@ -1,18 +1,23 @@
-export function limiter(max: number, window: number) {
-  const tries = new Map<string, { count: number; until: number }>();
+import { limits } from '../models/limit.ts';
+
+export function limiter(name: string, max: number, window: number) {
+  const id = (key: string) => `${name}|${key}`;
   return {
-    hit(key: string) {
-      const now = Date.now();
-      const t = tries.get(key);
-      tries.set(key, t && t.until > now ? { count: t.count + 1, until: t.until } : { count: 1, until: now + window });
-      if (tries.size > 10_000) for (const [k, v] of tries) if (v.until <= now) tries.delete(k);
+    async hit(key: string) {
+      const now = new Date();
+      const running = { $gt: ['$until', now] };
+      await limits.updateOne(
+        { _id: id(key) },
+        [{ $set: { count: { $cond: [running, { $add: ['$count', 1] }, 1] }, until: { $cond: [running, '$until', new Date(now.getTime() + window)] } } }],
+        { upsert: true },
+      );
     },
-    locked(key: string) {
-      const t = tries.get(key);
-      return !!t && t.until > Date.now() && t.count >= max;
+    async locked(key: string) {
+      const t = await limits.findOne({ _id: id(key), until: { $gt: new Date() } });
+      return !!t && t.count >= max;
     },
-    clear(key: string) {
-      tries.delete(key);
+    async clear(key: string) {
+      await limits.deleteOne({ _id: id(key) });
     },
   };
 }

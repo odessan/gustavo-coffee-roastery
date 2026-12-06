@@ -1,6 +1,7 @@
 import { admins, sessions } from './admin.ts';
 import { customerSessions, customers } from './customer.ts';
 import { inquiries } from './inquiry.ts';
+import { limits } from './limit.ts';
 import { counters, orderNumber, orders } from './order.ts';
 import { products } from './product.ts';
 import { resets } from './reset.ts';
@@ -20,6 +21,7 @@ export async function ensureIndexes() {
     orders.createIndex({ account: 1 }),
     inquiries.createIndex({ at: -1 }),
     resets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    limits.createIndex({ until: 1 }, { expireAfterSeconds: 0 }),
   ]);
   const ids = await orders.find({}, { projection: { id: 1 } }).toArray();
   await counters.updateOne({ _id: 'orders' }, { $max: { seq: Math.max(0, ...ids.map(o => orderNumber(o.id))) } }, { upsert: true });

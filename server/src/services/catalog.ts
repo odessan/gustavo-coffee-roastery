@@ -9,6 +9,11 @@ import { Problem } from '../utils/problem.ts';
 import { checkProduct } from '../validators/product.ts';
 import { moveStock, undoStock } from './stock.ts';
 
+export async function resetToSamples() {
+  if (process.env.NODE_ENV === 'production') throw new Problem('Sample data can’t be reset on the live shop.', 403);
+  return loadSamples();
+}
+
 export async function loadSamples() {
   const items = sampleProducts().map((p, position) => ({ ...checkProduct(p, sampleCategories), position }));
   await Promise.all([products.deleteMany({}), stock.deleteMany({}), lists.deleteMany({}), orders.deleteMany({ sample: true })]);

@@ -1,9 +1,11 @@
 import type { RequestHandler } from 'express';
 import { Problem } from '../utils/problem.ts';
 
+const site = process.env.SITE_URL ? new URL(process.env.SITE_URL).origin : undefined;
+
 export const sameOrigin: RequestHandler = (req, _res, next) => {
   const origin = req.get('origin');
-  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || origin === undefined) return next();
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || origin === undefined || origin === site) return next();
   let host: string | undefined;
   try {
     host = new URL(origin).host;

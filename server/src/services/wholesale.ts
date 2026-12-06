@@ -4,12 +4,12 @@ import { limiter } from '../utils/limiter.ts';
 import { Problem } from '../utils/problem.ts';
 import { checkInquiry } from '../validators/inquiry.ts';
 
-const sends = limiter(10, 60 * 60_000);
+const sends = limiter('wholesale', 10, 60 * 60_000);
 
 export async function sendInquiry(body: unknown, ip: string) {
-  if (sends.locked(ip)) throw new Problem('Too many inquiries from here. Wait an hour, or message us on WhatsApp.', 429);
+  if (await sends.locked(ip)) throw new Problem('Too many inquiries from here. Wait an hour, or message us on WhatsApp.', 429);
   const inquiry = checkInquiry(body);
-  sends.hit(ip);
+  await sends.hit(ip);
   await inquiries.insertOne({ ...inquiry, at: new Date() });
 }
 

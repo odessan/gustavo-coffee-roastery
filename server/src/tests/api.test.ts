@@ -6,9 +6,11 @@ import { client } from '../config/db.ts'
 import { admins, sessions } from '../models/admin.ts'
 import { customerSessions, customers } from '../models/customer.ts'
 import { inquiries } from '../models/inquiry.ts'
+import { limits } from '../models/limit.ts'
 import { orders } from '../models/order.ts'
 import { products } from '../models/product.ts'
 import { resets } from '../models/reset.ts'
+import { api } from '../routes/index.ts'
 import { hashPassword } from '../utils/password.ts'
 
 const base = process.env.API_URL ?? 'http://127.0.0.1:3001/api'
@@ -26,6 +28,7 @@ async function call<T>(path: string, method = 'GET', body?: unknown, headers: Re
 }
 
 setUp(async () => {
+  await limits.deleteMany({})
   await admins.insertOne({ email, password: await hashPassword(password) })
   const signIn = await call<{ email: string }>('/admin/session', 'POST', { email, password, keep: false })
   assert.equal(signIn.status, 200)
@@ -61,6 +64,33 @@ test('admin routes need a signed-in admin; wrong passwords are rate-limited', as
   const stranger = `nobody-${randomBytes(4).toString('hex')}@example.test`
   for (let i = 0; i < 5; i++) assert.equal((await call('/admin/session', 'POST', { email: stranger, password: 'wrong-password' }, signedOut)).status, 401)
   assert.equal((await call('/admin/session', 'POST', { email: stranger, password: 'wrong-password' }, signedOut)).status, 429)
+  const stored = await limits.find({ _id: { $regex: '^admin-sign-in\\|' } }).toArray()
+  assert.equal(stored.find((l) => l._id.endsWith(`|${stranger}`))?.count, 5, 'the lockout is kept in the database, so a restart keeps it')
+})
+
+test('every admin route refuses signed-out visitors and customers', async () => {
+  const open = ['/admin/session', '/admin/password-reset', '/admin/password']
+  const routes: { method: string; path: string }[] = []
+  const walk = (stack: { route?: { path: string; methods: Record<string, boolean> }; handle?: { stack?: unknown[] } }[]) => {
+    for (const layer of stack) {
+      if (layer.route) for (const method of Object.keys(layer.route.methods)) routes.push({ method: method.toUpperCase(), path: layer.route.path })
+      else if (layer.handle?.stack) walk(layer.handle.stack as typeof stack)
+    }
+  }
+  walk(api.stack as Parameters<typeof walk>[0])
+  const guarded = routes.filter((r) => r.path.startsWith('/admin/') && !open.includes(r.path))
+  assert.ok(guarded.length >= 15, `found only ${guarded.length} admin routes`)
+
+  const signUp = await call('/accounts', 'POST', { name: 'Not Admin', email: `${shoppers}-not-admin@example.test`, password: 'customer-password' }, { cookie: '' })
+  assert.equal(signUp.status, 201)
+  const customer = signUp.res.headers.get('set-cookie')!.split(';')[0]
+
+  for (const who of ['', customer]) {
+    for (const r of guarded) {
+      const { status } = await call(r.path.replace(/:\w+/g, 'x'), r.method, r.method === 'GET' ? undefined : {}, { cookie: who })
+      assert.equal(status, 401, `${r.method} ${r.path} as ${who ? 'customer' : 'signed out'}`)
+    }
+  }
 })
 
 test('writes from another site are blocked', async () => {
@@ -146,6 +176,16 @@ test('settings reject a bad email and trim what they save', async () => {
   assert.equal(trimmed.status, 200)
   assert.equal(trimmed.data.name, saved.name)
   assert.deepEqual((await call('/admin/settings')).data, saved)
+})
+
+test('every API answer carries the security headers and is never cached', async () => {
+  for (const path of ['/health', '/products', '/admin/products', '/nope']) {
+    const { res } = await call(path, 'GET', undefined, { cookie: '' })
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
+    assert.equal(res.headers.get('x-frame-options'), 'DENY')
+    assert.match(res.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/)
+    assert.equal(res.headers.get('cache-control'), 'no-store')
+  }
 })
 
 test('unknown routes and broken JSON get JSON errors', async () => {
@@ -311,7 +351,9 @@ test('guest tracking answers the same for a wrong number and a wrong contact, an
   placed.push(order.id)
   const track = (number: string, contact: string) => call<PlacedOrder & { error?: string }>('/orders/track', 'POST', { number, contact }, as(''))
 
-  assert.equal((await track(` #${order.id.toLowerCase()} `, `${shoppers}-GUEST@example.test`)).data.id, order.id)
+  const found = (await track(` #${order.id.toLowerCase()} `, `${shoppers}-GUEST@example.test`)).data
+  assert.equal(found.id, order.id)
+  assert.ok(!('contact' in found) && !('address' in found), 'tracking never shows contact or address')
   assert.equal((await track(order.id, '+62 812-3456-7890')).data.id, order.id)
   const wrongContact = await track(order.id, `${shoppers}-other@example.test`)
   const wrongNumber = await track('GCR-99999999', `${shoppers}-guest@example.test`)

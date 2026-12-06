@@ -14,6 +14,7 @@ import type {
   Customer,
   HelpTopic,
   PlacedOrder,
+  TrackedOrder,
   RelatedCoffee,
   SavedAddress,
   SearchResults,
@@ -259,8 +260,8 @@ export async function getPlacedOrder(id: string, key?: string): Promise<PlacedOr
   return orMissing<PlacedOrder, undefined>(orderPath(id, undefined, key), 404, undefined)
 }
 
-export async function findOrder(number: string, emailOrPhone: string): Promise<PlacedOrder | undefined> {
-  return http<PlacedOrder>('/api/orders/track', 'POST', { number, contact: emailOrPhone }).catch((e) => {
+export async function findOrder(number: string, emailOrPhone: string): Promise<TrackedOrder | undefined> {
+  return http<TrackedOrder>('/api/orders/track', 'POST', { number, contact: emailOrPhone }).catch((e) => {
     if (e instanceof ApiError && e.status === 404) return undefined
     throw e
   })

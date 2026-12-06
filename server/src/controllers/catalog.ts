@@ -5,7 +5,7 @@ import { Problem } from '../utils/problem.ts';
 import { checkCategories, checkProduct, checkStockMoves } from '../validators/product.ts';
 
 export async function reset(_req: Request, res: Response) {
-  await catalog.loadSamples();
+  await catalog.resetToSamples();
   res.json({ ok: true });
 }
 

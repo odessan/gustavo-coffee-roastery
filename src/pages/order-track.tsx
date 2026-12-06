@@ -7,10 +7,10 @@ import { OrderView, orderWrap } from '@/components/order/order-view'
 import { Button } from '@/components/ui/button'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { orderStatusLabel } from '@/lib/options'
-import type { PlacedOrder } from '@/types'
+import type { TrackedOrder } from '@/types'
 
 export function OrderTrackPage() {
-  const [order, setOrder] = useState<PlacedOrder | null>(null)
+  const [order, setOrder] = useState<TrackedOrder | null>(null)
   const [failed, setFailed] = useState<string>()
   const [pending, setPending] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)

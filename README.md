@@ -114,6 +114,9 @@ public/images/          logo, coffee label images, roastery photos, textures
 - This is a client-rendered single-page app. The host must serve `index.html` for every path (SPA fallback), or deep links will 404.
 - Unknown URLs show the site's 404 page, but the server still answers HTTP 200 until there is server rendering or a host rule.
 - For search ranking, plan to move to server rendering or pre-rendering before launch.
+- The API listens on 127.0.0.1 only, so it runs behind a proxy: set `TRUST_PROXY` (`loopback` for a proxy on the same machine, else its IP/subnet or a hop count) so rate limits see each visitor's address.
+- With `NODE_ENV=production` the API refuses to start unless `TRUST_PROXY`, `LINK_SECRET`, `SITE_URL` (https), `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_SIGNATURE_KEY`, `BREVO_API_KEY` and `MAIL_FROM` are set.
+- The API sends its own security headers. The host serving `dist/` must add `X-Frame-Options: DENY` (or CSP `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff` and `Strict-Transport-Security` to the pages.
 
 ## License
 

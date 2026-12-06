@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { formatIDR } from '@/lib/format'
 import { ORDER_STEPS, grindLabel, sizeLabel } from '@/lib/options'
-import type { PlacedOrder } from '@/types'
+import type { PlacedOrder, TrackedOrder } from '@/types'
 
 export const orderWrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 export const orderH2 = 'font-heading text-[22px] leading-tight font-semibold tracking-[-0.015em] md:text-2xl'
@@ -24,7 +24,7 @@ export function OrderView({
   progressTitle = 'What happens next',
   children,
 }: {
-  order: PlacedOrder
+  order: TrackedOrder & Partial<Pick<PlacedOrder, 'contact' | 'address'>>
   header: ReactNode
   progressTitle?: string
   children?: ReactNode
@@ -115,29 +115,31 @@ export function OrderView({
         </aside>
 
         <div className="flex flex-col gap-12 lg:col-start-1 lg:row-start-2">
-          <section aria-labelledby="details-title" className="flex flex-col gap-5">
-            <h2 id="details-title" className={orderH2}>
-              Contact and delivery
-            </h2>
-            <div className="grid gap-6 text-[15px] leading-[1.6] md:grid-cols-2 md:text-base">
-              <div className="flex flex-col gap-1.5">
-                <h3 className="label">Contact</h3>
-                <p className="break-words">{order.contact.email}</p>
-                <p>{order.contact.phone}</p>
+          {order.contact && order.address && (
+            <section aria-labelledby="details-title" className="flex flex-col gap-5">
+              <h2 id="details-title" className={orderH2}>
+                Contact and delivery
+              </h2>
+              <div className="grid gap-6 text-[15px] leading-[1.6] md:grid-cols-2 md:text-base">
+                <div className="flex flex-col gap-1.5">
+                  <h3 className="label">Contact</h3>
+                  <p className="break-words">{order.contact.email}</p>
+                  <p>{order.contact.phone}</p>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <h3 className="label">Deliver to</h3>
+                  <address className="not-italic">
+                    {order.address.name}
+                    <br />
+                    {order.address.street}
+                    <br />
+                    {order.address.city} {order.address.postal}
+                  </address>
+                  {order.address.note && <p className="text-ink-2">Note: {order.address.note}</p>}
+                </div>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <h3 className="label">Deliver to</h3>
-                <address className="not-italic">
-                  {order.address.name}
-                  <br />
-                  {order.address.street}
-                  <br />
-                  {order.address.city} {order.address.postal}
-                </address>
-                {order.address.note && <p className="text-ink-2">Note: {order.address.note}</p>}
-              </div>
-            </div>
-          </section>
+            </section>
+          )}
 
           {children}
 

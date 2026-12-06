@@ -10,8 +10,8 @@ import { sendConfirmation } from './verify-email.ts';
 
 export const SESSION_TTL = 30 * 86_400_000;
 export const CUSTOMER_WRONG = "That email and password don't match. Try again.";
-const signIns = limiter(5, 15 * 60_000);
-const signUps = limiter(50, 60 * 60_000);
+const signIns = limiter('customer-sign-in', 5, 15 * 60_000);
+const signUps = limiter('sign-up', 50, 60 * 60_000);
 const MAX_WISHLIST = 200;
 
 const slugs = (v: unknown) => (Array.isArray(v) ? v.filter(isSlug) : []);
@@ -34,8 +34,8 @@ async function startSession(id: ObjectId, wishlist: unknown) {
 }
 
 export async function signUp(input: { name: string; email: string; password: string }, wishlist: unknown, ip: string) {
-  if (signUps.locked(ip)) throw new Problem('Too many new accounts from here. Wait an hour, then try again.', 429);
-  signUps.hit(ip);
+  if (await signUps.locked(ip)) throw new Problem('Too many new accounts from here. Wait an hour, then try again.', 429);
+  await signUps.hit(ip);
 
   if (await customers.findOne({ email: input.email })) throw new Problem('An account with that email already exists. Sign in instead.', 409);
   const doc = { email: input.email, name: input.name, password: await hashPassword(input.password), wishlist: [], createdAt: new Date() };
@@ -49,15 +49,15 @@ export async function signUp(input: { name: string; email: string; password: str
 
 export async function signIn(email: string, password: string, wishlist: unknown, ip: string | undefined) {
   const key = `${ip}|${email}`;
-  if (signIns.locked(key)) throw new Problem('Too many tries. Wait 15 minutes, then try again.', 429);
+  if (await signIns.locked(key)) throw new Problem('Too many tries. Wait 15 minutes, then try again.', 429);
 
   const customer = await customers.findOne({ email });
   const matches = await passwordMatches(password, customer?.password ?? unknownUser);
   if (!customer || !matches) {
-    signIns.hit(key);
+    await signIns.hit(key);
     throw new Problem(CUSTOMER_WRONG, 401);
   }
-  signIns.clear(key);
+  await signIns.clear(key);
   return { token: await startSession(customer._id, wishlist), customer: view(customer) };
 }
 

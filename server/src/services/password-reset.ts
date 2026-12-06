@@ -10,17 +10,16 @@ import { passwordReset } from './email.ts';
 
 const TTL = 60 * 60_000;
 export const EXPIRED = 'This reset link has expired or was already used. Ask for a new one.';
-const perEmail = limiter(3, 60 * 60_000);
-const perIp = limiter(20, 60 * 60_000);
+const perEmail = limiter('reset-email', 3, 60 * 60_000);
+const perIp = limiter('reset-ip', 20, 60 * 60_000);
 
 const exists = async (kind: ResetKind, email: string) =>
   !!(kind === 'admin' ? await admins.findOne({ email }) : await customers.findOne({ email }));
 
 export async function requestReset(kind: ResetKind, email: string, ip: string) {
   const key = `${kind}|${email}`;
-  if (perEmail.locked(key) || perIp.locked(ip)) throw new Problem('Too many reset requests. Wait an hour, then try again.', 429);
-  perEmail.hit(key);
-  perIp.hit(ip);
+  if ((await perEmail.locked(key)) || (await perIp.locked(ip))) throw new Problem('Too many reset requests. Wait an hour, then try again.', 429);
+  await Promise.all([perEmail.hit(key), perIp.hit(ip)]);
   if (!(await exists(kind, email))) return void console.log(`[email skipped] password reset: no ${kind} account for ${email}`);
 
   const token = newToken();

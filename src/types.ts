@@ -152,6 +152,8 @@ export interface PlacedOrder extends Order {
   sample?: boolean
 }
 
+export type TrackedOrder = Omit<PlacedOrder, 'contact' | 'address'>
+
 export interface HelpTopic {
   slug: string
   title: string
