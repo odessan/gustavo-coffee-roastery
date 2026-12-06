@@ -45,7 +45,7 @@ export function OrderView({
         <div className="flex flex-col gap-10 md:gap-12">
           {header}
 
-          <section aria-labelledby="next-title" className="flex flex-col gap-4">
+          {order.status !== 'cancelled' && <section aria-labelledby="next-title" className="flex flex-col gap-4">
             <h2 id="next-title" className="label">
               {progressTitle}
             </h2>
@@ -70,7 +70,7 @@ export function OrderView({
                 </li>
               ))}
             </ol>
-          </section>
+          </section>}
         </div>
 
         <aside className="flex flex-col gap-8 lg:sticky lg:top-28 lg:col-start-2 lg:row-span-2 lg:row-start-1">

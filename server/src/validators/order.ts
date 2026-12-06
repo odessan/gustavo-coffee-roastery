@@ -43,6 +43,7 @@ export function checkOrderForm(body: unknown) {
   const city = text(address.city, 100);
   const postal = text(address.postal, 12);
   if (!name || !street || !city || !postal) throw new Problem('Fill in your name, street address, city and postal code.');
+  if (!/^\d{5}$/.test(postal)) throw new Problem('Enter a 5-digit postal code.');
   const note = address.note === undefined || address.note === '' ? undefined : text(address.note, 500);
   if (address.note && !note) throw new Problem('Keep the courier note under 500 characters.');
   return { lines: lines as CartLine[], email: email.toLowerCase(), phone, address: { name, street, city, postal, note } };

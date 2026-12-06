@@ -57,10 +57,14 @@ export function OrderThanksPage() {
             Order <span className="text-ink">{order.id}</span>
             {order.sample && ' · Sample order'}
           </p>
-          <h1 className="text-[40px] leading-[1.02] tracking-[-0.03em] md:text-[clamp(44px,4.8vw,72px)]">Thank you, {firstName}.</h1>
-          <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">
-            We've got your order and sent the details to <span className="text-ink">{order.contact.email}</span>.
-          </p>
+          <h1 className="text-[40px] leading-[1.02] tracking-[-0.03em] md:text-[clamp(44px,4.8vw,72px)]">
+            {order.status === 'cancelled' ? 'Order cancelled' : `Thank you, ${firstName}.`}
+          </h1>
+          {order.status !== 'cancelled' && (
+            <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">
+              We've got your order and sent the details to <span className="text-ink">{order.contact.email}</span>.
+            </p>
+          )}
           <PaymentState key={order.status} order={order} linkKey={key} onChange={(next) => setLoaded({ id, order: next })} />
         </header>
       }

@@ -1,5 +1,5 @@
 import { AlertCircle, CreditCard, Lock, Truck } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { cancelUnpaidOrder, getCoffees, getCustomer, getSavedAddresses, payOrder, placeOrder } from '@/api'
 import { useCart } from '@/cart/cart-context'
@@ -24,6 +24,8 @@ export function CheckoutPage() {
   const [address, setAddress] = useState<SavedAddress>()
   const [placing, setPlacing] = useState(false)
   const [error, setError] = useState<string>()
+  const [invalid, setInvalid] = useState<Record<string, string>>({})
+  const busy = useRef(false)
   const navigate = useNavigate()
   useEffect(() => {
     Promise.all([getCoffees(), getCustomer(), getSavedAddresses()]).then(([c, who, saved]) => {
@@ -35,7 +37,7 @@ export function CheckoutPage() {
 
   if (!coffees)
     return (
-      <section aria-busy="true" className={`${wrap} py-16`}>
+      <section aria-busy="true" className={`${wrap} min-h-svh py-16`}>
         <h1 className="sr-only">Check out</h1>
       </section>
     )
@@ -67,9 +69,21 @@ export function CheckoutPage() {
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (placing || soldOut) return
-    const f = new FormData(e.currentTarget)
+    if (busy.current || soldOut) return
+    const form = e.currentTarget
+    const f = new FormData(form)
     const get = (k: string) => String(f.get(k) ?? '').trim()
+    const bad: Record<string, string> = {}
+    if (!get('email') || (form.elements.namedItem('email') as HTMLInputElement).validity.typeMismatch) bad.email = 'Enter an email like name@example.com.'
+    if (get('phone').replace(/\D/g, '').length < 8) bad.phone = 'Enter a phone number we can WhatsApp, with at least 8 digits.'
+    if (!get('name')) bad.name = 'Enter the name to deliver to.'
+    if (!get('address')) bad.address = 'Enter your street address.'
+    if (!get('city')) bad.city = 'Enter your city.'
+    if (!/^\d{5}$/.test(get('postal'))) bad.postal = 'Enter your 5-digit postal code.'
+    setInvalid(bad)
+    const first = Object.keys(bad)[0]
+    if (first) return (form.elements.namedItem(first) as HTMLElement).focus()
+    busy.current = true
     setPlacing(true)
     setError(undefined)
     if (params.has('payment')) setParams({}, { replace: true })
@@ -84,11 +98,13 @@ export function CheckoutPage() {
       const result = await openSnap(await payOrder(order.id))
       if (result === 'paid' || result === 'pending') return navigate(`/order/${order.id}/thanks`)
       await cancelUnpaidOrder(order.id).catch(() => undefined)
+      busy.current = false
       setPlacing(false)
       navigate('/checkout?payment=failed')
     } catch (err) {
       if (placed) await cancelUnpaidOrder(placed).catch(() => undefined)
       setError(err instanceof Error ? err.message : 'Check your connection and try again.')
+      busy.current = false
       setPlacing(false)
     }
   }
@@ -134,7 +150,14 @@ export function CheckoutPage() {
         </div>
       )}
 
-      <form onSubmit={onSubmit} className="mt-8 grid gap-12 md:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:items-start lg:gap-[clamp(32px,5vw,88px)]">
+      <form
+        noValidate
+        onSubmit={onSubmit}
+        onInput={(e) => {
+          const name = (e.target as HTMLInputElement).name
+          if (invalid[name]) setInvalid((v) => ({ ...v, [name]: '' }))
+        }}
+        className="mt-8 grid gap-12 md:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:items-start lg:gap-[clamp(32px,5vw,88px)]">
         <aside className="flex flex-col gap-8 lg:sticky lg:top-28 lg:col-start-2 lg:row-start-1">
           <section aria-labelledby="order-title" className="flex flex-col border-y-2 border-ink pt-4 pb-5">
             <div className="flex items-baseline justify-between gap-3">
@@ -200,8 +223,8 @@ export function CheckoutPage() {
               </p>
             </div>
             <div className="grid gap-3.5 md:grid-cols-2">
-              <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={customer?.email} required />
-              <Field label="Phone (WhatsApp)" name="phone" type="tel" autoComplete="tel" inputMode="tel" defaultValue={address?.phone} required />
+              <Field label="Email" name="email" error={invalid.email} type="email" autoComplete="email" defaultValue={customer?.email} required />
+              <Field label="Phone (WhatsApp)" name="phone" error={invalid.phone} type="tel" autoComplete="tel" inputMode="tel" defaultValue={address?.phone} required />
             </div>
           </section>
 
@@ -210,10 +233,10 @@ export function CheckoutPage() {
               Delivery
             </h2>
             <div className="grid gap-3.5 md:grid-cols-2">
-              <Field label="Full name" name="name" autoComplete="name" defaultValue={address?.name ?? customer?.name} required className="md:col-span-2" />
-              <Field label="Street address" name="address" autoComplete="street-address" defaultValue={address?.street} required className="md:col-span-2" />
-              <Field label="City" name="city" autoComplete="address-level2" defaultValue={address?.city} required />
-              <Field label="Postal code" name="postal" autoComplete="postal-code" inputMode="numeric" defaultValue={address?.postal} required />
+              <Field label="Full name" name="name" error={invalid.name} autoComplete="name" defaultValue={address?.name ?? customer?.name} required className="md:col-span-2" />
+              <Field label="Street address" name="address" error={invalid.address} autoComplete="street-address" defaultValue={address?.street} required className="md:col-span-2" />
+              <Field label="City" name="city" error={invalid.city} autoComplete="address-level2" defaultValue={address?.city} required />
+              <Field label="Postal code" name="postal" error={invalid.postal} autoComplete="postal-code" inputMode="numeric" defaultValue={address?.postal} required />
               <label className="flex flex-col gap-2.5 text-[13px] font-medium md:col-span-2">
                 Note for the courier (optional)
                 <Textarea name="note" rows={3} defaultValue={address?.note} className="border-line-strong bg-paper px-3.5 py-3 text-base font-normal md:text-base" />

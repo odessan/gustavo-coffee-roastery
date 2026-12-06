@@ -204,6 +204,7 @@
   }
   html {
     @apply font-sans antialiased;
+    scroll-padding-top: 88px;
     scrollbar-color: var(--input) var(--background);
     caret-color: var(--crema);
   }

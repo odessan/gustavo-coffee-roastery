@@ -60,6 +60,14 @@ export function OrderTrackPage() {
             <h1 ref={heading} tabIndex={-1} className="text-[40px] leading-[1.02] tracking-[-0.03em] outline-none md:text-[clamp(44px,4.8vw,72px)]">
               {orderStatusLabel(order.status)}
             </h1>
+            {order.status === 'cancelled' && (
+              <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">
+                The payment didn’t go through or ran out of time, so you haven’t been charged.{' '}
+                <Link to="/shop" className="text-cherry hover:text-ink">
+                  Order again
+                </Link>
+              </p>
+            )}
           </header>
         }
       />
