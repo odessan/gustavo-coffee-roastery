@@ -15,9 +15,9 @@ const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 const h2 = 'text-[28px] leading-[1.1] tracking-[-0.015em] md:text-[clamp(28px,3vw,44px)] md:leading-[1.05] md:tracking-[-0.02em]'
 const PARTNER_TYPES = ['Cafés', 'Restaurants', 'Hotels', 'Offices', 'Barbershops', 'Padel venues']
 const LOTS = [
-  { slug: 'peach-jelly', use: 'Filter · crowd-pleaser' },
-  { slug: 'sweet-iced-tea', use: 'Filter · iced menus' },
-  { slug: 'abdul-aziz-thohari', use: 'Filter · signature brew bar' },
+  { slug: 'peach-jelly', use: 'Filter, a crowd-pleaser' },
+  { slug: 'sweet-iced-tea', use: 'Filter for iced menus' },
+  { slug: 'abdul-aziz-thohari', use: 'Filter for a signature brew bar' },
 ]
 const BUSINESS_TYPES = ['Café', 'Restaurant', 'Hotel', 'Office', 'Retail', 'Barbershop', 'Padel venue', 'Other']
 const SETUPS = ['Espresso machine', 'Manual brew bar', 'Batch brewer', 'Starting from scratch']
@@ -40,7 +40,7 @@ export function WholesalePage() {
           src: 'https://images.unsplash.com/photo-1551462577-9aaf3ff5d927?auto=format&fit=crop&w=1920&q=75',
           alt: 'A barista pouring steamed milk into a glass at an espresso machine',
         }}
-        kicker="Wholesale · cafés, hotels, offices"
+        kicker="Wholesale for cafés, hotels and offices"
         title="Coffee for your café, restaurant, hotel, or padel court."
         text="We partner with forward-thinking businesses to bring high-quality coffee to every cup."
       >
@@ -96,7 +96,7 @@ export function WholesalePage() {
 
       <section className={`${wrap} flex flex-col gap-5 pt-18 md:pt-[clamp(56px,6vw,96px)]`}>
         <h2 className="label">
-          Our partners<span className="hidden md:inline"> · shown with permission</span>
+          Our partners<span className="hidden md:inline"> (shown with permission)</span>
         </h2>
         <div className="grid grid-cols-3 gap-1.5 md:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] md:gap-2.5">
           {Array.from({ length: 6 }, (_, i) => (
@@ -123,7 +123,7 @@ export function WholesalePage() {
               <ContactLink href={WHATSAPP_URL} icon={<MessageCircle />} title="WhatsApp" detail={WHATSAPP_NUMBER} />
               <ContactLink href={`mailto:${EMAIL}`} icon={<Mail />} title="Email" detail={EMAIL} />
               <span className="pt-1 text-xs text-ink/60 md:pt-1.5 md:text-[13px]">
-                Monday to Saturday · [typical reply time]
+                Monday to Saturday, [typical reply time]
               </span>
             </div>
           </aside>

@@ -117,7 +117,7 @@ export function PlanFields({
           {sizes.map((s) => (
             <Radio key={s} name={`${idPrefix}-size`} checked={plan.size === s} onChange={() => onChange({ size: s })} disabled={chosen?.offers[s]?.soldOut} pill>
               {sizeLabel(s)}
-              {chosen?.offers[s]?.soldOut && <span className="text-xs">· sold out</span>}
+              {chosen?.offers[s]?.soldOut && <span className="text-xs">(sold out)</span>}
             </Radio>
           ))}
         </div>
@@ -184,7 +184,7 @@ export function PlanFields({
               <span className="font-mono text-[12px] text-ink-2 tabular-nums">
                 {deliveryDates(start, f.id, 3)
                   .map((d) => formatDay(d))
-                  .join(' · ')}
+                  .join(', ')}
               </span>
             </label>
           ))}

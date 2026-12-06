@@ -1,6 +1,6 @@
 import { WHATSAPP_NUMBER, WHATSAPP_URL } from '@/lib/contact';
 import { formatIDR } from '@/lib/format';
-import { grindLabel, sizeLabel } from '@/lib/options';
+import { itemLabel } from '@/lib/options';
 import type { StoredOrder } from '../models/order.ts';
 import { orderLink } from '../utils/links.ts';
 
@@ -16,7 +16,7 @@ export async function send(mail: Mail) {
   const key = process.env.BREVO_API_KEY;
   const from = process.env.MAIL_FROM;
   if (!key || !from || NOT_DELIVERABLE.test(mail.to)) {
-    console.log(`[email not sent] to ${mail.to}: ${mail.subject} · ${mail.link}`);
+    console.log(`[email not sent] to ${mail.to}: ${mail.subject}: ${mail.link}`);
     return;
   }
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -66,7 +66,7 @@ function lines(o: StoredOrder) {
     .map(
       (l) =>
         `<tr><td style="padding:10px 0;border-bottom:1px solid ${C.line};font-size:15px;line-height:1.5;color:${C.ink}">` +
-        `${esc(l.name)}<br><span style="color:${C.ash}">${esc(sizeLabel(l.size))} · ${esc(grindLabel(l.grind))} · × ${l.qty}</span></td>` +
+        `${esc(l.name)}<br><span style="color:${C.ash}">${esc(itemLabel(l.size, l.grind))}, qty ${l.qty}</span></td>` +
         `<td align="right" style="padding:10px 0;border-bottom:1px solid ${C.line};font-size:15px;color:${C.ink};white-space:nowrap">${formatIDR(l.price * l.qty)}</td></tr>`,
     )
     .join('');

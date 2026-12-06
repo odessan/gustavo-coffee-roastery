@@ -11,7 +11,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Dia
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { formatIDR } from '@/lib/format'
 import { useSheetHistory } from '@/lib/nav'
-import { grindLabel, sizeLabel } from '@/lib/options'
+import { itemLabel } from '@/lib/options'
 import { dayKey, deliveryDates, formatDay, frequencyLabel, fromKey, nextShipDay, planName, planPrice } from '@/lib/subscription'
 import { useMedia } from '@/lib/use-media'
 import type { Coffee, Subscription, SubscriptionPlan } from '@/types'
@@ -139,11 +139,11 @@ function SubscriptionCard({
           <Heading id={sub.id} name={name} status={status} />
         </div>
         <p className="font-mono text-[13px] leading-[1.6] text-ink-2 tabular-nums md:text-sm">
-          {sizeLabel(sub.size)} · {grindLabel(sub.grind)} · {sub.qty} {sub.qty === 1 ? 'bag' : 'bags'} ·{' '}
+          {itemLabel(sub.size, sub.grind)}, {sub.qty} {sub.qty === 1 ? 'bag' : 'bags'},{' '}
           {frequencyLabel(sub.every).toLowerCase()}
           <br />
           {price === undefined ? <span className="text-ash">[Price to confirm]</span> : `from ${formatIDR(price)}`} per
-          delivery · <span className="whitespace-nowrap text-ash">{sub.id}</span>
+          delivery, <span className="whitespace-nowrap text-ash">{sub.id}</span>
         </p>
 
         <div className="flex flex-col gap-1 border-t-2 border-ink pt-4">
@@ -207,7 +207,7 @@ function SubscriptionCard({
 
       {sub.status === 'active' && (
         <section aria-label={`Upcoming deliveries for ${name}`} className="flex flex-col">
-          <h3 className="label pb-3">Coming up · ship dates</h3>
+          <h3 className="label pb-3">Upcoming ship dates</h3>
           <ul className="border-b border-line">
             {upcoming.map((d) => {
               const skipped = sub.skipped.includes(dayKey(d))

@@ -55,7 +55,7 @@ export function OrderThanksPage() {
         <header className="flex flex-col gap-3">
           <p className="label">
             Order <span className="text-ink">{order.id}</span>
-            {order.sample && ' · Sample order'}
+            {order.sample && ' (sample order)'}
           </p>
           <h1 className="text-[40px] leading-[1.02] tracking-[-0.03em] md:text-[clamp(44px,4.8vw,72px)]">
             {order.status === 'cancelled' ? 'Order cancelled' : `Thank you, ${firstName}.`}

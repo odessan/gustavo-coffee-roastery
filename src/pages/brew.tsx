@@ -189,7 +189,7 @@ function Guide({ guide: g, name, coffees }: { guide: BrewGuide; name: string; co
                 <img src={c.image} alt="" className="size-16 flex-none rounded-lg object-cover md:size-20" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:gap-1">
                   <b className="font-semibold">{c.name}</b>
-                  <span className="text-[13px] text-ink-2 md:text-sm">{c.notes.slice(0, 3).join(' · ')}</span>
+                  <span className="text-[13px] text-ink-2 md:text-sm">{c.notes.slice(0, 3).join(', ')}</span>
                 </div>
                 <span aria-hidden>→</span>
               </Link>

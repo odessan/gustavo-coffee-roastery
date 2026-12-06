@@ -77,7 +77,7 @@ export function AboutPage() {
           <blockquote className="max-w-[900px] font-heading text-[26px] leading-[1.25] font-medium text-balance text-ink md:text-[clamp(30px,3.4vw,48px)] md:leading-[1.15]">
             “[In Albert's own words: the moment he decided to start roasting. Two or three sentences.]”
           </blockquote>
-          <figcaption className="label text-cherry">Albert Gustavo, founder · Why Gustavo exists</figcaption>
+          <figcaption className="label text-cherry">Why Gustavo exists, by Albert Gustavo, founder</figcaption>
         </figure>
       </section>
 

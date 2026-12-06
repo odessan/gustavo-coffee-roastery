@@ -71,7 +71,7 @@ export function SubscribeBuildPage() {
           <div className="flex flex-col gap-3">
             <p className="font-heading text-2xl leading-tight font-semibold tracking-[-0.02em]">
               {planName(plan, coffee)}
-              {coffee && <span className="mt-1 block text-[17px] font-medium text-ink-2">{coffee.notes.join(' · ')}</span>}
+              {coffee && <span className="mt-1 block text-[17px] font-medium text-ink-2">{coffee.notes.join(', ')}</span>}
             </p>
             {coffee && <FlavourChips families={coffee.flavorFamilies} />}
           </div>
@@ -94,7 +94,7 @@ export function SubscribeBuildPage() {
                 <p className="font-heading text-xl leading-tight font-semibold tracking-[-0.02em]">
                   {planName(plan, coffee)}
                   <span className="mt-1 block text-[15px] font-medium text-ink-2">
-                    {coffee ? coffee.notes.join(' · ') : plan.coffee === 'roasters-choice' ? 'Picked by Gustavo' : ''}
+                    {coffee ? coffee.notes.join(', ') : plan.coffee === 'roasters-choice' ? 'Picked by Gustavo' : ''}
                   </span>
                 </p>
                 {coffee && <FlavourChips families={coffee.flavorFamilies} />}
@@ -146,7 +146,7 @@ export function SubscribeBuildPage() {
       >
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[13px] font-semibold">
-            {planName(plan, coffee)} · {frequencyLabel(plan.every).toLowerCase()}
+            {planName(plan, coffee)}, {frequencyLabel(plan.every).toLowerCase()}
           </span>
           <span className="font-mono text-[13px] leading-snug text-ink-2">{perDelivery} / delivery</span>
         </div>

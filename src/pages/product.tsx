@@ -15,7 +15,7 @@ import { ProductCard } from '@/components/coffee/product-card'
 import { RECIPE_FIELDS, RECIPE_METHODS } from '@/lib/brew'
 import { FLAVORS, PROFILE_AXES } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
-import { GRINDS, firstInStock, grindLabel, sizeLabel } from '@/lib/options'
+import { GRINDS, firstInStock, itemLabel, sizeLabel } from '@/lib/options'
 import { termsIn } from '@/lib/processes'
 import type { Coffee, FlavorFamily, Grind, RelatedCoffee, Size } from '@/types'
 
@@ -108,14 +108,14 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
 
   const offer = c.offers[size]!
   const discount = offer.compareAtPrice && Math.round((1 - offer.price / offer.compareAtPrice) * 100)
-  const summary = `${sizeLabel(size)} · ${grindLabel(grind)}`
+  const summary = itemLabel(size, grind)
 
   const addToCart = () => {
     if (offer.soldOut) return
     const added = add({ slug: c.slug, size, grind, qty })
     const cap = added < qty ? `${added ? `. Only ${added} added: ` : '. '}${MAX_QTY} is the most per order.` : ''
     toast(added ? 'Added to cart' : `Already ${MAX_QTY} in your cart`, {
-      description: `${c.name} · ${summary}${added > 1 ? ` · ×${added}` : ''}${cap}`,
+      description: `${c.name}, ${summary}${added > 1 ? `, qty ${added}` : ''}${cap}`,
       icon: <img src={c.image} alt="" className="size-12 rounded-lg object-cover" />,
       classNames: { icon: 'size-12! mr-1! shrink-0' },
       action: { label: 'View', onClick: () => setOpen(true) },
@@ -143,16 +143,16 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
           <div className="flex flex-col gap-3 md:gap-3.5">
             <span className="label text-cherry">
               {c.soldOut ? 'Sold out' : c.categoryName}
-              {c.isNew && ' · New release'}
+              {c.isNew && ', new release'}
             </span>
             <h1 className="name-display">{c.name}</h1>
             <span className="text-[15px] text-ink-2 md:text-base">
-              {c.region} · {c.country}
+              {c.region}, {c.country}
             </span>
           </div>
 
           <p className="font-heading text-[22px] leading-[1.25] font-medium tracking-[-0.01em] md:text-[26px] md:leading-[1.2]">
-            {c.notes.join(' · ')}
+            {c.notes.join(', ')}
           </p>
           {c.description ? (
             <p className="leading-[1.65] text-ink-2">{c.description}</p>
@@ -187,7 +187,7 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
               {c.sizes.map((s) => (
                 <Radio key={s} name="size" checked={size === s} onChange={() => setSize(s)} disabled={c.offers[s]!.soldOut && !c.soldOut} pill>
                   {sizeLabel(s)}
-                  {c.offers[s]!.soldOut && <span className="text-xs">· sold out</span>}
+                  {c.offers[s]!.soldOut && <span className="text-xs">(sold out)</span>}
                 </Radio>
               ))}
             </div>

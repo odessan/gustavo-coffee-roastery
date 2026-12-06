@@ -56,7 +56,7 @@ export function ProductCard({ coffee }: { coffee: Coffee }) {
         </h3>
         <p className="hidden font-mono text-xs leading-relaxed text-ash @[220px]:block">
           {coffee.process}
-          {coffee.variety && <> · {coffee.variety}</>}
+          {coffee.variety && <>, {coffee.variety}</>}
         </p>
         <ul aria-label="Tasting notes" className="mt-1 flex flex-wrap gap-1.5 @[220px]:mt-1.5 @[220px]:gap-2">
           {coffee.notes.map((n) => (

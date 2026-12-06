@@ -110,7 +110,7 @@ export function ArticlePage() {
         <div className="flex items-center gap-2.5 text-[13px] text-ink-2 md:gap-3 md:text-sm">
           <span aria-hidden className="size-8 flex-none rounded-full border border-dashed border-line-strong bg-sand md:size-9" />
           <span>
-            {a.author ?? '[Author]'} · {a.date ?? '[Date]'} · {a.readingMinutes} min read
+            {a.author ?? '[Author]'}, {a.date ?? '[Date]'}, {a.readingMinutes} min read
           </span>
         </div>
       </header>
@@ -201,7 +201,7 @@ function Block({ block: b, coffee: c }: { block: ArticleBlock; coffee?: Coffee }
         <span className="flex min-w-0 flex-1 flex-col gap-0.5 md:gap-[3px]">
           <b className="text-[15px] font-semibold md:text-base">{c.name}</b>
           <span className="text-[13px] text-ink-2 md:text-sm">
-            {c.process} · {c.region}
+            {c.process}, {c.region}
           </span>
         </span>
         <span aria-hidden className="md:pr-2">

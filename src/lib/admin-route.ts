@@ -19,7 +19,7 @@ export async function adminLoader({ request }: LoaderFunctionArgs) {
 
 export function useAdminTitle(title: string) {
   useEffect(() => {
-    document.title = `${title} · Admin · Gustavo Coffee Roastery`
+    document.title = `${title} | Admin | Gustavo Coffee Roastery`
   }, [title])
 }
 

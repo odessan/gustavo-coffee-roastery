@@ -73,7 +73,7 @@ function Hero() {
         srcSet: '/images/roastery-kalita-640.webp 640w, /images/roastery-kalita.webp 1024w',
         alt: 'Freshly ground coffee in a Kalita Wave dripper, seen from above',
       }}
-      kicker="Specialty coffee roastery · Indonesia"
+      kicker="Specialty coffee roastery in Indonesia"
       title="Specialty coffee, carefully sourced and roasted."
       text="From Kerinci to Bali, coffees picked for one clear flavour, and roasted so every bag tastes the way we meant it to."
     >
@@ -204,7 +204,7 @@ function Origins({ coffees }: { coffees: Coffee[] }) {
                     {list[0].country === 'Indonesia' ? region : `And one guest: ${region}`}
                   </span>
                   <span className="text-sm text-ink/80">
-                    {list.map((c) => c.name).join(' · ')} · {list[0].altitude}
+                    {list.map((c) => c.name).join(', ')}, {list[0].altitude}
                   </span>
                 </span>
               </Link>

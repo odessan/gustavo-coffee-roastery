@@ -154,7 +154,7 @@ export function SubscribePage() {
                 name={c.name}
                 meta={c.country === 'Indonesia' ? c.region : `${c.region}, ${c.country}`}
                 altitude={c.altitude}
-                detail={[c.process, c.variety].filter(Boolean).join(' · ')}
+                detail={[c.process, c.variety].filter(Boolean).join(', ')}
                 roast={c.roast}
                 notes={c.notes}
                 price={

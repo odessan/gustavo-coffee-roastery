@@ -42,8 +42,8 @@ const PAGES = [
 ]
 
 const matchedField = (c: Coffee, q: string) => {
-  const notes = c.notes.join(' · ')
-  return [notes, `${c.region} · ${c.country}`, c.process, c.variety].find((f) => has(f, q)) ?? notes
+  const notes = c.notes.join(', ')
+  return [notes, `${c.region}, ${c.country}`, c.process, c.variety].find((f) => has(f, q)) ?? notes
 }
 
 const has = (text: string, q: string) => text.toLowerCase().includes(q.toLowerCase())
@@ -255,7 +255,7 @@ export function SearchPage() {
                             Includes <Hl text={col.via!.name} q={query} />
                           </>
                         )}
-                        {` · ${col.items.length} ${col.items.length === 1 ? 'coffee' : 'coffees'}`}
+                        {`, ${col.items.length} ${col.items.length === 1 ? 'coffee' : 'coffees'}`}
                       </>
                     }
                   />
@@ -277,7 +277,7 @@ export function SearchPage() {
                       key={a.slug}
                       to={`/journal/${a.slug}`}
                       title={<Hl text={a.title} q={query} />}
-                      sub={`${capitalize(a.category.replace('-', ' '))} · ${a.readingMinutes} min read`}
+                      sub={`${capitalize(a.category.replace('-', ' '))}, ${a.readingMinutes} min read`}
                     />
                   )),
                   ...pages.map((p) => (

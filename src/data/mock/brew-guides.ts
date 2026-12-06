@@ -4,7 +4,7 @@ export const brewGuides: BrewGuide[] = [
   {
     method: 'v60',
     title: 'How to brew a V60',
-    kicker: 'Pour-over · beginner-friendly',
+    kicker: 'Beginner-friendly pour-over',
     intro:
       'The cone shape and big single hole make the V60 fast and expressive. It shows off bright, floral coffees, and your pour shapes the cup.',
     photo: '[Photo: V60 bloom, from above]',

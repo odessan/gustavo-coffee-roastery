@@ -273,7 +273,7 @@ function FilterRail({ title, picked, children }: { title: string; picked: number
     <div role="group" aria-label={title} className="flex flex-col gap-2.5">
       <p className="label text-ink">
         {title}
-        {picked > 0 && <span className="text-ash"> · {picked} selected</span>}
+        {picked > 0 && <span className="text-ash">, {picked} selected</span>}
       </p>
       <div className="-mx-6 flex gap-2 overflow-x-auto px-6 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
         {children}
@@ -326,9 +326,9 @@ function CoffeeCard({ coffee: c, selected, onPick }: { coffee: Coffee; selected:
           {selected && <span className="sr-only">, in your plan</span>}
         </span>
         <span className="label leading-snug text-ink-2">
-          {originOf(c)} · {c.process}
+          {originOf(c)}, {c.process}
         </span>
-        <span className="text-[14px] leading-snug text-ink-2">{c.notes.join(' · ')}</span>
+        <span className="text-[14px] leading-snug text-ink-2">{c.notes.join(', ')}</span>
         <span className="flex flex-wrap gap-1.5 pt-1">
           {FLAVORS.filter((f) => c.flavorFamilies.includes(f.family)).map((f) => (
             <span key={f.family} className={`rounded-full px-2.5 py-1 text-[12px] leading-none font-medium ${f.bg}`}>
@@ -369,7 +369,7 @@ function RoastersChoiceCard({ selected, onPick }: { selected: boolean; onPick: (
         </span>
         <span className="text-[14px] leading-snug text-ink-2">A different coffee each delivery, picked by Gustavo.</span>
         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-mono text-[13px] text-ash">
-          [Price to confirm] · [Proposal, to confirm]
+          [Price to confirm], [Proposal, to confirm]
           <SelectedMark selected={selected} />
         </span>
       </span>

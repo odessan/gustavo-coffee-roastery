@@ -4,7 +4,7 @@ import { Ph } from '@/components/common/ph'
 import { Button } from '@/components/ui/button'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { formatIDR } from '@/lib/format'
-import { ORDER_STEPS, grindLabel, sizeLabel } from '@/lib/options'
+import { ORDER_STEPS, itemLabel } from '@/lib/options'
 import type { PlacedOrder, TrackedOrder } from '@/types'
 
 export const orderWrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
@@ -85,7 +85,7 @@ export function OrderView({
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate font-heading text-base font-semibold tracking-[-0.01em]">{l.name}</span>
                     <span className="text-[13px] text-ash">
-                      {sizeLabel(l.size)} · {grindLabel(l.grind)} · × {l.qty}
+                      {itemLabel(l.size, l.grind)}, qty {l.qty}
                     </span>
                   </div>
                   <span className="font-mono text-sm whitespace-nowrap tabular-nums">{formatIDR(l.price * l.qty)}</span>

@@ -54,7 +54,7 @@ export function TickLines({ order }: { order: AdminOrder }) {
             <span className="flex min-w-0 flex-1 flex-col">
               <span className={cn('font-semibold', done && 'text-ink-2 line-through')}>{l.name}</span>
               <span className="text-[13px] text-ink-2">
-                {l.size} · {grindShort(l.grind)}
+                {l.size}, {grindShort(l.grind).toLowerCase()}
               </span>
             </span>
             <span className="font-mono text-[17px] font-medium">×{l.qty}</span>
@@ -74,7 +74,7 @@ export function LineList({ order, thumb = 'size-14' }: { order: AdminOrder; thum
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="font-semibold">{l.name}</span>
             <span className="text-[13px] text-ink-2">
-              {l.size} · {grindShort(l.grind)} · ×{l.qty}
+              {l.size}, {grindShort(l.grind).toLowerCase()}, qty {l.qty}
             </span>
           </span>
           <span className="font-mono text-sm font-medium">{formatIDR(l.price * l.qty)}</span>

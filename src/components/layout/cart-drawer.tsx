@@ -10,7 +10,7 @@ import { FLAVORS } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { useSheetHistory } from '@/lib/nav'
 import { useMedia } from '@/lib/use-media'
-import { firstInStock, grindLabel, sizeLabel } from '@/lib/options'
+import { firstInStock, itemLabel } from '@/lib/options'
 import type { Coffee, RelatedCoffee } from '@/types'
 
 
@@ -126,7 +126,7 @@ export function CartDrawer() {
                         </span>
                       </div>
                       <span className="text-[13px] text-ash md:text-sm">
-                        {sizeLabel(line.size)} · {grindLabel(line.grind)}
+                        {itemLabel(line.size, line.grind)}
                       </span>
                       {line.qty > 1 && (
                         <span className="font-mono text-xs tabular-nums text-ash">{formatIDR(offer.price)} each</span>

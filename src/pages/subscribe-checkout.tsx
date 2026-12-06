@@ -163,7 +163,7 @@ export function SubscribeCheckoutPage() {
             <div className="flex flex-col gap-3 rounded-lg border border-dashed border-line-strong bg-band p-5">
               <span className="flex items-center gap-3 font-medium">
                 <CreditCard aria-hidden className="size-5 text-crema" strokeWidth={1.6} />
-                Midtrans · not connected yet
+                Midtrans (not connected yet)
               </span>
               <p className="text-[15px] leading-[1.55] text-ink-2">
                 <Ph text="Recurring payments need a saved card or e-wallet. Which methods support it: [to confirm with Midtrans]." />

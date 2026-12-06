@@ -151,7 +151,7 @@ function Categories({ products, saved }: { products: AdminProduct[]; saved: Admi
   const meta = (c: AdminCategory) => {
     const all = coffeesIn(c.id)
     const drafts = all.filter((p) => p.status === 'draft').length
-    return all.length ? plural(all.length, 'coffee') + (drafts ? ` · ${drafts} draft` : '') : 'No coffees yet'
+    return all.length ? plural(all.length, 'coffee') + (drafts ? `, ${drafts} draft` : '') : 'No coffees yet'
   }
 
   const warning = (c: AdminCategory) => {
@@ -239,7 +239,7 @@ function Categories({ products, saved }: { products: AdminProduct[]; saved: Admi
               <button type="button" aria-pressed={selected} onClick={() => pick(c.id)} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left">
                 <span className="text-base font-semibold">{title(c)}</span>
                 <span className="text-[13px] text-ash">
-                  {meta(c)} · {onShop(c) ? 'on shop' : 'hidden'}
+                  {meta(c)}, {onShop(c) ? 'on shop' : 'hidden'}
                 </span>
               </button>
               {showSwitch(c)}
@@ -367,7 +367,7 @@ function Categories({ products, saved }: { products: AdminProduct[]; saved: Admi
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               {listHead}
               <span className="text-[13px] text-ash">
-                {plural(list.length, 'category', 'categories')} · {shown.length} on the shop
+                {plural(list.length, 'category', 'categories')}, {shown.length} on the shop
               </span>
             </div>
             {preview('On the shop, in this order', 'bg-stone')}

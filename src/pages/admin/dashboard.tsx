@@ -115,7 +115,7 @@ function DesktopDashboard({ orders }: { orders: AdminOrder[] }) {
                       <span className={cn('text-base font-semibold', done && 'text-ash line-through')}>
                         {r.name}
                         <span className="block text-[13px] font-normal text-ink-2 @min-[760px]:sr-only">
-                          <span className="font-mono">{r.size}</span> · {grindShort(r.grind)}
+                          <span className="font-mono">{r.size}</span>, {grindShort(r.grind).toLowerCase()}
                         </span>
                       </span>
                     </label>
@@ -315,7 +315,7 @@ function OrdersChart({ orders }: { orders: AdminOrder[] }) {
             </span>
           ))}
         </div>
-        <span className="font-mono text-xs text-ash">Day of the month · today in black</span>
+        <span className="font-mono text-xs text-ash">Day of the month, today in black</span>
       </div>
     </section>
   )
@@ -383,7 +383,7 @@ function Activity({ orders, phone }: { orders: AdminOrder[]; phone?: boolean }) 
         const Icon = EVENT[s].icon
         const meta =
           s === 'paid'
-            ? `${o.lines.map((l) => `${l.name} ${l.size}`).join(', ')} · ${formatIDR(itemsTotal(o))}`
+            ? `${o.lines.map((l) => `${l.name} ${l.size}`).join(', ')} (${formatIDR(itemsTotal(o))})`
             : s === 'shipped' && o.tracking
               ? `Tracking ${o.tracking}`
               : plural(bagCount(o), 'bag')
@@ -478,7 +478,7 @@ function PhoneDashboard({ orders }: { orders: AdminOrder[] }) {
               Roast and pack
             </h2>
             <span className="font-mono text-sm whitespace-nowrap text-ink-2">
-              {plural(sheet.bags, 'bag')} · {kg(sheet.grams)} kg
+              {plural(sheet.bags, 'bag')}, {kg(sheet.grams)} kg
             </span>
           </div>
           <ul>
@@ -488,7 +488,7 @@ function PhoneDashboard({ orders }: { orders: AdminOrder[] }) {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-semibold">{r.name}</span>
                   <span className="text-[13px] text-ink-2">
-                    {r.size} · {grindShort(r.grind)}
+                    {r.size}, {grindShort(r.grind).toLowerCase()}
                   </span>
                 </span>
                 <span className="font-mono text-[17px] font-medium">×{r.n}</span>

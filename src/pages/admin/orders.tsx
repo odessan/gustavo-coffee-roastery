@@ -99,7 +99,7 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
           <p className="text-base text-ink-2">
             {queue.orders ? (
               <>
-                <strong className="font-semibold text-ink">{plural(queue.orders, 'paid order')}</strong> to pack · {plural(queue.bags, 'bag')}
+                <strong className="font-semibold text-ink">{plural(queue.orders, 'paid order')}</strong> to pack, {plural(queue.bags, 'bag')}
               </>
             ) : (
               'Nothing to pack right now.'
@@ -125,7 +125,7 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
                 <Thumb src={r.image} className="size-8 rounded-[3px]" />
                 <span>{r.name}</span>
                 <span className="font-mono text-[13px] text-ash">
-                  {r.size} · {grindShort(r.grind)}
+                  {r.size}, {grindShort(r.grind).toLowerCase()}
                 </span>
                 <strong className="font-mono font-medium">×{r.n}</strong>
               </li>
@@ -319,7 +319,7 @@ function PhoneOrders({ orders }: { orders: AdminOrder[] }) {
                 <span>
                   {r.name}{' '}
                   <span className="text-[13px] text-ink-2">
-                    {r.size} · {grindShort(r.grind)}
+                    {r.size}, {grindShort(r.grind).toLowerCase()}
                   </span>
                 </span>
                 <span className="font-mono font-medium">×{r.n}</span>
@@ -350,7 +350,7 @@ function PhoneOrders({ orders }: { orders: AdminOrder[] }) {
                   {o.customer.name[0]}
                 </span>
                 <span className="font-semibold">{o.customer.name}</span>
-                <span className="text-sm text-ash">· {o.customer.city}</span>
+                <span className="text-sm text-ash">, {o.customer.city}</span>
               </div>
               {o.status === 'paid' ? (
                 <>

@@ -225,7 +225,7 @@ function MarkPaid({ order }: { order: AdminOrder }) {
 }
 
 const paidVia = (p: NonNullable<AdminOrder['payment']>) =>
-  p.by === 'admin' ? `Marked paid by ${p.email}` : `Midtrans${p.method ? ` · ${p.method.replace(/_/g, ' ')}` : ''}`
+  p.by === 'admin' ? `Marked paid by ${p.email}` : `Midtrans${p.method ? ` (${p.method.replace(/_/g, ' ')})` : ''}`
 
 function ActionButton({ action, order }: { action: Action; order: AdminOrder }) {
   if (order.status === 'pending') return <MarkPaid order={order} />
@@ -270,7 +270,7 @@ function OrderBody({
           <span className="flex min-w-0 flex-col">
             <span className="text-base font-semibold">{order.customer.name}</span>
             <span className="text-sm text-ink-2">
-              {order.customer.city} · {ordinal(order.customer.orderNumber)}
+              {order.customer.city}, {ordinal(order.customer.orderNumber)}
             </span>
           </span>
         </div>
@@ -309,7 +309,7 @@ function OrderBody({
       </section>
 
       <section className={cn('flex flex-col gap-4', pad, 'border-t border-sand')}>
-        <H className={head}>Items · {plural(bagCount(order), 'bag')}</H>
+        <H className={head}>Items ({plural(bagCount(order), 'bag')})</H>
         {tickLines && order.status === 'paid' ? <TickLines order={order} /> : <LineList order={order} />}
         <dl className="flex flex-col gap-1.5 border-t border-dashed pt-3.5 text-sm">
           <div className="flex justify-between text-ink-2">
@@ -349,7 +349,7 @@ function OrderBody({
                   )}
                 </span>
                 <span className={cn('pt-px', done || next ? 'font-semibold text-ink' : 'text-ash')}>
-                  {STATUS_LABEL[s].replace(' · to pack', '')}
+                  {STATUS_LABEL[s].replace(', to pack', '')}
                   {s === 'paid' && done && order.payment && (
                     <span className="block font-mono text-[13px] font-normal text-ink-2 [overflow-wrap:anywhere]">{paidVia(order.payment)}</span>
                   )}
@@ -383,7 +383,7 @@ function Corrections({ order, H, pad, head }: { order: AdminOrder; H: ElementTyp
   const cancelRef = useRef<HTMLButtonElement>(null)
   const back = prevStatus(order)
   const shipped = order.status === 'shipped' || order.status === 'delivered'
-  const backLabel = back && STATUS_LABEL[back].replace(' · to pack', '').toLowerCase()
+  const backLabel = back && STATUS_LABEL[back].replace(', to pack', '').toLowerCase()
   return (
     <section className={cn('flex flex-col gap-4', pad, 'border-t border-sand')}>
       <H className={head}>Corrections</H>

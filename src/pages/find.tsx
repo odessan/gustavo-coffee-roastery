@@ -64,7 +64,7 @@ export function FindPage() {
         </div>
 
         <fieldset>
-          <legend className="label mb-3 md:mb-[18px] md:text-ink">1 · Flavour</legend>
+          <legend className="label mb-3 md:mb-[18px] md:text-ink">1. Flavour</legend>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
             {FLAVORS.map((f) => (
               <button
@@ -82,7 +82,7 @@ export function FindPage() {
         </fieldset>
 
         <fieldset>
-          <legend className="label mb-3 md:mb-[18px] md:text-ink">2 · How do you drink it?</legend>
+          <legend className="label mb-3 md:mb-[18px] md:text-ink">2. How do you drink it?</legend>
           <div className="flex flex-wrap gap-2 md:gap-2.5">
             {BREWS.map((b) => (
               <button
@@ -128,7 +128,7 @@ export function FindPage() {
                   />
                   <div className="flex min-w-0 flex-col gap-1.5 md:gap-2">
                     <span className="label">
-                      {c.region} · {c.country}
+                      {c.region}, {c.country}
                     </span>
                     <span className="font-heading text-lg leading-tight font-semibold md:text-[21px]">{c.name}</span>
                     <span className="text-[13px] leading-[1.45] text-ink-2 md:text-[15px] md:leading-normal">

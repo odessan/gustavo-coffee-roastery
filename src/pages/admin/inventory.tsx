@@ -35,7 +35,7 @@ const REASONS = {
   add: ['Roast batch packed', 'Count correction', 'Returned by customer'],
   remove: ['Count correction', 'Damaged or stale', 'Cupping and samples', 'Wholesale order'],
 }
-const BY = ' · Store admin'
+const BY = ' by Store admin'
 
 type Dir = keyof typeof REASONS
 type Draft = { slug: string; batch: boolean; size: Size; dir: Dir; qty: string; reason: string; qtys: Partial<Record<Size, string>> }

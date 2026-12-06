@@ -67,8 +67,8 @@ const NOTICES: [AdminNotice, string, string][] = [
 ]
 
 const field = cn(fieldClass, 'w-full border')
-const soft = <span className="font-normal text-ash"> · to decide</span>
-const optional = <span className="font-normal text-ash"> · optional</span>
+const soft = <span className="font-normal text-ash"> (to decide)</span>
+const optional = <span className="font-normal text-ash"> (optional)</span>
 const stateTag = 'rounded-full border border-cherry px-2.5 py-0.5 font-mono text-[11px] tracking-[0.06em] whitespace-nowrap text-cherry uppercase'
 const dashed = 'rounded-[4px] border border-dashed border-line-strong p-4 text-sm text-ink-2'
 
@@ -249,7 +249,7 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-sm font-semibold">Shop languages</span>
-            <p className="flex min-h-11 items-center text-[15px]">English (default) · Bahasa Indonesia</p>
+            <p className="flex min-h-11 items-center text-[15px]">English (default) and Bahasa Indonesia</p>
             <span className="text-[13px] text-ash">Indonesian lives under /id/. Not built yet.</span>
           </div>
         </div>
@@ -387,7 +387,7 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
             </span>
             <span className="flex min-w-0 flex-1 basis-44 flex-col">
               <span className="font-semibold">
-                Store admin <span className="font-normal text-ash">· you</span>
+                Store admin <span className="font-normal text-ash">(you)</span>
               </span>
               <span className="truncate text-sm text-ash">{me}</span>
             </span>

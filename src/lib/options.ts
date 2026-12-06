@@ -14,6 +14,7 @@ export const priceOf = (c: Coffee, s: Size) => c.offers[s]?.price ?? c.price
 export const firstInStock = (c: Coffee) => c.sizes.find((s) => !c.offers[s]?.soldOut) ?? c.sizes[0]
 export const grindLabel = (g: Grind) =>
   g === 'whole-bean' ? 'Whole bean' : `${GRINDS.find((x) => x.id === g)?.label} grind`
+export const itemLabel = (s: Size, g: Grind) => `${sizeLabel(s)}, ${grindLabel(g).toLowerCase()}`
 
 export const ORDER_STEPS: { status: OrderStatus; label: string; detail: string }[] = [
   { status: 'paid', label: 'Paid', detail: '' },

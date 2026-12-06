@@ -77,7 +77,7 @@ export function usePageFocus(main: RefObject<HTMLElement | null>) {
     const h1 = () => [...root.querySelectorAll('h1')].find((h) => h.getClientRects().length)
     const apply = (h?: HTMLElement) => {
       const n = title ?? h?.textContent?.trim()
-      document.title = n ? `${n} · ${SITE}` : SITE
+      document.title = n ? `${n} | ${SITE}` : SITE
       const active = document.activeElement
       const moveFocus = shown.current !== undefined && shown.current !== pathname && (active === root || !root.contains(active))
       shown.current = pathname
@@ -89,7 +89,7 @@ export function usePageFocus(main: RefObject<HTMLElement | null>) {
 
     const found = h1()
     if (found) return apply(found)
-    if (title !== undefined) document.title = title ? `${title} · ${SITE}` : SITE
+    if (title !== undefined) document.title = title ? `${title} | ${SITE}` : SITE
     const done = (h?: HTMLElement) => {
       observer.disconnect()
       clearTimeout(timer)

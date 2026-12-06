@@ -363,7 +363,7 @@ function Dashboard({ customer, onSignOut }: { customer: Customer; onSignOut: () 
           </h1>
           <p className="text-sm break-words text-ink-2 md:text-[15px]">
             {customer.email}
-            {customer.sample && <span className="text-ash"> · sample customer, for layout only</span>}
+            {customer.sample && <span className="text-ash"> (sample customer, for layout only)</span>}
           </p>
         </div>
         {customer.verified === false && <ConfirmBanner email={customer.email} />}
@@ -576,7 +576,7 @@ function Orders() {
           <div className="flex flex-col gap-1">
             <h3 id={`order-${o.id}`} className="font-mono text-[13px] font-normal md:text-sm">Order #{o.id}</h3>
             <p className="text-[13px] text-ink-2 md:text-sm">
-              {placed(o.placedAt)} · {items} {items === 1 ? 'item' : 'items'}
+              {placed(o.placedAt)}, {items} {items === 1 ? 'item' : 'items'}
             </p>
           </div>
           <span className="flex h-[26px] items-center gap-1.5 rounded-full bg-sand px-2.5 text-xs font-medium md:h-7 md:px-3 md:text-[13px]">
@@ -592,7 +592,7 @@ function Orders() {
         {done ? (
           <>
             <p className="text-[15px]">
-              {o.lines.map((l) => `${l.name} · ${sizeLabel(l.size)}`).join(', ')}
+              {o.lines.map((l) => `${l.name}, ${sizeLabel(l.size)}`).join(', ')}
             </p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <span className="mr-auto font-mono text-[15px]">{formatIDR(o.total)}</span>
@@ -669,7 +669,7 @@ function AccountOrder({ id }: { id: string }) {
           {back}
           <p className="label">
             Order <span className="text-ink">{order.id}</span>
-            {order.sample && ' · Sample order'}
+            {order.sample && ' (sample order)'}
           </p>
           <h1 className="text-[40px] leading-[1.02] tracking-[-0.03em] md:text-[clamp(44px,4.8vw,72px)]">
             {orderStatusLabel(order.status)}

@@ -42,14 +42,14 @@ export function WholesaleInquiriesPage() {
 }
 
 function Inquiry({ i }: { i: AdminInquiry }) {
-  const about = [i.businessType, i.city, i.setup, i.volume && `Monthly: ${i.volume}`].filter(Boolean).join(' · ')
+  const about = [i.businessType, i.city, i.setup, i.volume && `Monthly: ${i.volume}`].filter(Boolean).join(', ')
   const phone = i.phone.replace(/\D/g, '').replace(/^0/, '62')
   return (
     <article className="flex flex-col gap-3 rounded-[4px] border bg-paper p-5 md:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-xl [overflow-wrap:anywhere]">
           {i.name}
-          {i.company && <span className="font-sans text-base font-normal text-ink-2"> · {i.company}</span>}
+          {i.company && <span className="font-sans text-base font-normal text-ink-2">, {i.company}</span>}
         </h2>
         <time dateTime={i.at} className="font-mono text-xs text-ash">
           {whenPlaced(i.at)}

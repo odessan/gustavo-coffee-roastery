@@ -136,7 +136,7 @@ const star = (
     {' '}*
   </span>
 )
-const optional = <span className="font-normal text-ash"> · optional</span>
+const optional = <span className="font-normal text-ash"> (optional)</span>
 const card = 'flex flex-col rounded-[4px] border bg-paper'
 const sec = cn(card, 'gap-6 p-5 md:p-8')
 const field = cn(fieldClass, 'w-full border')
@@ -460,7 +460,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
             Tasting notes{req}
           </label>
           <span aria-live="polite" className="text-[13px] text-ash">
-            {f.notes.length >= 4 ? '4 of 4. Remove one to add another.' : `${f.notes.length} of 4 · shown on cards in this order`}
+            {f.notes.length >= 4 ? '4 of 4. Remove one to add another.' : `${f.notes.length} of 4, shown on cards in this order`}
           </span>
         </div>
         <div className={cn('flex min-h-15 flex-wrap items-center gap-2 rounded-[4px] border border-line-strong bg-paper p-2 has-[#note-in:focus-visible]:outline-2 has-[#note-in:focus-visible]:outline-offset-2 has-[#note-in:focus-visible]:outline-ink', err('notes') && 'border-2 border-cherry')}>
@@ -519,7 +519,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
       </div>
       <div className="flex flex-col gap-4">
         <span className="text-sm font-semibold">
-          Flavour profile <span className="font-normal text-ash">· set after cupping</span>
+          Flavour profile <span className="font-normal text-ash">(set after cupping)</span>
         </span>
         <div className="grid gap-5 @min-[540px]:grid-cols-3">
           {PROFILE_AXES.map(([k, label, lo, hi]) => {
@@ -709,9 +709,9 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
           <span className="flex aspect-square w-full items-center justify-center border-b border-dashed border-line-strong bg-sand font-mono text-[13px] text-ink-2">[Label image needed]</span>
         )}
         <div className="flex flex-col gap-1.5 p-4.5">
-          <span className="label">{[f.region, f.country].filter(Boolean).join(' · ') || '[Origin]'}</span>
+          <span className="label">{[f.region, f.country].filter(Boolean).join(', ') || '[Origin]'}</span>
           <span className="font-heading text-2xl leading-[1.15] font-semibold tracking-tight">{f.name || 'New coffee'}</span>
-          <span className="text-sm text-ink-2">{f.notes.join(' · ') || '[Tasting notes]'}</span>
+          <span className="text-sm text-ink-2">{f.notes.join(', ') || '[Tasting notes]'}</span>
           <span className="text-[13px] text-ash">Process: {process || '[Process]'}</span>
           <div className="flex items-end justify-between pt-2">
             <span className="flex flex-col">
@@ -804,7 +804,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
       {f.image && (
         <div className="relative">
           <img src={f.image} alt={`${f.name} label, main image`} className="aspect-square w-full rounded-[4px] bg-sand object-contain" />
-          <span className="label absolute top-2.5 left-2.5 rounded-full bg-paper px-2.5 py-0.5 text-ink">Main · label</span>
+          <span className="label absolute top-2.5 left-2.5 rounded-full bg-paper px-2.5 py-0.5 text-ink">Main label</span>
         </div>
       )}
       <div className="grid grid-cols-3 gap-2">
@@ -944,7 +944,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
         <span className={cn('size-2 shrink-0 rounded-full', dirty ? 'bg-cherry' : justSaved ? 'bg-success' : 'bg-line-strong')} />
         <span>
           {statusLine}
-          {!wide && shortWarning && <span className="text-cherry"> · {shortWarning}</span>}
+          {!wide && shortWarning && <span className="text-cherry">, {shortWarning}</span>}
         </span>
       </span>
       {wide && warning && <span className="text-sm text-cherry">{warning}</span>}
@@ -1066,7 +1066,7 @@ function TitleRow({ f, saved, big }: { f: Form; saved: boolean; big?: boolean })
           f.status === 'live' && saved ? 'border-ink bg-ink text-paper' : 'border-line-strong text-ink-2',
         )}
       >
-        {saved ? STATUS_TEXT[f.status] : 'Draft · not saved'}
+        {saved ? STATUS_TEXT[f.status] : 'Draft, not saved'}
       </span>
     </div>
   )

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { WHATSAPP_URL } from '@/lib/contact'
 import { formatIDR } from '@/lib/format'
-import { grindLabel, sizeLabel } from '@/lib/options'
+import { itemLabel } from '@/lib/options'
 import { openSnap } from '@/lib/snap'
 import type { Coffee, Customer, SavedAddress } from '@/types'
 
@@ -175,7 +175,7 @@ export function CheckoutPage() {
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate font-heading text-base font-semibold tracking-[-0.01em]">{coffee.name}</span>
                     <span className="text-[13px] text-ash">
-                      {sizeLabel(line.size)} · {grindLabel(line.grind)} · × {line.qty}
+                      {itemLabel(line.size, line.grind)}, qty {line.qty}
                     </span>
                     {offer.soldOut && <span className="text-[13px] font-semibold text-cherry">Sold out. Remove it in your cart.</span>}
                   </div>
@@ -251,7 +251,7 @@ export function CheckoutPage() {
             <div className="flex flex-col gap-3 rounded-lg border border-dashed border-line-strong bg-band p-5">
               <span className="flex items-center gap-3 font-medium">
                 <Truck aria-hidden className="size-5 text-crema" strokeWidth={1.6} />
-                Live rates · not connected yet
+                Live rates (not connected yet)
               </span>
               <p className="text-[15px] leading-[1.55] text-ink-2">
                 <Ph text="Courier choices and prices for your address appear here. Couriers [to confirm]. Roasting and shipping Monday to Saturday; cut-off [to confirm]." />

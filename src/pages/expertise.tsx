@@ -165,7 +165,7 @@ function RoastCurve() {
         </text>
       </svg>
       <figcaption className="flex justify-between gap-4 font-mono text-[11px] tracking-[0.06em] text-ink/70 uppercase">
-        <span>Bean temp · rate of rise</span>
+        <span>Bean temp and rate of rise</span>
         <span>Illustrative</span>
       </figcaption>
     </figure>

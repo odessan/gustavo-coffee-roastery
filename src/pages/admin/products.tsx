@@ -68,7 +68,7 @@ const price = (p: AdminProduct) => {
   const n = listedPrice(p)
   return n === undefined ? '[Price]' : `from ${formatIDR(n)}`
 }
-const notes = (p: AdminProduct) => p.notes.join(' · ') || '[Tasting notes]'
+const notes = (p: AdminProduct) => p.notes.join(', ') || '[Tasting notes]'
 
 function StockCell({ p, count, short }: { p: AdminProduct; count?: boolean; short?: boolean }) {
   const level = stockLevel(p)
@@ -242,7 +242,7 @@ function DesktopProducts({ products, onDelete }: { products: AdminProduct[]; onD
           </nav>
           <h1 className="text-[44px] leading-[1.05]">Products</h1>
           <p className="text-base text-ink-2">
-            {products.length} products · {live} live, {products.length - live} not on the shop
+            {products.length} products, {live} live, {products.length - live} not on the shop
           </p>
         </div>
         <Link to="/products/new" className={btnInk}>
@@ -431,7 +431,7 @@ function PhoneProducts({ products, onDelete, opener }: { products: AdminProduct[
             <li key={p.slug} className="flex items-center gap-3.5 rounded-[4px] border bg-paper p-3">
               <Label p={p} className="size-19" />
               <Link to={`/products/${p.slug}`} className="flex min-w-0 flex-1 flex-col gap-[3px] text-ink">
-                <span className="truncate text-[13px] text-ash">{[p.region, p.process].filter(Boolean).join(' · ') || '[Origin]'}</span>
+                <span className="truncate text-[13px] text-ash">{[p.region, p.process].filter(Boolean).join(', ') || '[Origin]'}</span>
                 <span className="text-base leading-[1.3] font-semibold">{p.name}</span>
                 <span className="flex items-center justify-between gap-2 pt-1">
                   <span className="font-mono text-[13px] font-medium whitespace-nowrap">{price(p)}</span>

@@ -60,7 +60,7 @@ function RoastSheet() {
           </header>
           <Body orders={orders} />
           <footer className="flex justify-between gap-4 border-t border-line-strong pt-2.5 text-xs text-ink-2">
-            <span>Gustavo Coffee Roastery · Store admin</span>
+            <span>Gustavo Coffee Roastery, Store admin</span>
             <span className="font-mono">Printed {now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
           </footer>
         </article>
@@ -140,7 +140,7 @@ function Body({ orders }: { orders: NonNullable<ReturnType<typeof useAdminOrders
               <div className="flex flex-col border-b border-line-strong pb-1.5">
                 <span className="font-mono text-sm font-medium">{o.id}</span>
                 <span>
-                  {o.customer.name} · {o.customer.city}
+                  {o.customer.name}, {o.customer.city}
                 </span>
               </div>
               {o.lines.map((l, i) => (
@@ -150,7 +150,7 @@ function Body({ orders }: { orders: NonNullable<ReturnType<typeof useAdminOrders
                     {l.name}
                     <br />
                     <span className="text-xs text-ink-2">
-                      {l.size} · {grindShort(l.grind)}
+                      {l.size}, {grindShort(l.grind).toLowerCase()}
                     </span>
                   </span>
                   <span className="font-mono font-medium">×{l.qty}</span>

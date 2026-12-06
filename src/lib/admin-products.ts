@@ -57,17 +57,17 @@ export function shelfLabel(products: AdminProduct[] | undefined, slug: string, s
   const p = products?.find((x) => x.slug === slug)
   const n = p?.sizes[size].stock
   if (!p || n === undefined) return '[Stock count]'
-  if (n < 0) return `${size}: ${n} · short`
-  if (n === 0) return `${size}: 0 · empty`
+  if (n < 0) return `${size}: ${n} (short)`
+  if (n === 0) return `${size}: 0 (empty)`
   const level = stockLevel(p)
-  return level === 'low' || level === 'out' ? `${size}: ${n} · low` : `${size}: ${n}`
+  return level === 'low' || level === 'out' ? `${size}: ${n} (low)` : `${size}: ${n}`
 }
 
 export const restockIntent: { slug?: string } = {}
 
 export const tracked = (products: AdminProduct[]) => products.filter((p) => p.status !== 'draft')
 
-export const origin = (p: AdminProduct) => [p.region, p.country].filter(Boolean).join(' · ')
+export const origin = (p: AdminProduct) => [p.region, p.country].filter(Boolean).join(', ')
 
 export const slugify = (s: string) =>
   s

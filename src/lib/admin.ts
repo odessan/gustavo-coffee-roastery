@@ -6,7 +6,7 @@ export const ADMIN_FLOW: AdminOrderStatus[] = ['paid', 'packed', 'shipped', 'del
 
 export const STATUS_LABEL: Record<AdminOrderStatus, string> = {
   pending: 'Awaiting payment',
-  paid: 'Paid · to pack',
+  paid: 'Paid, to pack',
   packed: 'Packed',
   shipped: 'Shipped',
   delivered: 'Delivered',

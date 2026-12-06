@@ -55,7 +55,7 @@ export function OrderTrackPage() {
             </button>
             <p className="label">
               Order <span className="text-ink">{order.id}</span>
-              {order.sample && ' · Sample order'}
+              {order.sample && ' (sample order)'}
             </p>
             <h1 ref={heading} tabIndex={-1} className="text-[40px] leading-[1.02] tracking-[-0.03em] outline-none md:text-[clamp(44px,4.8vw,72px)]">
               {orderStatusLabel(order.status)}

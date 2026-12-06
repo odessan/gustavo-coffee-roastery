@@ -236,7 +236,7 @@ export function SiteLayout() {
                 <br />
                 WhatsApp +62 877 7748 4358
                 <br />
-                Monday to Saturday · closed Sundays
+                Monday to Saturday, closed Sundays
               </p>
             </div>
             {footer.map((group) => (
