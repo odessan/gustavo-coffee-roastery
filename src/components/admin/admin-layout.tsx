@@ -31,6 +31,7 @@ import { adminSignOut, onAdminSessionExpired } from '@/api/admin'
 import { OrdersProvider, UndoToast, useAdminOrders } from '@/components/admin/orders-provider'
 import { ProductsProvider, useAdminProducts } from '@/components/admin/products-provider'
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { SHOP_URL } from '@/lib/admin-route'
 import { useSheetHistory } from '@/lib/nav'
 import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
@@ -49,7 +50,7 @@ function useSignOut() {
   const navigate = useNavigate()
   return async () => {
     await adminSignOut()
-    navigate('/admin/sign-in', { replace: true })
+    navigate('/sign-in', { replace: true })
   }
 }
 
@@ -76,7 +77,7 @@ function Shell({ session }: { session: AdminSession }) {
   const { pathname } = useLocation()
   const morePage = MORE_PATHS.some((p) => pathname.startsWith(p))
   const wide = useMedia('(min-width: 768px)')
-  const orderPanel = useMatch('/admin/orders/:id') !== null && wide
+  const orderPanel = useMatch('/orders/:id') !== null && wide
   const { revalidate } = useRevalidator()
   useEffect(() => onAdminSessionExpired(() => void revalidate()), [revalidate])
 
@@ -93,7 +94,7 @@ function Shell({ session }: { session: AdminSession }) {
               More
             </button>
           ) : (
-            <NavLink to="/admin" end className="flex min-h-11 items-center">
+            <NavLink to="/" end className="flex min-h-11 items-center">
               <img src="/images/logo.webp" alt="Gustavo Coffee Roastery, admin home" className="h-[34px] w-auto" />
             </NavLink>
           )}
@@ -139,26 +140,26 @@ function useCounts() {
 type Item = { to: string; label: string; icon: ComponentType<{ className?: string }>; end?: boolean }
 
 const GROUPS: { label: string; items: Item[] }[] = [
-  { label: 'Overview', items: [{ to: '/admin', label: 'Roast day', icon: LayoutDashboard, end: true }] },
+  { label: 'Overview', items: [{ to: '/', label: 'Roast day', icon: LayoutDashboard, end: true }] },
   {
     label: 'Catalogue',
     items: [
-      { to: '/admin/products', label: 'Products', icon: Bean },
-      { to: '/admin/categories', label: 'Categories', icon: Tag },
-      { to: '/admin/inventory', label: 'Inventory', icon: Package },
+      { to: '/products', label: 'Products', icon: Bean },
+      { to: '/categories', label: 'Categories', icon: Tag },
+      { to: '/inventory', label: 'Inventory', icon: Package },
     ],
   },
   {
     label: 'Sales',
     items: [
-      { to: '/admin/orders', label: 'Orders', icon: ReceiptText },
-      { to: '/admin/wholesale', label: 'Wholesale', icon: Handshake },
+      { to: '/orders', label: 'Orders', icon: ReceiptText },
+      { to: '/wholesale', label: 'Wholesale', icon: Handshake },
     ],
   },
   {
     label: 'Store',
     items: [
-      { to: '/admin/settings', label: 'Settings', icon: SlidersHorizontal },
+      { to: '/settings', label: 'Settings', icon: SlidersHorizontal },
     ],
   },
 ]
@@ -175,7 +176,7 @@ function Sidebar({ session }: { session: AdminSession }) {
   return (
     <aside className="hidden flex-col gap-3 border-b bg-paper p-4 md:flex sidebar:sticky sidebar:top-0 sidebar:h-dvh sidebar:w-66 sidebar:shrink-0 sidebar:gap-9 sidebar:overflow-y-auto sidebar:border-r sidebar:border-b-0 sidebar:px-5 sidebar:pt-7 sidebar:pb-2">
       <div className="flex items-center justify-between gap-3 px-1">
-        <NavLink to="/admin" end className="flex min-h-11 items-center">
+        <NavLink to="/" end className="flex min-h-11 items-center">
           <img src="/images/logo.webp" alt="Gustavo Coffee Roastery, admin home" className="h-[38px] w-auto sidebar:h-[46px]" />
         </NavLink>
         <span className="label rounded-full border border-line-strong px-2.5 py-1 text-ink-2">Admin</span>
@@ -199,7 +200,7 @@ function Sidebar({ session }: { session: AdminSession }) {
       </nav>
       <div className="flex items-center gap-4 sidebar:mt-auto sidebar:flex-col sidebar:items-stretch sidebar:gap-4">
         <a
-          href="/"
+          href={SHOP_URL}
           target="_blank"
           rel="noopener"
           className="flex min-h-11 shrink-0 items-center gap-2 rounded-[4px] border px-3 text-sm font-medium text-ink hover:bg-sand"
@@ -270,15 +271,15 @@ function TabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: () => void })
       aria-label="Admin"
       className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-paper px-2 pt-1.5 pb-[max(8px,env(safe-area-inset-bottom))] md:hidden"
     >
-      <NavLink to="/admin" end className={tab}>
+      <NavLink to="/" end className={tab}>
         <LayoutDashboard className="size-[22px]" />
         Home
       </NavLink>
-      <NavLink to="/admin/products" className={tab}>
+      <NavLink to="/products" className={tab}>
         <Bean className="size-[22px]" />
         Products
       </NavLink>
-      <NavLink to="/admin/orders" className={tab}>
+      <NavLink to="/orders" className={tab}>
         <ReceiptText className="size-[22px]" />
         Orders
         {!!toPack && (
@@ -288,7 +289,7 @@ function TabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: () => void })
           </span>
         )}
       </NavLink>
-      <NavLink to="/admin/inventory" className={tab}>
+      <NavLink to="/inventory" className={tab}>
         <Package className="size-[22px]" />
         Inventory
       </NavLink>
@@ -300,12 +301,12 @@ function TabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: () => void })
   )
 }
 
-const MORE_PATHS = ['/admin/categories', '/admin/wholesale', '/admin/settings']
+const MORE_PATHS = ['/categories', '/wholesale', '/settings']
 
 const moreLinks: Item[] = [
-  { to: '/admin/categories', label: 'Categories', icon: Tag },
-  { to: '/admin/wholesale', label: 'Wholesale', icon: Handshake },
-  { to: '/admin/settings', label: 'Settings', icon: SlidersHorizontal },
+  { to: '/categories', label: 'Categories', icon: Tag },
+  { to: '/wholesale', label: 'Wholesale', icon: Handshake },
+  { to: '/settings', label: 'Settings', icon: SlidersHorizontal },
 ]
 
 const moreRow = 'flex min-h-15 w-full items-center gap-3.5 border-t border-sand pr-2 pl-1 text-base font-medium text-ink'
@@ -341,7 +342,7 @@ function MoreSheet({ open, setOpen, session }: { open: boolean; setOpen: (o: boo
               <ChevronRight className="size-[18px] text-ash" />
             </NavLink>
           ))}
-          <a href="/" target="_blank" rel="noopener" className={moreRow}>
+          <a href={SHOP_URL} target="_blank" rel="noopener" className={moreRow}>
             <span className="flex size-10 shrink-0 items-center justify-center rounded-[4px] bg-stone">
               <Store className="size-5" />
             </span>

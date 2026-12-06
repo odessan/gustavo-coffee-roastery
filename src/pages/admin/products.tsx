@@ -95,7 +95,7 @@ function ShopSwitch({ p, onToggle }: { p: AdminProduct; onToggle: () => void }) 
     return (
       <span className="flex items-center gap-2.5">
         <span className="rounded-full border border-dashed border-line-strong px-2 py-px font-mono text-[11px] tracking-[0.06em] text-ink-2 uppercase">Draft</span>
-        <Link to={`/admin/products/${p.slug}`} className="flex min-h-11 items-center text-[13px] font-medium text-ink-2 underline underline-offset-3 hover:text-ink">
+        <Link to={`/products/${p.slug}`} className="flex min-h-11 items-center text-[13px] font-medium text-ink-2 underline underline-offset-3 hover:text-ink">
           Finish<span className="sr-only"> {p.name}</span>
         </Link>
       </span>
@@ -196,7 +196,7 @@ function NoMatch({ phone }: { phone?: boolean }) {
         <button type="button" onClick={() => set('q', '', '')} className={cn(btnGhost, 'mt-2 min-h-12 px-5 text-[15px]')}>
           Clear search
         </button>
-        <Link to="/admin/products/new" className="flex min-h-11 items-center font-medium text-cherry underline underline-offset-3 hover:text-ink">
+        <Link to="/products/new" className="flex min-h-11 items-center font-medium text-cherry underline underline-offset-3 hover:text-ink">
           Add a new coffee
         </Link>
       </div>
@@ -235,7 +235,7 @@ function DesktopProducts({ products, onDelete }: { products: AdminProduct[]; onD
       <header className="flex flex-wrap items-end justify-between gap-6">
         <div className="flex flex-col gap-2.5">
           <nav aria-label="Breadcrumb" className="text-sm text-ash">
-            <Link to="/admin" className="text-ash underline underline-offset-3 hover:text-ink">
+            <Link to="/" className="text-ash underline underline-offset-3 hover:text-ink">
               Admin
             </Link>{' '}
             / Catalogue
@@ -245,7 +245,7 @@ function DesktopProducts({ products, onDelete }: { products: AdminProduct[]; onD
             {products.length} products · {live} live, {products.length - live} not on the shop
           </p>
         </div>
-        <Link to="/admin/products/new" className={btnInk}>
+        <Link to="/products/new" className={btnInk}>
           <Plus className="size-[18px]" />
           Add coffee
         </Link>
@@ -297,7 +297,7 @@ function DesktopProducts({ products, onDelete }: { products: AdminProduct[]; onD
                   </div>
                 </div>
                 <div className="flex border-t border-sand">
-                  <Link to={`/admin/products/${p.slug}`} className="flex min-h-12 flex-1 items-center justify-center border-r border-sand text-sm font-semibold text-ink hover:bg-stone">
+                  <Link to={`/products/${p.slug}`} className="flex min-h-12 flex-1 items-center justify-center border-r border-sand text-sm font-semibold text-ink hover:bg-stone">
                     Edit<span className="sr-only"> {p.name}</span>
                   </Link>
                   <button type="button" aria-haspopup="dialog" onClick={() => onDelete(p)} className="min-h-12 flex-1 text-sm font-semibold text-cherry hover:bg-stone">
@@ -334,7 +334,7 @@ function DesktopProducts({ products, onDelete }: { products: AdminProduct[]; onD
                       <Label p={p} className="size-12" />
                       <div className="flex min-w-0 flex-col">
                         <div className="flex min-w-0 items-center gap-2">
-                          <Link to={`/admin/products/${p.slug}`} className="truncate text-[15px] font-semibold text-ink hover:underline">
+                          <Link to={`/products/${p.slug}`} className="truncate text-[15px] font-semibold text-ink hover:underline">
                             {p.name}
                           </Link>
                           {p.isNew && <span className="label shrink-0 rounded-full border border-line-strong px-1.5 leading-4 text-ink-2">New</span>}
@@ -377,7 +377,7 @@ function DesktopProducts({ products, onDelete }: { products: AdminProduct[]; onD
                       <ShopSwitch p={p} onToggle={() => toggleShop(p)} />
                     </div>
                     <div role="cell" className="flex justify-end">
-                      <Link to={`/admin/products/${p.slug}`} aria-label={`Edit ${p.name}`} className={cn(iconBtn, 'text-ash hover:text-ink')}>
+                      <Link to={`/products/${p.slug}`} aria-label={`Edit ${p.name}`} className={cn(iconBtn, 'text-ash hover:text-ink')}>
                         <Pencil className="size-4" />
                       </Link>
                       <button type="button" aria-label={`Delete ${p.name}`} aria-haspopup="dialog" onClick={() => onDelete(p)} className={cn(iconBtn, 'text-ash hover:text-cherry')}>
@@ -394,7 +394,7 @@ function DesktopProducts({ products, onDelete }: { products: AdminProduct[]; onD
           <span>
             Showing <strong className="font-semibold text-ink">{rows.length}</strong> of {products.length}
           </span>
-          <Link to="/admin/inventory" className="flex min-h-11 items-center text-[13px] font-medium text-cherry underline underline-offset-3 hover:text-ink">
+          <Link to="/inventory" className="flex min-h-11 items-center text-[13px] font-medium text-cherry underline underline-offset-3 hover:text-ink">
             Stock by size in Inventory
           </Link>
         </div>
@@ -412,7 +412,7 @@ function PhoneProducts({ products, onDelete, opener }: { products: AdminProduct[
     <div className="flex flex-col gap-4 pt-6">
       <div className="flex items-center justify-between px-6">
         <h1 className="text-4xl leading-[1.1]">Products</h1>
-        <Link to="/admin/products/new" aria-label="Add coffee" className="flex size-12 items-center justify-center rounded-full bg-ink text-stone">
+        <Link to="/products/new" aria-label="Add coffee" className="flex size-12 items-center justify-center rounded-full bg-ink text-stone">
           <Plus className="size-5" />
         </Link>
       </div>
@@ -430,7 +430,7 @@ function PhoneProducts({ products, onDelete, opener }: { products: AdminProduct[
           {rows.map((p) => (
             <li key={p.slug} className="flex items-center gap-3.5 rounded-[4px] border bg-paper p-3">
               <Label p={p} className="size-19" />
-              <Link to={`/admin/products/${p.slug}`} className="flex min-w-0 flex-1 flex-col gap-[3px] text-ink">
+              <Link to={`/products/${p.slug}`} className="flex min-w-0 flex-1 flex-col gap-[3px] text-ink">
                 <span className="truncate text-[13px] text-ash">{[p.region, p.process].filter(Boolean).join(' · ') || '[Origin]'}</span>
                 <span className="text-base leading-[1.3] font-semibold">{p.name}</span>
                 <span className="flex items-center justify-between gap-2 pt-1">
@@ -485,7 +485,7 @@ function ActionsSheet({ product, setProduct, onDelete }: { product?: AdminProduc
         </div>
         {p && (
           <div className="flex flex-col">
-            <Link to={`/admin/products/${p.slug}`} className={sheetRow}>
+            <Link to={`/products/${p.slug}`} className={sheetRow}>
               <Pencil className="size-5" />
               Edit
             </Link>

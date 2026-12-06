@@ -25,13 +25,13 @@ function useOrderNav(id: string) {
     return listed.includes(id) ? listed : orders!.map((o) => o.id)
   })
   const pos = ids.indexOf(id)
-  const listUrl = `/admin/orders${search}`
+  const listUrl = `/orders${search}`
   return {
     pos,
     total: ids.length,
     listUrl,
     go: (step: number) =>
-      navigate(`/admin/orders/${ids[pos + step]}${search}`, { replace: true, state, preventScrollReset: true }),
+      navigate(`/orders/${ids[pos + step]}${search}`, { replace: true, state, preventScrollReset: true }),
     close: () => (state?.fromList ? navigate(-1) : navigate(listUrl, { replace: true, preventScrollReset: true })),
   }
 }
@@ -62,7 +62,7 @@ export function OrderPage() {
     return (
       <div className="flex flex-col items-start gap-4 p-6">
         <h1 className="text-3xl">Order not found</h1>
-        <Link to="/admin/orders" className="min-h-11 content-center font-semibold text-cherry underline underline-offset-3">
+        <Link to="/orders" className="min-h-11 content-center font-semibold text-cherry underline underline-offset-3">
           Back to orders
         </Link>
       </div>

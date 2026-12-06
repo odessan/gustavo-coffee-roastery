@@ -465,7 +465,7 @@ function Editor({
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-3">
           <span className="text-sm font-semibold">Coffees in this category</span>
-          <Link to={`/admin/products?category=${cur.id}`} className="flex min-h-11 items-center text-sm font-medium text-cherry underline underline-offset-3">
+          <Link to={`/products?category=${cur.id}`} className="flex min-h-11 items-center text-sm font-medium text-cherry underline underline-offset-3">
             All products
           </Link>
         </div>
@@ -476,7 +476,7 @@ function Editor({
               return (
                 <li key={p.slug} className="flex items-center gap-3 border-t border-sand py-1.5">
                   <Label p={p} className="size-10" />
-                  <Link to={`/admin/products/${p.slug}`} className="flex min-h-11 min-w-0 flex-1 items-center font-medium hover:underline">
+                  <Link to={`/products/${p.slug}`} className="flex min-h-11 min-w-0 flex-1 items-center font-medium hover:underline">
                     {p.name}
                   </Link>
                   <span

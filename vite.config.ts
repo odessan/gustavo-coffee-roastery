@@ -1,10 +1,22 @@
 import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+
+export const htmlEntry = (file: string): Plugin => ({
+  name: 'html-entry',
+  configureServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      const url = req.url?.split('?')[0] ?? ''
+      const page = !/\.\w+$/.test(url) || url.endsWith('.html')
+      if (req.headers.accept?.includes('text/html') && page && !url.startsWith('/api')) req.url = file
+      next()
+    })
+  },
+})
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), htmlEntry('/index.html')],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),

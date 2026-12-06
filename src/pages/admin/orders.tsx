@@ -90,7 +90,7 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
       <header className="flex flex-wrap items-end justify-between gap-6">
         <div className="flex flex-col gap-2.5">
           <nav aria-label="Breadcrumb" className="text-sm text-ash">
-            <Link to="/admin" className="text-ash underline underline-offset-3 hover:text-ink">
+            <Link to="/" className="text-ash underline underline-offset-3 hover:text-ink">
               Admin
             </Link>{' '}
             / Sales
@@ -115,7 +115,7 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
             <h2 id="q-h" className="text-[22px]">
               To pack: {plural(queue.bags, 'bag')} across {plural(queue.orders, 'order')}
             </h2>
-            <Link to="/admin" className="text-sm font-medium underline underline-offset-3">
+            <Link to="/" className="text-sm font-medium underline underline-offset-3">
               Open Roast day
             </Link>
           </div>
@@ -241,7 +241,7 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
                       <span className="sr-only">Select {o.id}</span>
                     </label>
                     <Link
-                      to={`/admin/orders/${o.id}${search}`}
+                      to={`/orders/${o.id}${search}`}
                       state={{ fromList: true }}
                       preventScrollReset
                       data-order={o.id}
@@ -333,7 +333,7 @@ function PhoneOrders({ orders }: { orders: AdminOrder[] }) {
       <ul className="flex flex-col gap-3 px-4">
         {visible.map((o) => {
           const left = untickedCount(o, ticks)
-          const href = `/admin/orders/${o.id}${search}`
+          const href = `/orders/${o.id}${search}`
           return (
             <li key={o.id} className="flex flex-col gap-3.5 rounded-[4px] border bg-paper p-4">
               <div className="flex items-center justify-between gap-2">

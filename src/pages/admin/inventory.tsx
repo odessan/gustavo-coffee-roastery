@@ -141,7 +141,7 @@ function DesktopInventory({ all, rows, show, filters, history, onAdjust, onBatch
       <header className="flex flex-wrap items-end justify-between gap-6">
         <div className="flex flex-col gap-2.5">
           <nav aria-label="Breadcrumb" className="text-sm text-ash">
-            <Link to="/admin" className="text-ash underline underline-offset-3 hover:text-ink">
+            <Link to="/" className="text-ash underline underline-offset-3 hover:text-ink">
               Admin
             </Link>{' '}
             / Catalogue
@@ -167,7 +167,7 @@ function DesktopInventory({ all, rows, show, filters, history, onAdjust, onBatch
             <span className="text-[13px] text-ash">{k.note}</span>
           </div>
         ))}
-        <Link to="/admin" className="flex flex-col gap-1.5 border-l px-6 py-5 transition-colors duration-150 hover:bg-stone max-xl:border-t">
+        <Link to="/" className="flex flex-col gap-1.5 border-l px-6 py-5 transition-colors duration-150 hover:bg-stone max-xl:border-t">
           <span className="text-[13px] text-ink-2">To pack today</span>
           <span className="font-heading text-[26px] leading-[1.1] tracking-[-0.025em]">{toPack === undefined ? '–' : plural(toPack, 'bag')}</span>
           <span className="text-[13px] text-cherry underline underline-offset-3">Open the roast sheet</span>
@@ -208,7 +208,7 @@ function DesktopInventory({ all, rows, show, filters, history, onAdjust, onBatch
                   <div role="cell" className="relative flex min-w-0 items-center gap-3.5">
                     {p.image ? <Thumb src={p.image} className="size-11" /> : <span className="size-11 shrink-0 rounded-[4px] border border-dashed border-line-strong bg-sand" />}
                     <span className="flex min-w-0 flex-col">
-                      <Link to={`/admin/products/${p.slug}`} className="truncate font-semibold text-ink after:absolute after:inset-0 hover:underline hover:underline-offset-3">
+                      <Link to={`/products/${p.slug}`} className="truncate font-semibold text-ink after:absolute after:inset-0 hover:underline hover:underline-offset-3">
                         {p.name}
                       </Link>
                       <span className="truncate text-[13px] text-ash">{origin(p) || '[Origin]'}</span>

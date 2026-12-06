@@ -121,7 +121,7 @@ export function ProductFormPage() {
       <div className="mx-auto flex max-w-[560px] flex-col items-start gap-4 px-6 pt-16 pb-30">
         <h1 className="text-4xl">Coffee not found</h1>
         <p className="text-ink-2">There is no coffee at /coffee/{slug}. It may have been deleted or renamed.</p>
-        <Link to="/admin/products" className={btnInk}>
+        <Link to="/products" className={btnInk}>
           All products
         </Link>
       </div>
@@ -145,7 +145,7 @@ const errText = 'flex items-center gap-1.5 text-[13px] text-cherry'
 function ProductForm({ product, products }: { product?: AdminProduct; products: AdminProduct[] }) {
   const { save, remove, notify, categories } = useAdminProducts()
   const navigate = useNavigate()
-  const back = useBack('/admin/products')
+  const back = useBack('/products')
   const [params] = useSearchParams()
   const wide = useMedia('(min-width: 768px)')
   const [baseline, setBaseline] = useState(() => toForm(product))
@@ -237,7 +237,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
     setBaseline(next)
     if (mode !== 'publish' && product?.slug === slug) setDone(mode)
     else notify(mode === 'publish' ? `${next.name.trim()} is live on the shop` : mode === 'draft' ? `${next.name.trim()} saved as a draft` : `${next.name.trim()} saved`)
-    if (product?.slug !== slug) navigate(`/admin/products/${slug}`, { replace: true, state: { skipGuard: true } })
+    if (product?.slug !== slug) navigate(`/products/${slug}`, { replace: true, state: { skipGuard: true } })
   }
 
   const go = (id: string) => {
@@ -277,7 +277,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
   const header = wide ? (
     <header className="flex flex-col gap-3.5">
       <Link
-        to="/admin/products"
+        to="/products"
         onClick={(e) => {
           e.preventDefault()
           back()
@@ -982,7 +982,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
         onClose={() => setConfirm(undefined)}
         onOk={() => {
           setConfirm(undefined)
-          Promise.resolve(navigate('/admin/products', { replace: true, state: { skipGuard: true } })).then(() => remove(product!))
+          Promise.resolve(navigate('/products', { replace: true, state: { skipGuard: true } })).then(() => remove(product!))
         }}
       />
       <LeaveGuard when={dirty} text={`Your changes to ${name} aren’t saved yet. If you leave, they’re lost.`} />

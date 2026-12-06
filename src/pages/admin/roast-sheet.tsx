@@ -32,7 +32,7 @@ function RoastSheet() {
     <div className="admin roast-print min-h-dvh bg-stone text-ink print:bg-white">
       <NoIndex />
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-paper px-3 py-2 print:hidden">
-        <Link to="/admin" className="flex min-h-11 items-center gap-2 rounded-[4px] px-3 font-medium">
+        <Link to="/" className="flex min-h-11 items-center gap-2 rounded-[4px] px-3 font-medium">
           <ArrowLeft className="size-[18px]" />
           Roast day
         </Link>

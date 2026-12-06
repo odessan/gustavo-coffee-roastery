@@ -5,6 +5,7 @@ const secret =
   (console.warn('LINK_SECRET is not set: order links in emails stop working when the server restarts.'), randomBytes(32).toString('hex'));
 
 export const siteUrl = () => (process.env.SITE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
+export const adminUrl = () => (process.env.ADMIN_URL ?? 'http://admin.localhost:5174').replace(/\/$/, '');
 
 export const orderKey = (id: string) => createHmac('sha256', secret).update(`order:${id}`).digest('base64url');
 

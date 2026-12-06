@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, useLocation, useRouteError } from 'react-router'
+import { Link, useRouteError } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -8,9 +8,8 @@ const RELOADED = 'gustavo-chunk-reload'
 const isStaleChunk = (error: unknown) =>
   error instanceof TypeError && /dynamically imported module|module script|Importing a module/i.test(error.message)
 
-export function RouteError() {
+export function RouteError({ back = 'Back to the home page', className }: { back?: string; className?: string }) {
   const error = useRouteError()
-  const admin = useLocation().pathname.startsWith('/admin')
   const stale = isStaleChunk(error)
 
   useEffect(() => {
@@ -26,7 +25,7 @@ export function RouteError() {
       role="alert"
       className={cn(
         'mx-auto flex min-h-[60svh] max-w-[480px] flex-col items-center justify-center gap-3 px-6 py-16 text-center text-ink md:py-24',
-        admin && 'admin',
+        className,
       )}
     >
       <h1 className="text-[34px] leading-[1.05] tracking-[-0.02em] md:text-[44px]">
@@ -41,8 +40,8 @@ export function RouteError() {
       <Button className="mt-2 h-12 px-5 text-[15px]" onClick={() => location.reload()}>
         Reload
       </Button>
-      <Link to={admin ? '/admin' : '/'} reloadDocument className="flex min-h-11 items-center text-sm underline underline-offset-4">
-        {admin ? 'Back to Roast day' : 'Back to the home page'}
+      <Link to="/" reloadDocument className="flex min-h-11 items-center text-sm underline underline-offset-4">
+        {back}
       </Link>
     </section>
   )

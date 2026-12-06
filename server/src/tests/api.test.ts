@@ -10,6 +10,7 @@ import { limits } from '../models/limit.ts'
 import { orders } from '../models/order.ts'
 import { products } from '../models/product.ts'
 import { resets } from '../models/reset.ts'
+import { sameOrigin } from '../middlewares/same-origin.ts'
 import { api } from '../routes/index.ts'
 import { hashPassword } from '../utils/password.ts'
 
@@ -96,6 +97,40 @@ test('every admin route refuses signed-out visitors and customers', async () => 
 test('writes from another site are blocked', async () => {
   const res = await call('/admin/stock', 'POST', { moves: [], reason: 'x' }, { origin: 'https://evil.example' })
   assert.equal(res.status, 403)
+})
+
+const adminSite = process.env.ADMIN_URL ? new URL(process.env.ADMIN_URL).origin : undefined
+const needsAdminUrl = { skip: adminSite ? false : 'set ADMIN_URL (same as the API) to test the admin site origin' }
+
+test('the admin site can write to the admin API', needsAdminUrl, async () => {
+  const res = await call('/admin/stock', 'POST', { moves: [], reason: 'x' }, { origin: adminSite! })
+  assert.notEqual(res.status, 403)
+})
+
+test('in production the admin API refuses every origin but the admin site', needsAdminUrl, () => {
+  const status = (path: string, origin?: string, method = 'GET') => {
+    const req = { method, path, get: (name: string) => (name === 'origin' ? origin : '127.0.0.1:3001') }
+    try {
+      sameOrigin(req as never, {} as never, () => {})
+      return 200
+    } catch (err) {
+      return (err as { status: number }).status
+    }
+  }
+  const was = process.env.NODE_ENV
+  process.env.NODE_ENV = 'production'
+  try {
+    assert.equal(status('/admin/orders', 'https://shop.example'), 403)
+    assert.equal(status('/ADMIN/orders', 'https://shop.example'), 403)
+    assert.equal(status('/admin/session', 'https://evil.example', 'POST'), 403)
+    assert.equal(status('/admin/orders', adminSite), 200)
+    assert.equal(status('/admin/stock', adminSite, 'POST'), 200)
+    assert.equal(status('/admin/orders'), 200)
+    assert.equal(status('/products', 'https://shop.example'), 200)
+  } finally {
+    if (was === undefined) delete process.env.NODE_ENV
+    else process.env.NODE_ENV = was
+  }
 })
 
 test('public catalog lists only live coffees with a category', async () => {

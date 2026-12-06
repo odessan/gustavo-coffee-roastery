@@ -11,7 +11,7 @@ export function AdminNotFoundPage() {
       <p className="max-w-prose text-ink-2">
         Nothing in the admin lives at <code className="font-mono text-sm break-all text-ink">{pathname}</code>.
       </p>
-      <Link to="/admin" className={btnInk}>
+      <Link to="/" className={btnInk}>
         Back to Roast day
       </Link>
     </div>

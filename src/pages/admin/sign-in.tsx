@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { adminSignIn, isEmail, requestAdminPasswordReset, setAdminPassword } from '@/api/admin'
 import { NoIndex } from '@/components/admin/admin-layout'
-import { useAdminTitle } from '@/lib/admin-route'
+import { sameSitePath, SHOP_URL, useAdminTitle } from '@/lib/admin-route'
 import { Input } from '@/components/ui/input'
 import { fieldClass } from '@/lib/admin'
 
@@ -71,8 +71,7 @@ export function SignInPage() {
     if (!isEmail(email) || !password) return setTried(true)
     attempt(async () => {
       await adminSignIn(email, password, keep)
-      const next = params.get('next')
-      navigate(next?.startsWith('/admin') ? next : '/admin', { replace: true })
+      navigate(sameSitePath(params.get('next')), { replace: true })
     })
   }
 
@@ -91,7 +90,7 @@ export function SignInPage() {
     attempt(async () => {
       await setAdminPassword(resetToken, password)
       setResetToken('')
-      navigate('/admin/sign-in', { replace: true })
+      navigate('/sign-in', { replace: true })
       go('done')
     })
   }
@@ -257,7 +256,7 @@ export function SignInPage() {
           </>
         )}
       </main>
-      <a href="/" className="flex min-h-11 items-center text-sm font-medium text-cherry underline underline-offset-3 hover:text-ink">
+      <a href={SHOP_URL} className="flex min-h-11 items-center text-sm font-medium text-cherry underline underline-offset-3 hover:text-ink">
         Back to the shop
       </a>
     </div>

@@ -62,11 +62,11 @@ function DesktopDashboard({ orders }: { orders: AdminOrder[] }) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <SampleChip>Sample orders</SampleChip>
-          <Link to="/admin/products/new" className={btnGhost}>
+          <Link to="/products/new" className={btnGhost}>
             <Plus className="size-[18px]" />
             Add coffee
           </Link>
-          <Link to="/admin/roast-sheet" className={btnInk}>
+          <Link to="/roast-sheet" className={btnInk}>
             <Printer className="size-[18px]" />
             Print roast sheet
           </Link>
@@ -133,7 +133,7 @@ function DesktopDashboard({ orders }: { orders: AdminOrder[] }) {
                     </span>
                     <span role="cell" className="flex flex-wrap gap-x-3">
                       {r.orderIds.map((id) => (
-                        <Link key={id} to={`/admin/orders/${id}`} className={cn(link, 'hit relative font-mono text-[13px]')}>
+                        <Link key={id} to={`/orders/${id}`} className={cn(link, 'hit relative font-mono text-[13px]')}>
                           {id}
                         </Link>
                       ))}
@@ -162,7 +162,7 @@ function DesktopDashboard({ orders }: { orders: AdminOrder[] }) {
                 [Client decision: roast to order, or pull from shelf stock]
               </span>
             </div>
-            <Link to="/admin/orders?status=paid" className={btnInk}>
+            <Link to="/orders?status=paid" className={btnInk}>
               Mark orders packed
             </Link>
           </div>
@@ -182,7 +182,7 @@ function DesktopDashboard({ orders }: { orders: AdminOrder[] }) {
             <h2 id="act-h" className="text-[22px]">
               Recent activity
             </h2>
-            <Link to="/admin/orders" className={cn(link, 'hit relative text-sm')}>
+            <Link to="/orders" className={cn(link, 'hit relative text-sm')}>
               All orders
             </Link>
           </div>
@@ -227,10 +227,10 @@ function EmptySheet() {
         <h3 className="text-[22px]">Nothing to roast or pack yet</h3>
         <p className="max-w-[420px] text-ink-2">New paid orders show up here, grouped by coffee, size and grind. Good time to roast for the shelf.</p>
         <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-          <Link to="/admin/inventory" className={btnInk}>
+          <Link to="/inventory" className={btnInk}>
             Log a roast batch
           </Link>
-          <Link to="/admin/orders" className={btnGhost}>
+          <Link to="/orders" className={btnGhost}>
             See recent orders
           </Link>
         </div>
@@ -330,7 +330,7 @@ function Restock({ phone }: { phone?: boolean }) {
         <h2 id="att-h" className="text-[22px]">
           Restock
         </h2>
-        <Link to="/admin/inventory" className={cn(link, 'flex min-h-11 items-center text-sm')}>
+        <Link to="/inventory" className={cn(link, 'flex min-h-11 items-center text-sm')}>
           Inventory
         </Link>
       </div>
@@ -350,7 +350,7 @@ function Restock({ phone }: { phone?: boolean }) {
                     <span className="text-[13px] text-ink-2">{plural(stockTotal(p)!, 'bag')} left, all sizes</span>
                   </span>
                 </div>
-                <Link to="/admin/inventory" onClick={() => (restockIntent.slug = p.slug)} className={cn(btnGhost, 'shrink-0 px-3.5 text-[13px]')}>
+                <Link to="/inventory" onClick={() => (restockIntent.slug = p.slug)} className={cn(btnGhost, 'shrink-0 px-3.5 text-[13px]')}>
                   Restock<span className="sr-only"> {p.name}</span>
                 </Link>
               </li>
@@ -394,7 +394,7 @@ function Activity({ orders, phone }: { orders: AdminOrder[]; phone?: boolean }) 
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
               <span>
-                <Link to={`/admin/orders/${o.id}`} className="hit relative font-semibold text-ink underline-offset-3 hover:underline">
+                <Link to={`/orders/${o.id}`} className="hit relative font-semibold text-ink underline-offset-3 hover:underline">
                   Order {o.id}
                 </Link>{' '}
                 {EVENT[s].verb} {o.customer.name}
@@ -495,7 +495,7 @@ function PhoneDashboard({ orders }: { orders: AdminOrder[] }) {
               </li>
             ))}
           </ul>
-          <Link to="/admin/orders?status=paid" className="flex min-h-13 items-center justify-center rounded-[4px] bg-stone font-semibold text-ink">
+          <Link to="/orders?status=paid" className="flex min-h-13 items-center justify-center rounded-[4px] bg-stone font-semibold text-ink">
             Start packing
           </Link>
         </section>
@@ -525,7 +525,7 @@ function PhoneDashboard({ orders }: { orders: AdminOrder[] }) {
           <h2 id="mr-h" className="text-[22px]">
             Recent activity
           </h2>
-          <Link to="/admin/orders" className={cn(link, 'flex min-h-11 items-center text-sm')}>
+          <Link to="/orders" className={cn(link, 'flex min-h-11 items-center text-sm')}>
             All orders
           </Link>
         </div>

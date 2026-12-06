@@ -3,7 +3,7 @@ import { customerSessions, customers } from '../models/customer.ts';
 import { resets, type ResetKind } from '../models/reset.ts';
 import { newToken, tokenId } from '../utils/cookies.ts';
 import { limiter } from '../utils/limiter.ts';
-import { siteUrl } from '../utils/links.ts';
+import { adminUrl, siteUrl } from '../utils/links.ts';
 import { hashPassword } from '../utils/password.ts';
 import { Problem } from '../utils/problem.ts';
 import { passwordReset } from './email.ts';
@@ -24,7 +24,7 @@ export async function requestReset(kind: ResetKind, email: string, ip: string) {
 
   const token = newToken();
   await resets.insertOne({ _id: tokenId(token), kind, email, expiresAt: new Date(Date.now() + TTL) });
-  const link = kind === 'admin' ? `${siteUrl()}/admin/sign-in?reset=${token}` : `${siteUrl()}/account?reset=${token}`;
+  const link = kind === 'admin' ? `${adminUrl()}/sign-in?reset=${token}` : `${siteUrl()}/account?reset=${token}`;
   passwordReset(email, link, kind === 'admin');
 }
 
