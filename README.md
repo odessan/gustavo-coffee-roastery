@@ -130,6 +130,8 @@ The shop has no admin routes: `/admin` on the shop is a normal 404, and the shop
 - Production is two static sites plus the API: `dist/` for the shop (gustavocoffeeroastery.com) and `dist-admin/` for the admin (admin.gustavocoffeeroastery.com). Both are client-rendered single-page apps: each host must serve its own `index.html` for every path (SPA fallback), or deep links will 404.
 - Both hosts must route `/api` to the same Express server. The admin session cookie is scoped to the host that set it, so the admin host needs its own `/api` route, not a call across to the shop host.
 - Set `ADMIN_URL` on the API to the admin site's address. Admin password-reset links point there, and with `NODE_ENV=production` any `/api/admin/*` request whose `Origin` isn't `ADMIN_URL` is refused (403).
+- Put an access gate in front of the whole admin host, so only staff ever load it: Cloudflare Access (one-time code to an approved email, free for small teams) is the first choice; an IP allowlist or host basic auth also work. Without it anyone who types the address sees the sign-in page (nothing past it, but the admin's JavaScript is public).
+- On the shop host, block `/api/admin/*` at the proxy, so the admin API is only reachable through the gated admin host.
 - The admin's "View storefront" and "Back to the shop" links use `VITE_SHOP_URL` at build time (default `https://gustavocoffeeroastery.com`; `http://localhost:5173` in dev).
 - Unknown URLs show the site's 404 page, but the server still answers HTTP 200 until there is server rendering or a host rule.
 - For search ranking, plan to move to server rendering or pre-rendering before launch.
