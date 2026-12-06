@@ -175,10 +175,12 @@ export async function saveCategories(categories: AdminCategory[]): Promise<Admin
 export const SETTINGS_FIX = 'Fix the fields marked in red, then save again.'
 
 export function settingsErrors(s: StoreSettings) {
-  const errors: Partial<Record<'name' | 'email' | 'notifyEmail', string>> = {}
+  const errors: Partial<Record<string, string>> = {}
   if (!s.name.trim()) errors.name = 'Enter the store name.'
   if (!isEmail(s.email)) errors.email = 'Enter an email address like name@example.com.'
   if (s.notifyEmail.trim() && !isEmail(s.notifyEmail)) errors.notifyEmail = 'Enter an email address, or leave it empty.'
+  const unnamed = s.zones.find((z) => !z.name.trim())
+  if (unnamed) errors[`zone:${unnamed.id}`] = 'Name this zone, or remove it.'
   return errors
 }
 

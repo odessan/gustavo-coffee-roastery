@@ -1,4 +1,5 @@
 import { useRef, useState, type RefObject } from 'react'
+import { PageLoad } from '@/components/admin/form-parts'
 import { Link } from 'react-router'
 import { EllipsisVertical, LayoutGrid, List, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { ConfirmDialog } from '@/components/admin/confirm-dialog'
@@ -17,12 +18,12 @@ import { cn } from '@/lib/utils'
 import type { AdminProduct } from '@/types'
 
 export function ProductsPage() {
-  const { products } = useAdminProducts()
+  const { products, loadError, retry } = useAdminProducts()
   const wide = useMedia('(min-width: 768px)')
   const [del, setDel] = useState<AdminProduct>()
   const opener = useRef<HTMLElement>(null)
   useAdminTitle('Products')
-  if (!products) return null
+  if (!products) return <PageLoad error={loadError} onRetry={retry} />
   return (
     <>
       {wide ? <DesktopProducts products={products} onDelete={setDel} /> : <PhoneProducts products={products} onDelete={setDel} opener={opener} />}

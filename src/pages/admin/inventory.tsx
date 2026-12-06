@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { PageLoad } from '@/components/admin/form-parts'
 import { Link } from 'react-router'
 import { Plus, X } from 'lucide-react'
 import { SampleChip, Thumb } from '@/components/admin/order-parts'
@@ -50,9 +51,9 @@ const draftFor = (p: AdminProduct, batch: boolean): Draft => ({ slug: p.slug, ba
 const card = 'rounded-[4px] border bg-paper'
 
 export function InventoryPage() {
-  const { products, history } = useAdminProducts()
+  const { products, history, loadError, retry } = useAdminProducts()
   useAdminTitle('Inventory')
-  if (!products || !history) return null
+  if (!products || !history) return <PageLoad error={loadError} onRetry={retry} />
   return <Inventory products={products} history={history} />
 }
 
@@ -386,7 +387,10 @@ function AdjustPanel({ draft, setDraft, products, wide }: { draft?: Draft; setDr
         side={wide ? 'right' : 'bottom'}
         showCloseButton={false}
         aria-describedby={undefined}
-        onOpenAutoFocus={sheet.onOpenAutoFocus}
+        onOpenAutoFocus={() => {
+          setError('')
+          sheet.onOpenAutoFocus()
+        }}
         onCloseAutoFocus={(e) => {
           sheet.onCloseAutoFocus(e)
           if (e.defaultPrevented || !d) return
@@ -591,7 +595,7 @@ function AdjustForm({ d, p, products, wide, error, busy, onChange, onClose, onSa
 
         <div className="flex items-center justify-between gap-3 rounded-[4px] bg-stone px-4 py-3.5">
           <span className="text-sm text-ink-2">{d.batch ? 'Adds to stock' : `${d.size} after saving`}</span>
-          <span className="font-mono text-base font-semibold">{d.batch ? plural(batchTotal, 'bag') : `${before} → ${plural(Math.max(0, after), 'bag')}`}</span>
+          <span className="font-mono text-base font-semibold">{d.batch ? plural(batchTotal, 'bag') : `${before} → ${plural(after, 'bag')}`}</span>
         </div>
         {error && (
           <p role="alert" className="text-sm text-cherry">

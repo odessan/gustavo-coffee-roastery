@@ -7,7 +7,8 @@ import { ConfirmDialog } from '@/components/admin/confirm-dialog'
 import { useAdminOrders } from '@/components/admin/orders-provider'
 import { Select } from '@/components/admin/select'
 import { Input } from '@/components/ui/input'
-import { bagCount, fieldClass, filterOrders, grindShort, itemsTotal, plural, STATUS_LABEL, whenPlaced } from '@/lib/admin'
+import { bagCount, fieldClass, filterOrders, itemsTotal, plural, STATUS_LABEL, whenPlaced } from '@/lib/admin'
+import { grindLabel } from '@/lib/options'
 import { actionBtn, btnInk, packLabel, pillBtn, roastSheet, untickedCount } from '@/lib/admin'
 import { formatIDR } from '@/lib/format'
 import { useMedia } from '@/lib/use-media'
@@ -125,7 +126,7 @@ function DesktopOrders({ orders }: { orders: AdminOrder[] }) {
                 <Thumb src={r.image} className="size-8 rounded-[3px]" />
                 <span>{r.name}</span>
                 <span className="font-mono text-[13px] text-ash">
-                  {r.size}, {grindShort(r.grind).toLowerCase()}
+                  {r.size}, {grindLabel(r.grind).toLowerCase()}
                 </span>
                 <strong className="font-mono font-medium">×{r.n}</strong>
               </li>
@@ -319,7 +320,7 @@ function PhoneOrders({ orders }: { orders: AdminOrder[] }) {
                 <span>
                   {r.name}{' '}
                   <span className="text-[13px] text-ink-2">
-                    {r.size}, {grindShort(r.grind).toLowerCase()}
+                    {r.size}, {grindLabel(r.grind).toLowerCase()}
                   </span>
                 </span>
                 <span className="font-mono font-medium">×{r.n}</span>

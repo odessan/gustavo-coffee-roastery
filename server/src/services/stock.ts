@@ -40,8 +40,11 @@ export async function moveStock(moves: StockMove[], reason: string, allowNegativ
 }
 
 export async function undoStock(ids: string[]) {
+  const at = new Date().toISOString();
   for (const id of ids) {
-    const e = await stock.findOneAndDelete({ id });
-    if (e) await incStock(e.slug, e.size, -e.delta);
+    const e = await stock.findOneAndUpdate({ id, undone: { $ne: true } }, { $set: { undone: true } });
+    if (!e) continue;
+    await incStock(e.slug, e.size, -e.delta);
+    await stock.insertOne({ id: randomUUID(), at, slug: e.slug, name: e.name, size: e.size, delta: -e.delta, reason: `Undo: ${e.reason}` });
   }
 }

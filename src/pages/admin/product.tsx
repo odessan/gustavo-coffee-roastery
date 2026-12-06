@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useNavigation, useParams, useSearchParams } from 'react-router'
+import { PageLoad } from '@/components/admin/form-parts'
+import { Link, useNavigate, useNavigation, useParams } from 'react-router'
+import { ApiError } from '@/api/http'
 import { Check, ChevronLeft, ImagePlus, Plus, TriangleAlert, X } from 'lucide-react'
 import { ConfirmDialog } from '@/components/admin/confirm-dialog'
 import { Select } from '@/components/admin/select'
@@ -111,11 +113,12 @@ async function readLabel(file: File) {
 
 export function ProductFormPage() {
   const { slug } = useParams()
-  const { products } = useAdminProducts()
+  const { products, loadError, retry } = useAdminProducts()
   const navigation = useNavigation()
   const product = products?.find((p) => p.slug === slug)
   useAdminTitle(product?.name ?? (slug ? 'Edit coffee' : 'Add coffee'))
-  if (!products || (slug && !product && navigation.state !== 'idle')) return null
+  if (!products) return <PageLoad error={loadError} onRetry={retry} />
+  if (slug && !product && navigation.state !== 'idle') return null
   if (slug && !product)
     return (
       <div className="mx-auto flex max-w-[560px] flex-col items-start gap-4 px-6 pt-16 pb-30">
@@ -146,7 +149,6 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
   const { save, remove, notify, categories } = useAdminProducts()
   const navigate = useNavigate()
   const back = useBack('/products')
-  const [params] = useSearchParams()
   const wide = useMedia('(min-width: 768px)')
   const [baseline, setBaseline] = useState(() => toForm(product))
   const [f, setForm] = useState(baseline)
@@ -158,7 +160,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
   const [done, setDone] = useState<Mode>()
   const [confirm, setConfirm] = useState<'discard' | 'delete'>()
   const [imgError, setImgError] = useState('')
-  const failNext = useRef(params.get('save') === 'failed')
+  const [failReason, setFailReason] = useState('')
   const summary = useRef<HTMLDivElement>(null)
 
   const up = (patch: Partial<Form>) => setForm((x) => ({ ...x, ...patch }))
@@ -177,8 +179,8 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
   const slug = slugify(f.slug || f.name)
   const slugTaken = !!slug && (slug === 'new' || products.some((p) => p.slug === slug && p.slug !== product?.slug))
   const process = composeProcess(f)
-  const priced = SIZES.filter((s) => f.sizes[s].on && f.sizes[s].price.trim())
-  const unpriced = SIZES.filter((s) => f.sizes[s].on && !f.sizes[s].price.trim())
+  const hasPrice = (s: Size) => f.sizes[s].on && (parseMoney(f.sizes[s].price) ?? 0) > 0
+  const unpriced = SIZES.filter((s) => f.sizes[s].on && !hasPrice(s))
 
   const required: [string, string, boolean, string][] = [
     ['name', 'Product name', !f.name.trim(), 'f-name'],
@@ -190,10 +192,11 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
     ['roast', 'Roast level', !f.roast, 'f-roast'],
     ['notes', 'At least one tasting note', !f.notes.length, 'note-in'],
     ['fams', 'Flavour family', !f.flavorFamilies.length, 'f-fam'],
-    ['price', 'A price for at least one size', !priced.length, 'f-sizes'],
+    ['price', 'A price for the listed (From) size', !hasPrice(f.listed), 'f-sizes'],
     ['image', 'Main image: the label', !f.image, 'f-img'],
   ]
-  const checks = (mode: Mode) => required.filter(([key, , bad]) => bad && (mode === 'publish' || key === 'name' || key === 'slug'))
+  const goesLive = (mode: Mode) => mode === 'publish' || (mode === 'save' && f.status === 'live')
+  const checks = (mode: Mode) => required.filter(([key, , bad]) => bad && (mode === 'publish' || key === 'name' || key === 'slug' || (key === 'price' && goesLive(mode))))
   const missing = tried ? checks(tried) : []
   const err = (key: string) => missing.some(([k]) => k === key)
 
@@ -220,12 +223,9 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
     const next = { ...f, slug, status }
     setBusy(true)
     try {
-      if (failNext.current) {
-        failNext.current = false
-        throw new Error('Save failed')
-      }
       await save(toProduct(next), product?.slug)
-    } catch {
+    } catch (e) {
+      setFailReason(e instanceof ApiError ? e.message : '')
       setFailed(mode)
       return
     } finally {
@@ -599,7 +599,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
           Price and sizes
         </h2>
         <p className="text-[13px] text-ash">
-          {draftMode && <>At least one size needs a price{star}. </>}The shop shows the listed size as “from Rp …”. A size without a price stays off the shop. Old price is optional: leave it empty and the shop shows one price, nothing struck through.
+          {draftMode && <>The listed size needs a price{star}. </>}The shop shows the listed size as “from Rp …”. A size without a price stays off the shop. Old price is optional: leave it empty and the shop shows one price, nothing struck through.
         </p>
       </div>
       <div id="f-sizes" tabIndex={-1} aria-describedby={err('price') ? 'e-price' : undefined} className="flex flex-col">
@@ -614,7 +614,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
         )}
         {SIZES.map((s) => {
           const z = f.sizes[s]
-          const missing = (saved || tried) && z.on && !z.price.trim()
+          const missing = (saved || tried) && z.on && !hasPrice(s)
           const price = (
             <span className={cn(moneyBox, missing && 'border-2 border-cherry')}>
               {wide && rp}
@@ -628,11 +628,15 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
             </span>
           )
           const stock = (
-            <input type="number" min={0} inputMode="numeric" placeholder="[Stock]" aria-label={wide ? `${s} bags in stock` : undefined} value={z.stock} onChange={(e) => upSize(s, { stock: e.target.value })} className={cn(field, 'h-11 w-full px-3 font-mono text-sm md:text-sm')} />
+            <input inputMode="numeric" placeholder="[Stock]" aria-label={wide ? `${s} bags in stock` : undefined} value={z.stock} onChange={(e) => /^\d*$/.test(e.target.value) && upSize(s, { stock: e.target.value })} className={cn(field, 'h-11 w-full px-3 font-mono text-sm md:text-sm')} />
           )
           const tick = (
             <label className="flex min-h-11 items-center gap-2.5 font-semibold">
-              <input type="checkbox" checked={z.on} onChange={() => upSize(s, { on: !z.on })} className="size-5 accent-ink" />
+              <input type="checkbox" checked={z.on} onChange={() => setForm((x) => {
+                const sizes = { ...x.sizes, [s]: { ...x.sizes[s], on: !x.sizes[s].on } }
+                const listed = sizes[x.listed].on ? x.listed : (SIZES.find((o) => sizes[o].on) ?? x.listed)
+                return { ...x, sizes, listed }
+              })} className="size-5 accent-ink" />
               <span className="font-mono text-sm">{s}</span>
               <span className="sr-only">on sale</span>
             </label>
@@ -789,7 +793,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
       <label className="flex flex-col gap-2 border-t border-sand pt-4">
         <span className="text-sm font-semibold">Low-stock alert</span>
         <span className="flex items-center gap-2.5">
-          <input type="number" min={0} inputMode="numeric" value={f.lowStockAlert} onChange={(e) => up({ lowStockAlert: e.target.value })} className={cn(field, 'w-24 font-mono')} />
+          <input inputMode="numeric" value={f.lowStockAlert} onChange={(e) => /^\d*$/.test(e.target.value) && up({ lowStockAlert: e.target.value })} className={cn(field, 'w-24 font-mono')} />
           <span className="text-[13px] text-ash">bags or fewer, all sizes together</span>
         </span>
       </label>
@@ -895,8 +899,8 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
     </>
   )
   const statusLine = dirty ? 'Unsaved changes' : saved ? 'All changes saved' : 'Nothing entered yet'
-  const warning = tried === 'publish' && missing.length ? plural(missing.length, 'required field') + ' left' : saved && unpriced.length ? `${unpriced.join(', ')} ${unpriced.length === 1 ? 'has' : 'have'} no price and stay${unpriced.length === 1 ? 's' : ''} off the shop.` : ''
-  const shortWarning = tried === 'publish' && missing.length ? warning : unpriced.length && saved ? `${plural(unpriced.length, 'size')} ${unpriced.length === 1 ? 'has' : 'have'} no price` : ''
+  const warning = tried && goesLive(tried) && missing.length ? plural(missing.length, 'required field') + ' left' : saved && unpriced.length ? `${unpriced.join(', ')} ${unpriced.length === 1 ? 'has' : 'have'} no price and stay${unpriced.length === 1 ? 's' : ''} off the shop.` : ''
+  const shortWarning = tried && goesLive(tried) && missing.length ? warning : unpriced.length && saved ? `${plural(unpriced.length, 'size')} ${unpriced.length === 1 ? 'has' : 'have'} no price` : ''
   const actions = draftMode ? (
     <>
       {(wide || saved) && (
@@ -927,7 +931,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
       <TriangleAlert className="size-[22px] shrink-0 text-cherry" />
       <span className="flex flex-[1_1_calc(100%-42px)] flex-col gap-0.5">
         <strong className="font-semibold">Save failed, try again</strong>
-        <span className="text-sm text-ink-2">{name} wasn’t saved. Your changes are still on this page.</span>
+        <span className="text-sm text-ink-2">{failReason || `${name} wasn’t saved.`} Your changes are still on this page.</span>
       </span>
       <span className="flex flex-[1_1_100%] justify-end gap-2.5 max-md:[&>*]:flex-1">
         <button type="button" onClick={() => setConfirm('discard')} className={btnGhost}>

@@ -6,6 +6,7 @@ import { OrdersProvider, useAdminOrders } from '@/components/admin/orders-provid
 import { ProductsProvider, useAdminProducts } from '@/components/admin/products-provider'
 import { shelfLabel } from '@/lib/admin-products'
 import { grindShort, roastSheet, weight } from '@/lib/admin'
+import { grindLabel } from '@/lib/options'
 import { useAdminTitle } from '@/lib/admin-route'
 import { cn } from '@/lib/utils'
 
@@ -150,7 +151,7 @@ function Body({ orders }: { orders: NonNullable<ReturnType<typeof useAdminOrders
                     {l.name}
                     <br />
                     <span className="text-xs text-ink-2">
-                      {l.size}, {grindShort(l.grind).toLowerCase()}
+                      {l.size}, {grindLabel(l.grind).toLowerCase()}
                     </span>
                   </span>
                   <span className="font-mono font-medium">×{l.qty}</span>

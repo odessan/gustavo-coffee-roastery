@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowDown, ArrowUp, Check, Plus, TriangleAlert } from 'lucide-react'
 import { ConfirmDialog } from '@/components/admin/confirm-dialog'
-import { Fl, Switch } from '@/components/admin/form-parts'
+import { Fl, PageLoad, Switch } from '@/components/admin/form-parts'
 import { Label } from '@/components/admin/order-parts'
 import { useAdminProducts } from '@/components/admin/products-provider'
 import { LeaveGuard } from '@/components/common/leave-guard'
@@ -14,9 +14,9 @@ import { cn } from '@/lib/utils'
 import type { AdminCategory, AdminProduct } from '@/types'
 
 export function CategoriesPage() {
-  const { products, categories } = useAdminProducts()
+  const { products, categories, loadError, retry } = useAdminProducts()
   useAdminTitle('Categories')
-  if (!products || !categories) return null
+  if (!products || !categories) return <PageLoad error={loadError} onRetry={retry} />
   return <Categories products={products} saved={categories} />
 }
 
@@ -113,7 +113,8 @@ function Categories({ products, saved }: { products: AdminProduct[]; saved: Admi
     }
     setBusy(true)
     try {
-      setList(await saveCategories(list))
+      const next = await saveCategories(list)
+      setList((cur) => (cur === list ? next : cur))
       setTried(false)
       setError('')
       setJustSaved(true)
@@ -135,14 +136,13 @@ function Categories({ products, saved }: { products: AdminProduct[]; saved: Admi
 
   const remove = () => {
     if (!cur) return
-    const before = list
     const i = list.indexOf(cur)
     const next = list.filter((c) => c.id !== cur.id)
     setConfirm(undefined)
     setList(next)
     setSel(next[Math.max(0, i - 1)]?.id)
     notify(`${title(cur)} deleted`, () => {
-      setList(before)
+      setList((l) => (l.some((x) => x.id === cur.id) ? l : [...l.slice(0, i), cur, ...l.slice(i)]))
       setSel(cur.id)
       setAnnounce('Category restored')
     })

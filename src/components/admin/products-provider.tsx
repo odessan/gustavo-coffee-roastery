@@ -15,6 +15,8 @@ interface ProductsState {
   setStatus: (product: AdminProduct, status: ProductStatus, message: string) => void
   adjust: (moves: StockMove[], reason: string, message: string) => Promise<void>
   reload: () => void
+  loadError: string | undefined
+  retry: () => void
   notify: (message: string, undo?: () => void) => void
   toast: Toast | undefined
 }
@@ -32,6 +34,7 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
   const [history, setHistory] = useState<StockEntry[]>()
   const [categories, setCategories] = useState<AdminCategory[]>()
   const [toast, setToast] = useState<Toast>()
+  const [loadError, setLoadError] = useState<string>()
 
   const reload = useCallback(() => {
     Promise.all([getAdminProducts(), getStockHistory(), getCategories()])
@@ -40,7 +43,7 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
         setHistory(h)
         setCategories(c)
       })
-      .catch((e: Error) => setToast({ message: e.message }))
+      .catch((e: unknown) => setLoadError(e instanceof ApiError ? e.message : 'Check the connection and try again.'))
   }, [])
 
   useEffect(reload, [reload])
@@ -67,6 +70,11 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
       categories,
       toast,
       reload,
+      loadError,
+      retry: () => {
+        setLoadError(undefined)
+        reload()
+      },
       save: async (product, previousSlug) => setProducts(await saveAdminProduct(product, previousSlug)),
       remove: (product) => {
         const at = products?.findIndex((p) => p.slug === product.slug) ?? -1
@@ -113,7 +121,7 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
           }),
         }),
     }
-  }, [products, history, categories, toast, reload])
+  }, [products, history, categories, toast, reload, loadError])
 
   return <ProductsContext value={value}>{children}</ProductsContext>
 }

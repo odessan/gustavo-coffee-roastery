@@ -1,5 +1,6 @@
 import { useAdminOrders } from '@/components/admin/orders-provider'
-import { grindShort, STATUS_LABEL } from '@/lib/admin'
+import { STATUS_LABEL } from '@/lib/admin'
+import { grindLabel } from '@/lib/options'
 import { formatIDR } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { AdminOrder, AdminOrderStatus, AdminProduct } from '@/types'
@@ -54,7 +55,7 @@ export function TickLines({ order }: { order: AdminOrder }) {
             <span className="flex min-w-0 flex-1 flex-col">
               <span className={cn('font-semibold', done && 'text-ink-2 line-through')}>{l.name}</span>
               <span className="text-[13px] text-ink-2">
-                {l.size}, {grindShort(l.grind).toLowerCase()}
+                {l.size}, {grindLabel(l.grind).toLowerCase()}
               </span>
             </span>
             <span className="font-mono text-[17px] font-medium">×{l.qty}</span>
@@ -74,7 +75,7 @@ export function LineList({ order, thumb = 'size-14' }: { order: AdminOrder; thum
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="font-semibold">{l.name}</span>
             <span className="text-[13px] text-ink-2">
-              {l.size}, {grindShort(l.grind).toLowerCase()}, qty {l.qty}
+              {l.size}, {grindLabel(l.grind).toLowerCase()}, qty {l.qty}
             </span>
           </span>
           <span className="font-mono text-sm font-medium">{formatIDR(l.price * l.qty)}</span>

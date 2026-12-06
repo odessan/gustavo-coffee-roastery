@@ -107,6 +107,8 @@ export function checkCategories(list: unknown): AdminCategory[] {
   const ids = categories.map(c => c.id);
   if (new Set(ids).size !== ids.length || categories.some(c => categoryProblem(c, categories)))
     throw new Problem('Every category needs a name and its own web address.');
+  if (categories.some(c => c.description.trim().length > 160 || [c.name, c.pill, c.slug].some(t => t.trim().length > 100)))
+    throw new Problem('Category names can be 100 characters at most, descriptions 160.');
   return categories.map(c => ({
     id: c.id,
     name: c.name.trim(),

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { Check, Plus, UserPlus, X } from 'lucide-react'
 import { getAdminSession, getSettings, resetSampleData, saveSettings, settingsErrors } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { ConfirmDialog } from '@/components/admin/confirm-dialog'
-import { Fl, Switch } from '@/components/admin/form-parts'
+import { Fl, PageLoad, Switch } from '@/components/admin/form-parts'
 import { useAdminProducts } from '@/components/admin/products-provider'
 import { LeaveGuard } from '@/components/common/leave-guard'
 import { Ph } from '@/components/common/ph'
@@ -17,13 +17,22 @@ export function SettingsPage() {
   useAdminTitle('Settings')
   const [data, setData] = useState<{ settings: StoreSettings; me: string }>()
   const [error, setError] = useState('')
-  useEffect(() => {
+  const load = useCallback(() => {
     Promise.all([getSettings(), getAdminSession()])
       .then(([settings, session]) => setData({ settings, me: session?.email ?? '' }))
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Reload the page.'))
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Check the connection and try again.'))
   }, [])
-  if (error) return <p role="alert" className="px-4 py-8 text-sm text-cherry md:px-0">Settings didn’t load. {error}</p>
-  if (!data) return null
+  useEffect(load, [load])
+  if (!data)
+    return (
+      <PageLoad
+        error={error}
+        onRetry={() => {
+          setError('')
+          load()
+        }}
+      />
+    )
   return <Settings initial={data.settings} me={data.me} />
 }
 
@@ -89,7 +98,7 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
 
   const dirty = JSON.stringify(form) !== JSON.stringify(saved)
   const showBar = dirty || justSaved || !!error
-  const errors = tried ? settingsErrors(form) : {}
+  const errors = tried ? settingsErrors(filled(form)) : {}
 
   useEffect(() => {
     if (!justSaved) return
@@ -129,7 +138,7 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
   }
 
   const save = async () => {
-    const bad = Object.keys(settingsErrors(form))[0]
+    const bad = Object.keys(settingsErrors(filled(form)))[0]
     if (bad) {
       setTried(true)
       focusNext.current = bad
@@ -138,9 +147,9 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
     }
     setBusy(true)
     try {
-      const next = await saveSettings(form)
+      const next = await saveSettings(filled(form))
       setSaved(next)
-      setForm(next)
+      setForm((cur) => (cur === form ? next : cur))
       setTried(false)
       setError('')
       setJustSaved(true)
@@ -212,7 +221,7 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
 
   const sections = (
     <div className="flex min-w-0 flex-col gap-4 md:gap-6">
-      <Card id="store" title="Store details" hint="Shown in the shop footer, on order emails and on packing slips.">
+      <Card id="store" title="Store details" tag="Not used yet" hint="Saved for later. The shop footer, order emails and packing slips don't show these yet.">
         <div className="grid gap-5 md:grid-cols-2">
           <Fl label="Store name" error={errors.name}>
             <input type="text" autoComplete="organization" {...text('name')} className={field} />
@@ -292,8 +301,8 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
                     key={z.id}
                     className="grid grid-cols-[minmax(0,1fr)_44px] gap-3 rounded-[4px] bg-stone p-3.5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_44px] md:items-center md:rounded-none md:border-b md:border-sand md:bg-transparent md:px-0 md:py-3"
                   >
-                    <ZoneField label="Zone" className="max-md:col-span-2">
-                      <input type="text" data-focus={`zone:${z.id}`} placeholder="[Zone]" value={z.name} onChange={(e) => zone(z.id, { name: e.target.value })} className={field} />
+                    <ZoneField label="Zone" className="max-md:col-span-2" error={errors[`zone:${z.id}`]}>
+                      <input type="text" data-focus={`zone:${z.id}`} placeholder="[Zone]" value={z.name} onChange={(e) => zone(z.id, { name: e.target.value })} aria-invalid={!!errors[`zone:${z.id}`] || undefined} className={field} />
                     </ZoneField>
                     <ZoneField label="Rate" className="max-md:col-span-2">
                       <Rp placeholder="[Rate]" value={z.rate} onValue={(rate) => zone(z.id, { rate })} />
@@ -406,7 +415,7 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
         </dl>
       </Card>
 
-      <Card id="notifications" title="Notifications">
+      <Card id="notifications" title="Notifications" tag="Not used yet" hint="Saved for later. Order emails don't follow these switches yet.">
         <div className="md:max-w-[420px]">
           <Fl label="Send emails to" hint={`Empty sends them to ${me || 'your sign-in email'}.`} error={errors.notifyEmail}>
             <input type="email" autoComplete="email" placeholder={me} {...text('notifyEmail')} className={field} />
@@ -547,11 +556,14 @@ function Card({ id, title, hint, tag, action, children }: { id: string; title: s
   )
 }
 
-function ZoneField({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+const filled = (s: StoreSettings) => ({ ...s, zones: s.zones.filter((z) => z.name.trim() || z.rate !== undefined || z.days.trim()) })
+
+function ZoneField({ label, className, error, children }: { label: string; className?: string; error?: string; children: ReactNode }) {
   return (
     <label className={cn('flex min-w-0 flex-col gap-2', className)}>
       <span className="text-sm font-semibold md:sr-only">{label}</span>
       {children}
+      {error && <span className="text-[13px] text-cherry">{error}</span>}
     </label>
   )
 }

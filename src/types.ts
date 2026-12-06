@@ -231,6 +231,7 @@ export interface StockEntry {
   size: Size
   delta: number
   reason: string
+  undone?: boolean
 }
 
 export interface FlavorProfile {

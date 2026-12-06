@@ -5,6 +5,7 @@ import { SampleChip, Thumb } from '@/components/admin/order-parts'
 import { useAdminOrders } from '@/components/admin/orders-provider'
 import { useAdminProducts } from '@/components/admin/products-provider'
 import { ADMIN_FLOW, bagCount, btnGhost, btnInk, grindShort, itemsTotal, kg, live, plural, roastSheet, whenPlaced, type RoastLine } from '@/lib/admin'
+import { grindLabel } from '@/lib/options'
 import { restockIntent, shelfLabel, STOCK_LEVEL, stockLevel, stockPill, stockTotal, tracked } from '@/lib/admin-products'
 import { useAdminTitle } from '@/lib/admin-route'
 import { formatIDR } from '@/lib/format'
@@ -115,7 +116,7 @@ function DesktopDashboard({ orders }: { orders: AdminOrder[] }) {
                       <span className={cn('text-base font-semibold', done && 'text-ash line-through')}>
                         {r.name}
                         <span className="block text-[13px] font-normal text-ink-2 @min-[760px]:sr-only">
-                          <span className="font-mono">{r.size}</span>, {grindShort(r.grind).toLowerCase()}
+                          <span className="font-mono">{r.size}</span>, {grindLabel(r.grind).toLowerCase()}
                         </span>
                       </span>
                     </label>
@@ -488,7 +489,7 @@ function PhoneDashboard({ orders }: { orders: AdminOrder[] }) {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-semibold">{r.name}</span>
                   <span className="text-[13px] text-ink-2">
-                    {r.size}, {grindShort(r.grind).toLowerCase()}
+                    {r.size}, {grindLabel(r.grind).toLowerCase()}
                   </span>
                 </span>
                 <span className="font-mono text-[17px] font-medium">×{r.n}</span>
