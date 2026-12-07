@@ -5,3 +5,5 @@ const idr = new Intl.NumberFormat('id-ID', {
 })
 
 export const formatIDR = (amount: number) => idr.format(amount)
+
+export const salePrice = (price: number, discount: number) => Math.round((price * (100 - discount)) / 100)

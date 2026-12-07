@@ -110,7 +110,7 @@ function fromCoffee(c: CoffeeSeed): AdminProduct {
     sizes: Object.fromEntries(
       SIZES.map((s, i) => [
         s,
-        { ...(s === '200g' ? { on: true, price: c.price, oldPrice: c.compareAtPrice } : { on: c.sizes.includes(s) }), stock: sampleStock[c.slug]?.[i] },
+        { ...(s === '200g' ? { on: true, price: c.compareAtPrice ?? c.price } : { on: c.sizes.includes(s) }), stock: sampleStock[c.slug]?.[i] },
       ]),
     ) as AdminProduct['sizes'],
     listed: '200g',
@@ -179,6 +179,7 @@ export function settingsErrors(s: StoreSettings) {
   if (!s.name.trim()) errors.name = 'Enter the store name.'
   if (!isEmail(s.email)) errors.email = 'Enter an email address like name@example.com.'
   if (s.notifyEmail.trim() && !isEmail(s.notifyEmail)) errors.notifyEmail = 'Enter an email address, or leave it empty.'
+  if (!Number.isInteger(s.discount) || s.discount < 0 || s.discount > 90) errors.discount = 'Enter a whole number from 0 to 90.'
   const unnamed = s.zones.find((z) => !z.name.trim())
   if (unnamed) errors[`zone:${unnamed.id}`] = 'Name this zone, or remove it.'
   return errors

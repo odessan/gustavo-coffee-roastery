@@ -327,7 +327,6 @@ function DesktopProducts({ products, onDelete }: { products: AdminProduct[]; onD
                 </span>
               </div>
               {rows.map((p) => {
-                const was = p.sizes[p.listed].oldPrice
                 const from = listedPrice(p)
                 return (
                   <div key={p.slug} role="row" className={cn(cols, colsWith(hasStock), 'border-b border-sand py-3 transition-colors duration-150 last:border-b-0 hover:bg-stone')}>
@@ -362,12 +361,6 @@ function DesktopProducts({ products, onDelete }: { products: AdminProduct[]; onD
                           </>
                         )}
                       </span>
-                      {was !== undefined && (
-                        <span className="font-mono text-xs text-ash line-through">
-                          <span className="sr-only">was </span>
-                          {formatIDR(was)}
-                        </span>
-                      )}
                     </div>
                     {hasStock && (
                       <div role="cell">

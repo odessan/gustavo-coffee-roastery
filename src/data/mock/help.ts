@@ -9,11 +9,11 @@ export const helpTopics: HelpTopic[] = [
     items: [
       {
         title: 'When does my order ship?',
-        text: 'Orders are roasted and packed Monday to Saturday. [Days from order to dispatch].',
+        text: 'Orders are packed and shipped Monday to Saturday. Paid by 3 pm, your order usually ships the same day, and at the latest the next working day.',
       },
-      { title: 'Where do you ship?', text: '[Shipping areas: Indonesia only, or international too].' },
-      { title: 'Couriers', text: '[Couriers used and delivery times by region].' },
-      { title: 'Shipping costs', text: '[Shipping rates: flat zones or live courier rates]. [Free-shipping threshold, if any].' },
+      { title: 'Where do you ship?', text: 'Anywhere in Indonesia.' },
+      { title: 'Couriers', text: 'JNE and Sentral Cargo, plus instant and same-day delivery [instant courier and the areas it covers]. [Delivery times by region].' },
+      { title: 'Shipping costs', text: 'You see each courier’s rate for your address at checkout and pay it together with your coffee. Orders from Rp 300.000 get Rp 15.000 off shipping.' },
       {
         title: 'Tracking your order',
         text: 'When your order ships, you get [tracking details by email or WhatsApp]. With an account, you can also follow it under Orders.',
@@ -56,7 +56,7 @@ export const helpTopics: HelpTopic[] = [
         text: 'We roast Monday to Saturday. [Roast schedule: roast to order, or set roast days].',
       },
       { title: 'How should I store my coffee?', text: '[Gustavo’s storage and best-within advice].' },
-      { title: 'How can I pay?', text: '[Payment methods: QRIS, e-wallets, bank transfer, cards, to confirm].' },
+      { title: 'How can I pay?', text: 'QRIS, GoPay, ShopeePay or bank transfer by virtual account (BCA, BNI, BRI, Mandiri, Permata and others). We don’t take credit or debit cards.' },
       {
         title: 'Do you supply cafés and businesses?',
         text: 'Yes: cafés, restaurants, hotels, barbershops, padel venues and offices.',

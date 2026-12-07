@@ -26,8 +26,8 @@ const layout =
 
 
 const SHIPPING: { icon: typeof Truck; text: string }[] = [
-  { icon: Clock, text: 'Same-day courier [if offered]: order by [cut-off time]' },
-  { icon: Truck, text: 'Regular courier: order by [cut-off time], Monday to Saturday' },
+  { icon: Clock, text: 'Instant and same-day delivery [areas]: order by 3 pm' },
+  { icon: Truck, text: 'JNE and Sentral Cargo: order by 3 pm, Monday to Saturday' },
   { icon: Flame, text: 'Roast date on the bag [confirm]' },
 ]
 

@@ -153,7 +153,7 @@ export function SubscribeCheckoutPage() {
                 <Textarea name="note" rows={3} className="border-line-strong bg-paper px-3.5 py-3 text-base font-normal md:text-base" />
               </label>
             </div>
-            <p className="text-[13px] text-ash">Couriers and delivery areas [to confirm].</p>
+            <p className="text-[13px] text-ash">JNE or Sentral Cargo, anywhere in Indonesia.</p>
           </section>
 
           <section aria-labelledby="payment-title" className="flex flex-col gap-5">

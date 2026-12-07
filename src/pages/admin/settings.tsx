@@ -38,23 +38,17 @@ export function SettingsPage() {
 
 const SECTIONS = [
   { id: 'store', label: 'Store details', short: 'Store' },
+  { id: 'prices', label: 'Prices', short: 'Prices' },
   { id: 'shipping', label: 'Shipping', short: 'Shipping', todo: true },
-  { id: 'payment', label: 'Payment', short: 'Payment', todo: true },
+  { id: 'payment', label: 'Payment', short: 'Payment' },
   { id: 'staff', label: 'Staff', short: 'Staff' },
   { id: 'notifications', label: 'Notifications', short: 'Emails' },
 ]
 
 const TO_DECIDE = [
-  ['store', 'Price format: Rp 95.000 or Rp 95,000'],
-  ['shipping', 'Which couriers, and which RajaOngkir plan'],
-  ['payment', 'Which payment methods to switch on'],
+  ['shipping', 'Which Komship plan, and which courier for instant and same-day'],
   ['staff', 'Who else needs admin access'],
 ]
-
-const FORMATS = [
-  ['dot', 'Rp 95.000'],
-  ['comma', 'Rp 95,000'],
-] as const
 
 const RATES = [
   ['flat', 'Flat rates by zone', 'You set one price per area. Simple and predictable.'],
@@ -76,7 +70,6 @@ const NOTICES: [AdminNotice, string, string][] = [
 ]
 
 const field = cn(fieldClass, 'w-full border')
-const soft = <span className="font-normal text-ash"> (to decide)</span>
 const optional = <span className="font-normal text-ash"> (optional)</span>
 const stateTag = 'rounded-full border border-cherry px-2.5 py-0.5 font-mono text-[11px] tracking-[0.06em] whitespace-nowrap text-cherry uppercase'
 const dashed = 'rounded-[4px] border border-dashed border-line-strong p-4 text-sm text-ink-2'
@@ -244,22 +237,29 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
         </div>
         <div className="grid gap-5 border-t border-sand pt-4 md:grid-cols-2 md:pt-6">
           <div className="flex flex-col gap-2">
-            <span id="pf-l" className="text-sm font-semibold">
-              Price format{soft}
-            </span>
-            <div role="group" aria-labelledby="pf-l" className="flex gap-2">
-              {FORMATS.map(([id, label]) => (
-                <button key={id} type="button" aria-pressed={form.priceFormat === id} onClick={() => set({ priceFormat: id })} className={cn(pillBtn, 'flex-1 justify-center font-mono')}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <span className="text-[13px] text-ash">Kept here for now. The shop shows Rp 95.000 until the backend reads this.</span>
-          </div>
-          <div className="flex flex-col gap-2">
             <span className="text-sm font-semibold">Shop languages</span>
             <p className="flex min-h-11 items-center text-[15px]">English (default) and Bahasa Indonesia</p>
             <span className="text-[13px] text-ash">Indonesian lives under /id/. Not built yet.</span>
+          </div>
+        </div>
+      </Card>
+
+      <Card id="prices" title="Prices">
+        <div className="grid gap-5 md:grid-cols-2">
+          <Fl label="Discount on every coffee, %" hint="Taken off each size's price in the shop and at checkout, with the regular price struck through. 0 turns it off." error={errors.discount}>
+            <input
+              type="text"
+              inputMode="numeric"
+              data-focus="discount"
+              value={Number.isInteger(form.discount) ? form.discount : ''}
+              onChange={(e) => /^\d{0,2}$/.test(e.target.value) && set({ discount: e.target.value ? Number(e.target.value) : NaN })}
+              aria-invalid={'discount' in errors || undefined}
+              className={cn(field, 'font-mono')}
+            />
+          </Fl>
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-semibold">Price format</span>
+            <p className="flex min-h-11 items-center font-mono text-[15px]">Rp 95.000</p>
           </div>
         </div>
       </Card>
@@ -285,7 +285,7 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
 
         {form.rates === 'live' ? (
           <p className={dashed}>
-            <Ph text="Live rates come from RajaOngkir once the backend is connected. Plan: [RajaOngkir plan]" />
+            <Ph text="Live rates come from Komship (RajaOngkir) once it is connected, with automatic waybills and pickup. Plan: [Komship plan]" />
           </p>
         ) : (
           <div className="flex flex-col gap-2.5">
@@ -333,14 +333,19 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
 
         <div className="flex flex-col gap-2.5 border-t border-sand pt-4">
           <span className="text-sm font-semibold">Couriers</span>
-          <p className={dashed}>No couriers added yet.</p>
+          <p className="text-[15px]">
+            JNE, Sentral Cargo, and instant and same-day: <Ph text="[Instant courier]" />
+          </p>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
           <Fl label={<>Order cut-off{optional}</>} hint="Orders paid before this ship the same working day.">
             <input type="time" value={form.cutoff} onChange={(e) => set({ cutoff: e.target.value })} className={cn(field, 'font-mono')} />
           </Fl>
-          <Fl label={<>Free shipping over{optional}</>} hint="Empty means no free shipping.">
-            <Rp placeholder="[Amount]" value={form.freeOver} onValue={(freeOver) => set({ freeOver })} />
+          <Fl label={<>Shipping discount from{optional}</>} hint="Order total that earns the discount. Empty means none.">
+            <Rp placeholder="[Amount]" value={form.shipOffFrom} onValue={(shipOffFrom) => set({ shipOffFrom })} />
+          </Fl>
+          <Fl label={<>Shipping discount{optional}</>} hint="Taken off the shipping cost.">
+            <Rp placeholder="[Amount]" value={form.shipOff} onValue={(shipOff) => set({ shipOff })} />
           </Fl>
         </div>
       </Card>
@@ -359,7 +364,7 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
           </span>
         </div>
         <fieldset className="flex flex-col">
-          <legend className="pb-2 text-sm font-semibold">Payment methods to offer{soft}</legend>
+          <legend className="pb-2 text-sm font-semibold">Payment methods to offer</legend>
           {METHODS.map(([id, label]) => (
             <label key={id} className="flex min-h-12 cursor-pointer items-center gap-3 text-[15px] md:min-h-11">
               <input

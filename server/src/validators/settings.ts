@@ -10,10 +10,12 @@ export function checkSettings(v: unknown): StoreSettings {
   const bad = new Problem('Check the settings and save again.');
   if (!isObj(v) || !TEXT.every(k => typeof v[k] === 'string')) throw bad;
   const s = v as unknown as StoreSettings;
+  if (Array.isArray(s.zones)) s.zones = s.zones.filter(z => !isObj(z) || z.name !== '' || z.rate !== undefined || z.days !== '');
   if (
-    !['dot', 'comma'].includes(s.priceFormat) ||
     !['flat', 'live'].includes(s.rates) ||
-    !isCount(s.freeOver) ||
+    !isCount(s.shipOffFrom) ||
+    !isCount(s.shipOff) ||
+    typeof s.discount !== 'number' ||
     !isStrings(s.methods, ['qris', 'ewallet', 'va', 'card']) ||
     !isObj(s.notices) ||
     !NOTICES.every(k => typeof s.notices[k] === 'boolean') ||
@@ -27,9 +29,10 @@ export function checkSettings(v: unknown): StoreSettings {
   return {
     ...(Object.fromEntries(TEXT.map(trim)) as Pick<StoreSettings, (typeof TEXT)[number]>),
     cutoff: s.cutoff,
-    priceFormat: s.priceFormat,
     rates: s.rates,
-    freeOver: s.freeOver,
+    shipOffFrom: s.shipOffFrom,
+    shipOff: s.shipOff,
+    discount: s.discount,
     methods: s.methods,
     notices: Object.fromEntries(NOTICES.map(k => [k, s.notices[k]])) as StoreSettings['notices'],
     zones: s.zones.map(z => ({ id: z.id, name: z.name.trim(), rate: z.rate, days: z.days.trim() })),

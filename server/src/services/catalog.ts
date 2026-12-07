@@ -1,5 +1,6 @@
 import { defaultSettings, sampleCategories, sampleHistory, sampleOrders, sampleProducts, type StockMove } from '@/api/admin';
-import type { AdminCategory, AdminProduct } from '@/types';
+import { salePrice } from '@/lib/format';
+import type { AdminCategory, AdminProduct, Size } from '@/types';
 import { ensureIndexes } from '../models/index.ts';
 import { allCategories, lists } from '../models/list.ts';
 import { orders } from '../models/order.ts';
@@ -7,6 +8,7 @@ import { allProducts, liveProducts, products } from '../models/product.ts';
 import { stock, stockHistory } from '../models/stock.ts';
 import { Problem } from '../utils/problem.ts';
 import { checkProduct } from '../validators/product.ts';
+import { getSettings } from './settings.ts';
 import { moveStock, undoStock } from './stock.ts';
 
 export async function resetToSamples() {
@@ -28,7 +30,17 @@ export async function loadSamples() {
   return items.length;
 }
 
-export { allCategories as categories, allProducts as adminProducts, liveProducts as shopProducts, stockHistory };
+export async function shopProducts() {
+  const [list, { discount }] = await Promise.all([liveProducts(), getSettings()]);
+  return list.map(({ discount: own, ...p }) => ({
+    ...p,
+    sizes: Object.fromEntries(
+      Object.entries(p.sizes).map(([s, z]) => [s, { ...z, price: z.price && salePrice(z.price, own ?? discount), oldPrice: (own ?? discount) && z.price ? z.price : undefined }]),
+    ) as Record<Size, AdminProduct['sizes'][Size]>,
+  }));
+}
+
+export { allCategories as categories, allProducts as adminProducts, stockHistory };
 
 export async function createProduct(p: AdminProduct, at: unknown) {
   const byPosition = () => products.find({}, { projection: { position: 1 } });

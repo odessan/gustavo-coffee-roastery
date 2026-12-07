@@ -259,6 +259,7 @@ export interface AdminProduct {
   profile: FlavorProfile
   recipes?: BrewRecipes
   sizes: Record<Size, ProductSize>
+  discount?: number
   listed: Size
   grinds: Grind[]
   status: ProductStatus
@@ -294,11 +295,12 @@ export interface StoreSettings {
   days: string
   address: string
   city: string
-  priceFormat: 'dot' | 'comma'
   rates: 'flat' | 'live'
   zones: ShippingZone[]
   cutoff: string
-  freeOver?: number
+  shipOffFrom?: number
+  shipOff?: number
+  discount: number
   methods: PaymentMethod[]
   notifyEmail: string
   notices: Record<AdminNotice, boolean>

@@ -64,8 +64,10 @@ export function checkProduct(v: unknown, categories: AdminCategory[]): AdminProd
   const sizes = v.sizes;
   if (!isObj(sizes) || !SIZES.every(s => isObj(sizes[s]) && typeof (sizes[s] as Record<string, unknown>).on === 'boolean'))
     throw bad('sizes');
-  if (!SIZES.every(s => isCount(p.sizes[s].price) && isCount(p.sizes[s].oldPrice) && isCount(p.sizes[s].stock)))
+  if (!SIZES.every(s => isCount(p.sizes[s].price) && isCount(p.sizes[s].stock)))
     throw bad('prices and stock');
+  if (p.discount !== undefined && !(Number.isInteger(p.discount) && p.discount >= 0 && p.discount <= 90))
+    throw new Problem('Enter a discount from 0 to 90, or leave it empty.');
   if (typeof p.isNew !== 'boolean' || typeof p.lowStockEmail !== 'boolean' || !isCount(p.lowStockAlert)) throw bad('stock alert');
   if (p.image !== undefined && typeof p.image !== 'string') throw bad('label image');
   if (p.roastedOn !== undefined && typeof p.roastedOn !== 'string') throw bad('roast date');
@@ -84,8 +86,9 @@ export function checkProduct(v: unknown, categories: AdminCategory[]): AdminProd
     profile: { acidity, sweetness, body },
     recipes: p.recipes && cleanRecipes(p.recipes),
     sizes: Object.fromEntries(
-      SIZES.map(s => [s, { on: p.sizes[s].on, price: p.sizes[s].price, oldPrice: p.sizes[s].oldPrice, stock: p.sizes[s].stock }]),
+      SIZES.map(s => [s, { on: p.sizes[s].on, price: p.sizes[s].price, stock: p.sizes[s].stock }]),
     ) as AdminProduct['sizes'],
+    discount: p.discount,
     listed: p.listed,
     grinds: p.grinds,
     status: p.status,

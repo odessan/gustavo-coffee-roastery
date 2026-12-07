@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { PageLoad } from '@/components/admin/form-parts'
 import { Link, useNavigate, useNavigation, useParams } from 'react-router'
+import { getSettings } from '@/api/admin'
 import { ApiError } from '@/api/http'
 import { Check, ChevronLeft, ImagePlus, Plus, TriangleAlert, X } from 'lucide-react'
 import { ConfirmDialog } from '@/components/admin/confirm-dialog'
@@ -12,13 +13,13 @@ import { BASES, composeProcess, parseProcess, ROAST_SHORT, ROAST_TONE, ROASTS, S
 import { useAdminTitle } from '@/lib/admin-route'
 import { RECIPE_FIELDS, RECIPE_METHODS } from '@/lib/brew'
 import { FLAVORS, PROFILE_AXES } from '@/lib/flavors'
-import { formatIDR } from '@/lib/format'
+import { formatIDR, salePrice } from '@/lib/format'
 import { useBack } from '@/lib/nav'
 import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
 import type { AdminProduct, BrewMethod, BrewRecipe, BrewRecipes, FlavorFamily, FlavorProfile, Grind, ProductStatus, Size } from '@/types'
 
-type SizeForm = { on: boolean; price: string; oldPrice: string; stock: string }
+type SizeForm = { on: boolean; price: string; stock: string }
 
 interface Form {
   name: string
@@ -41,6 +42,7 @@ interface Form {
   profile: FlavorProfile
   recipes: BrewRecipes
   sizes: Record<Size, SizeForm>
+  discount: string
   listed: Size
   grinds: Grind[]
   status: ProductStatus
@@ -75,9 +77,10 @@ function toForm(p?: AdminProduct): Form {
     sizes: Object.fromEntries(
       SIZES.map((s) => {
         const z = p?.sizes[s] ?? { on: s === '200g' }
-        return [s, { on: z.on, price: moneyText(z.price), oldPrice: moneyText(z.oldPrice), stock: z.stock === undefined ? '' : String(z.stock) }]
+        return [s, { on: z.on, price: moneyText(z.price), stock: z.stock === undefined ? '' : String(z.stock) }]
       }),
     ) as Form['sizes'],
+    discount: p?.discount === undefined ? '' : String(p.discount),
     listed: p?.listed ?? '200g',
     grinds: p?.grinds ?? GRINDS,
     status: p?.status ?? 'draft',
@@ -89,14 +92,15 @@ function toForm(p?: AdminProduct): Form {
 }
 
 function toProduct(f: Form): AdminProduct {
-  const { base, coferment, infused, sizes, lowStockAlert, ...rest } = f
+  const { base, coferment, infused, sizes, discount, lowStockAlert, ...rest } = f
   return {
     ...rest,
     name: f.name.trim(),
     process: composeProcess({ base, coferment, infused }),
     sizes: Object.fromEntries(
-      SIZES.map((s) => [s, { on: sizes[s].on, price: parseMoney(sizes[s].price), oldPrice: parseMoney(sizes[s].oldPrice), stock: parseMoney(sizes[s].stock) }]),
+      SIZES.map((s) => [s, { on: sizes[s].on, price: parseMoney(sizes[s].price), stock: parseMoney(sizes[s].stock) }]),
     ) as AdminProduct['sizes'],
+    discount: discount === '' ? undefined : Number(discount),
     lowStockAlert: parseMoney(lowStockAlert),
   }
 }
@@ -161,6 +165,11 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
   const [confirm, setConfirm] = useState<'discard' | 'delete'>()
   const [imgError, setImgError] = useState('')
   const [failReason, setFailReason] = useState('')
+  const [discount, setDiscount] = useState(0)
+
+  useEffect(() => {
+    getSettings().then((s) => setDiscount(s.discount), () => {})
+  }, [])
   const summary = useRef<HTMLDivElement>(null)
 
   const up = (patch: Partial<Form>) => setForm((x) => ({ ...x, ...patch }))
@@ -590,7 +599,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
   const moneyBox = 'flex overflow-hidden rounded-[4px] border border-line-strong bg-paper focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink'
   const rp = <span className="flex items-center border-r border-line bg-stone px-2.5 font-mono text-[13px] text-ink-2">Rp</span>
   const inner = 'h-11 min-w-0 flex-1 bg-transparent px-3 font-mono text-sm outline-none placeholder:text-ash'
-  const sizeCols = 'grid grid-cols-[96px_minmax(120px,1.4fr)_minmax(120px,1.4fr)_minmax(96px,1fr)_88px] items-center gap-3'
+  const sizeCols = 'grid grid-cols-[96px_minmax(120px,1.4fr)_minmax(96px,1fr)_88px] items-center gap-3'
 
   const sizesSec = (
     <section aria-labelledby="s5" className={cn(sec, 'gap-5')}>
@@ -599,7 +608,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
           Price and sizes
         </h2>
         <p className="text-[13px] text-ash">
-          {draftMode && <>The listed size needs a price{star}. </>}The shop shows the listed size as “from Rp …”. A size without a price stays off the shop. Old price is optional: leave it empty and the shop shows one price, nothing struck through.
+          {draftMode && <>The listed size needs a price{star}. </>}The shop shows the listed size as “from Rp …”. A size without a price stays off the shop. Enter the regular price: the shop takes off the discount set in Settings and shows this price struck through.
         </p>
       </div>
       <div id="f-sizes" tabIndex={-1} aria-describedby={err('price') ? 'e-price' : undefined} className="flex flex-col">
@@ -607,7 +616,6 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
           <div aria-hidden="true" className={cn(sizeCols, 'label border-b pb-2.5')}>
             <span>Size</span>
             <span>Price</span>
-            <span>Old price</span>
             <span>Stock</span>
             <span>Listed</span>
           </div>
@@ -619,12 +627,6 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
             <span className={cn(moneyBox, missing && 'border-2 border-cherry')}>
               {wide && rp}
               <input inputMode="numeric" placeholder="Set price" aria-label={wide ? `${s} price` : undefined} value={z.price} onChange={(e) => upSize(s, { price: money(e, z.price) })} aria-invalid={missing || undefined} className={inner} />
-            </span>
-          )
-          const was = (
-            <span className={moneyBox}>
-              {wide && rp}
-              <input inputMode="numeric" placeholder="None" aria-label={wide ? `${s} old price` : undefined} value={z.oldPrice} onChange={(e) => upSize(s, { oldPrice: money(e, z.oldPrice) })} className={inner} />
             </span>
           )
           const stock = (
@@ -653,7 +655,6 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
               <div className={cn(sizeCols, !z.on && 'opacity-50')}>
                 {tick}
                 {price}
-                {was}
                 {stock}
                 {listed}
               </div>
@@ -665,14 +666,10 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
                 {tick}
                 {listed}
               </div>
-              <div className={cn('grid grid-cols-[1fr_1fr_88px] gap-2', !z.on && 'opacity-50')}>
+              <div className={cn('grid grid-cols-[1fr_88px] gap-2', !z.on && 'opacity-50')}>
                 <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold">
                   Price, Rp
                   {price}
-                </label>
-                <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold">
-                  Old price, Rp
-                  {was}
                 </label>
                 <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold">
                   Stock
@@ -685,6 +682,11 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
         })}
         {errorFor('price', 'Set a price for at least one size.')}
       </div>
+      <label className="flex flex-col gap-2">
+        <span className="text-sm font-semibold">Discount, %</span>
+        <input inputMode="numeric" placeholder={String(discount)} value={f.discount} onChange={(e) => /^\d{0,2}$/.test(e.target.value) && up({ discount: e.target.value })} className={cn(field, 'w-24 font-mono')} />
+        <span className="text-[13px] text-ash">Empty uses the store discount from Settings ({discount}%). 0 sells this coffee at full price. Up to 90.</span>
+      </label>
       <fieldset className="flex flex-wrap items-center gap-x-8 gap-y-1">
         <legend className="float-left mr-8 min-h-11 pt-3 text-sm font-semibold">Grind options</legend>
         {GRINDS.map((g) => (
@@ -697,7 +699,8 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
     </section>
   )
 
-  const listedSize = f.sizes[f.listed]
+  const listedPrice = parseMoney(f.sizes[f.listed].price)
+  const off = f.discount === '' ? discount : Number(f.discount)
   const preview = (
     <section aria-labelledby="pv" className={cn(card, 'gap-4 p-6')}>
       <div className="flex items-baseline justify-between">
@@ -719,8 +722,8 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
           <span className="text-[13px] text-ash">Process: {process || '[Process]'}</span>
           <div className="flex items-end justify-between pt-2">
             <span className="flex flex-col">
-              <span className="font-mono text-[15px] font-medium">{parseMoney(listedSize.price) !== undefined ? `from ${formatIDR(parseMoney(listedSize.price)!)}` : '[Price]'}</span>
-              {parseMoney(listedSize.oldPrice) !== undefined && <span className="font-mono text-xs text-ash line-through">{formatIDR(parseMoney(listedSize.oldPrice)!)}</span>}
+              <span className="font-mono text-[15px] font-medium">{listedPrice !== undefined ? `from ${formatIDR(salePrice(listedPrice, off))}` : '[Price]'}</span>
+              {listedPrice !== undefined && off > 0 && <span className="font-mono text-xs text-ash line-through">{formatIDR(listedPrice)}</span>}
             </span>
             <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-full bg-ink text-stone">
               <Plus className="size-5" />

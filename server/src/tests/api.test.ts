@@ -191,7 +191,10 @@ test('stock refuses to go below zero, records moves, and undo restores them', as
 
   const undone = await call<{ products: AdminProduct[]; history: StockEntry[] }>('/admin/stock/undo', 'POST', { ids: added.data.ids })
   assert.equal(undone.data.products.find((x) => x.slug === p.slug)!.sizes['200g'].stock, onHand)
-  assert.ok(!undone.data.history.some((e) => added.data.ids.includes(e.id)))
+  assert.equal(undone.data.history.find((e) => e.id === added.data.ids[0])!.undone, true)
+  assert.ok(undone.data.history.some((e) => e.reason === 'Undo: Smoke test' && e.delta === -3))
+  const again = await call<{ products: AdminProduct[] }>('/admin/stock/undo', 'POST', { ids: added.data.ids })
+  assert.equal(again.data.products.find((x) => x.slug === p.slug)!.sizes['200g'].stock, onHand)
 })
 
 test('categories cannot drop one that still has coffees', async () => {
@@ -211,6 +214,30 @@ test('settings reject a bad email and trim what they save', async () => {
   assert.equal(trimmed.status, 200)
   assert.equal(trimmed.data.name, saved.name)
   assert.deepEqual((await call('/admin/settings')).data, saved)
+})
+
+test('the store discount, or a coffee\'s own, prices the shop, struck through from the regular price', async () => {
+  const saved = (await call<StoreSettings>('/admin/settings')).data
+  const admin = (await call<AdminProduct[]>('/admin/products')).data.find((x) => x.status === 'live' && x.sizes['200g'].on && (x.sizes['200g'].price ?? 0) > 0)!
+  const regular = admin.sizes['200g'].price!
+  const shop = async () => (await call<AdminProduct[]>('/products')).data.find((x) => x.slug === admin.slug)!.sizes['200g']
+  try {
+    assert.equal((await call('/admin/settings', 'PUT', { settings: { ...saved, discount: 91 } })).status, 400)
+    await call('/admin/settings', 'PUT', { settings: { ...saved, discount: 10 } })
+    assert.deepEqual([(await shop()).price, (await shop()).oldPrice], [Math.round(regular * 0.9), regular])
+    await call('/admin/settings', 'PUT', { settings: { ...saved, discount: 0 } })
+    assert.deepEqual([(await shop()).price, (await shop()).oldPrice], [regular, undefined])
+    const own = (discount?: number) => call(`/admin/products/${admin.slug}`, 'PUT', { product: { ...admin, discount } })
+    assert.equal((await own(91)).status, 400)
+    await own(20)
+    assert.deepEqual([(await shop()).price, (await shop()).oldPrice], [Math.round(regular * 0.8), regular])
+    await call('/admin/settings', 'PUT', { settings: { ...saved, discount: 10 } })
+    await own(0)
+    assert.deepEqual([(await shop()).price, (await shop()).oldPrice], [regular, undefined])
+  } finally {
+    await call(`/admin/products/${admin.slug}`, 'PUT', { product: admin })
+    await call('/admin/settings', 'PUT', { settings: saved })
+  }
 })
 
 test('every API answer carries the security headers and is never cached', async () => {

@@ -1,4 +1,5 @@
 import type { ObjectId } from 'mongodb';
+import { salePrice } from '@/lib/format';
 import { sizeLabel } from '@/lib/options';
 import type { AdminOrderLine, CartLine, OrderStatus, PlacedOrder, TrackedOrder } from '@/types';
 import { customers } from '../models/customer.ts';
@@ -13,6 +14,7 @@ import { Problem } from '../utils/problem.ts';
 import { NO_MATCH, type OrderForm } from '../validators/order.ts';
 import { customerFor } from './account.ts';
 import { orderReceived } from './email.ts';
+import { getSettings } from './settings.ts';
 
 const tracking = limiter('tracking', 10, 15 * 60_000);
 
@@ -50,6 +52,7 @@ export function toPlaced(o: StoredOrder): PlacedOrder {
 async function priced(cart: CartLine[]): Promise<AdminOrderLine[]> {
   const found = await products.find({ slug: { $in: cart.map((l) => l.slug) }, status: 'live', category: { $ne: '' } }).toArray();
   const categories = (await lists.findOne({ _id: 'categories' }))?.list ?? [];
+  const { discount } = await getSettings();
   return cart.map((l) => {
     const p = found.find((x) => x.slug === l.slug && categories.some((c) => c.id === x.category));
     const size = p?.sizes[l.size];
@@ -62,7 +65,7 @@ async function priced(cart: CartLine[]): Promise<AdminOrderLine[]> {
           : `Only ${size.stock} bags of ${p.name} ${sizeLabel(l.size)} left. Lower the amount in your cart.`,
         409,
       );
-    return { slug: p.slug, name: p.name, image: p.image ?? '', size: l.size, grind: l.grind, qty: l.qty, price: size.price };
+    return { slug: p.slug, name: p.name, image: p.image ?? '', size: l.size, grind: l.grind, qty: l.qty, price: salePrice(size.price, p.discount ?? discount) };
   });
 }
 

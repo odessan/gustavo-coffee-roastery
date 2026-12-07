@@ -254,7 +254,7 @@ export function CheckoutPage() {
                 Live rates (not connected yet)
               </span>
               <p className="text-[15px] leading-[1.55] text-ink-2">
-                <Ph text="Courier choices and prices for your address appear here. Couriers [to confirm]. Roasting and shipping Monday to Saturday; cut-off [to confirm]." />
+                <Ph text="Courier choices and prices for your address appear here. JNE, Sentral Cargo, and instant and same-day. Shipping Monday to Saturday, paid by 3 pm ships the same day. Orders from Rp 300.000 get Rp 15.000 off shipping." />
               </p>
             </div>
           </section>
