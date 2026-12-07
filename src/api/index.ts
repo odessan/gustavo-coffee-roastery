@@ -1,7 +1,7 @@
 import { brewGuides } from '@/data/mock/brew-guides'
 import { coffees } from '@/data/mock/coffees'
 import { helpTopics } from '@/data/mock/help'
-import { WHATSAPP_URL } from '@/lib/contact'
+import { waUrl } from '@/lib/contact'
 import { termsIn } from '@/lib/processes'
 import { ApiError, http, markServerDown } from '@/api/http'
 import type {
@@ -18,6 +18,7 @@ import type {
   RelatedCoffee,
   SavedAddress,
   SearchResults,
+  StoreContact,
   ShippingArea,
   ShippingQuote,
   Size,
@@ -34,6 +35,8 @@ const shopGet = <T>(path: string) =>
   })
 
 const getCategories = () => shopGet<AdminCategory[]>('/api/categories')
+
+export const getContact = () => shopGet<StoreContact>('/api/store')
 
 function toCoffee(p: AdminProduct, categories: AdminCategory[]): Coffee | undefined {
   const sizes = SIZE_ORDER.filter((s) => p.sizes[s].on && p.sizes[s].price)
@@ -158,7 +161,7 @@ export async function sendWholesaleInquiry(i: WholesaleInquiry): Promise<{ saved
     ['Notes', i.notes],
   ]
   const text = ['Hi Gustavo, a wholesale inquiry:', ...rows.filter(([, v]) => v?.trim()).map(([k, v]) => `${k}: ${v!.trim()}`)]
-  return { saved, continueUrl: `${WHATSAPP_URL}?text=${encodeURIComponent(text.join('\n'))}` }
+  return { saved, continueUrl: `${waUrl((await getContact()).whatsapp)}?text=${encodeURIComponent(text.join('\n'))}` }
 }
 
 const orMissing = <T, F>(path: string, missing: number, fallback: F) =>

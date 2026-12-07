@@ -1,3 +1,10 @@
-export const WHATSAPP_NUMBER = '+62 877 7748 4358'
-export const WHATSAPP_URL = 'https://wa.me/6287777484358'
-export const EMAIL = 'gustavoroastery@gmail.com'
+import type { StoreContact } from '@/types'
+
+export const CONTACT: StoreContact = {
+  name: 'Gustavo Coffee Roastery',
+  email: 'gustavoroastery@gmail.com',
+  whatsapp: '+62 877 7748 4358',
+  days: 'Monday to Saturday',
+}
+
+export const waUrl = (number: string) => `https://wa.me/${number.replace(/\D/g, '').replace(/^0/, '62')}`

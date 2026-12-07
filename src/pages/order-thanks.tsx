@@ -4,11 +4,12 @@ import { checkPayment, getPlacedOrder, payOrder } from '@/api'
 import { useCart } from '@/cart/cart-context'
 import { OrderView, orderH2, orderWrap } from '@/components/order/order-view'
 import { Button } from '@/components/ui/button'
-import { WHATSAPP_URL } from '@/lib/contact'
+import { useContact } from '@/lib/nav'
 import { openSnap } from '@/lib/snap'
 import type { PlacedOrder } from '@/types'
 
 export function OrderThanksPage() {
+  const contact = useContact()
   const { id = '' } = useParams()
   const key = useSearchParams()[0].get('key') ?? undefined
   const [loaded, setLoaded] = useState<{ id: string; order: PlacedOrder | null }>()
@@ -35,7 +36,7 @@ export function OrderThanksPage() {
           We can't find order <span className="font-mono text-ink">{id}</span>. Check the number, or send it to us on WhatsApp.
         </p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="flex min-h-11 items-center font-medium text-cherry hover:text-ink">
+          <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center font-medium text-cherry hover:text-ink">
             WhatsApp us
           </a>
           <Link to="/shop" className="flex min-h-11 items-center text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink">

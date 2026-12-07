@@ -6,8 +6,7 @@ import { useCart } from '@/cart/cart-context'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { WHATSAPP_NUMBER, WHATSAPP_URL } from '@/lib/contact'
-import { useNav, useSheetHistory, useShopCategoryLinks, type Section } from '@/lib/nav'
+import { type Section, useContact, useNav, useSheetHistory, useShopCategoryLinks } from '@/lib/nav'
 
 
 const SECTIONS: { id: Section; title: string; links: { to: string; label: string }[] }[] = [
@@ -51,7 +50,6 @@ const SECTIONS: { id: Section; title: string; links: { to: string; label: string
       { to: '/help/returns', label: 'Returns' },
       { to: '/help/faq', label: 'FAQ' },
       { to: '/order/track', label: 'Track order' },
-      { to: WHATSAPP_URL, label: 'WhatsApp us' },
     ],
   },
 ]
@@ -61,12 +59,19 @@ const block =
   'flex h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-ink font-medium [&_svg]:size-[18px] [&_svg]:stroke-[1.6]'
 
 export function MobileMenu({ triggerClass }: { triggerClass: string }) {
+  const contact = useContact()
   const [open, setOpen] = useState(false)
   const { count, setOpen: setCartOpen } = useCart()
   const { onOpenChange, onClickCapture, onOpenAutoFocus, onCloseAutoFocus, close } = useSheetHistory(open, setOpen)
   const { section } = useNav()
   const categories = useShopCategoryLinks()
-  const sections = SECTIONS.map((s) => (s.id === 'shop' ? { ...s, links: [...s.links.slice(0, 2), ...categories, ...s.links.slice(2)] } : s))
+  const sections = SECTIONS.map((s) =>
+    s.id === 'shop'
+      ? { ...s, links: [...s.links.slice(0, 2), ...categories, ...s.links.slice(2)] }
+      : s.id === 'support'
+        ? { ...s, links: [...s.links, { to: contact.wa, label: 'WhatsApp us' }] }
+        : s,
+  )
   const { pathname, search } = useLocation()
   const current = SECTIONS.some((s) => s.id === section) ? section : 'shop'
 
@@ -163,8 +168,8 @@ export function MobileMenu({ triggerClass }: { triggerClass: string }) {
         </nav>
 
         <div className="flex flex-none items-center justify-between gap-3 border-t border-line px-6 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="flex min-h-11 items-center text-[13px] text-ink-2">
-            WhatsApp {WHATSAPP_NUMBER}
+          <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center text-[13px] text-ink-2">
+            WhatsApp {contact.whatsapp}
           </a>
           <div role="group" aria-label="Language" className="flex overflow-hidden rounded-full border border-line-strong">
             <button

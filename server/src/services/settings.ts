@@ -1,5 +1,5 @@
 import { defaultSettings } from '@/api/admin';
-import type { StoreSettings } from '@/types';
+import type { StoreContact, StoreSettings } from '@/types';
 import { lists } from '../models/list.ts';
 
 export async function getSettings() {
@@ -9,4 +9,9 @@ export async function getSettings() {
 export async function saveSettings(next: StoreSettings) {
   await lists.replaceOne({ _id: 'settings' }, { settings: next }, { upsert: true });
   return next;
+}
+
+export async function getContact(): Promise<StoreContact> {
+  const { name, email, whatsapp, days } = await getSettings();
+  return { name, email, whatsapp, days };
 }

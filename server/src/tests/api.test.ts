@@ -216,6 +216,18 @@ test('settings reject a bad email and trim what they save', async () => {
   assert.deepEqual((await call('/admin/settings')).data, saved)
 })
 
+test('the public store contact follows Settings and shows nothing else', async () => {
+  const saved = (await call<StoreSettings>('/admin/settings')).data
+  try {
+    await call('/admin/settings', 'PUT', { settings: { ...saved, whatsapp: '0812 0000 0000' } })
+    const { status, data } = await call<Record<string, string>>('/store')
+    assert.equal(status, 200)
+    assert.deepEqual(data, { name: saved.name, email: saved.email, whatsapp: '0812 0000 0000', days: saved.days })
+  } finally {
+    await call('/admin/settings', 'PUT', { settings: saved })
+  }
+})
+
 test('the store discount, or a coffee\'s own, prices the shop, struck through from the regular price', async () => {
   const saved = (await call<StoreSettings>('/admin/settings')).data
   const admin = (await call<AdminProduct[]>('/admin/products')).data.find((x) => x.status === 'live' && x.sizes['200g'].on && (x.sizes['200g'].price ?? 0) > 0)!

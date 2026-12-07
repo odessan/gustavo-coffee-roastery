@@ -23,7 +23,7 @@ import { OrderView } from '@/components/order/order-view'
 import { Empty } from '@/components/common/empty'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { WHATSAPP_URL } from '@/lib/contact'
+import { useContact } from '@/lib/nav'
 import { formatIDR } from '@/lib/format'
 import { ORDER_STEPS, orderStatusLabel, sizeLabel } from '@/lib/options'
 import type { Coffee, Customer, PlacedOrder, SavedAddress } from '@/types'
@@ -96,6 +96,7 @@ const FAILED: Record<Mode, string> = {
 }
 
 function SignIn({ onSignedIn, resetToken, onReset }: { onSignedIn: (c: Customer) => void; resetToken?: string; onReset: () => void }) {
+  const contact = useContact()
   const [mode, setMode] = useState<Mode>(resetToken ? 'new' : 'signin')
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState<string>()
@@ -191,7 +192,7 @@ function SignIn({ onSignedIn, resetToken, onReset }: { onSignedIn: (c: Customer)
             <div className="flex flex-col gap-1">
               <p className="font-semibold">{FAILED[mode]}</p>
               <p className="text-[15px] leading-[1.55] text-ink-2">{failed}</p>
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
+              <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
                 Still stuck? WhatsApp us
               </a>
             </div>
@@ -340,12 +341,13 @@ function ConfirmBanner({ email }: { email: string }) {
 }
 
 function Dashboard({ customer, onSignOut }: { customer: Customer; onSignOut: () => void }) {
+  const contact = useContact()
   const [params] = useSearchParams()
   const tab = TABS.find((t) => t.id === params.get('tab'))?.id ?? 'orders'
 
   const extras = (
     <>
-      <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="flex min-h-12 items-center justify-between border-t border-line px-0 text-base md:border-0 md:px-3.5">
+      <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-12 items-center justify-between border-t border-line px-0 text-base md:border-0 md:px-3.5">
         Help &amp; WhatsApp<span aria-hidden className="md:hidden">→</span>
       </a>
       <button type="button" onClick={onSignOut} className="mt-3 flex min-h-11 items-center self-start text-[15px] text-ink-2 underline underline-offset-4 md:px-3.5">
@@ -504,6 +506,7 @@ const placed = (iso: string) => {
 }
 
 function Orders() {
+  const contact = useContact()
   const [orders, setOrders] = useState<PlacedOrder[]>()
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -532,7 +535,7 @@ function Orders() {
             >
               Try again
             </Button>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="flex min-h-11 items-center text-[15px] font-medium text-cherry hover:text-ink">
+            <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center text-[15px] font-medium text-cherry hover:text-ink">
               Still stuck? WhatsApp us
             </a>
           </div>

@@ -5,11 +5,12 @@ import { findOrder } from '@/api'
 import { Field } from '@/components/common/field'
 import { OrderView, orderWrap } from '@/components/order/order-view'
 import { Button } from '@/components/ui/button'
-import { WHATSAPP_URL } from '@/lib/contact'
+import { useContact } from '@/lib/nav'
 import { orderStatusLabel } from '@/lib/options'
 import type { TrackedOrder } from '@/types'
 
 export function OrderTrackPage() {
+  const contact = useContact()
   const [order, setOrder] = useState<TrackedOrder | null>(null)
   const [failed, setFailed] = useState<string>()
   const [pending, setPending] = useState(false)
@@ -94,7 +95,7 @@ export function OrderTrackPage() {
             <div className="flex flex-col gap-1">
               <p className="font-semibold">We can’t find that order</p>
               <p className="text-[15px] leading-[1.55] text-ink-2">{failed}</p>
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
+              <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
                 Still stuck? WhatsApp us
               </a>
             </div>
@@ -124,7 +125,7 @@ export function OrderTrackPage() {
           </p>
           <p>
             Lost your order number?{' '}
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4">
+            <a href={contact.wa} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-medium text-ink underline underline-offset-4">
               WhatsApp us
             </a>
           </p>

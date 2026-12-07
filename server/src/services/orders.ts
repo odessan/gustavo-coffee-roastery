@@ -3,7 +3,7 @@ import type { AdminOrder, AdminOrderStatus } from '@/types';
 import { allOrders, orders, type StatusChange, type StoredOrder } from '../models/order.ts';
 import { products } from '../models/product.ts';
 import { Problem } from '../utils/problem.ts';
-import { orderShipped, paymentReceived } from './email.ts';
+import { orderShipped, paidNotice, paymentReceived } from './email.ts';
 import { moveStock } from './stock.ts';
 
 const isOut = (s: AdminOrderStatus) => ADMIN_FLOW.includes(s);
@@ -36,6 +36,7 @@ export async function markPaid(id: string, payment: NonNullable<AdminOrder['paym
   if (!o) return false;
   await moveOrderStock(o, 'paid');
   paymentReceived(o);
+  paidNotice(o);
   return true;
 }
 

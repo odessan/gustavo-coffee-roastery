@@ -7,7 +7,7 @@ import { useCart } from '@/cart/cart-context'
 import { CartDrawer } from '@/components/layout/cart-drawer'
 import { MobileMenu } from '@/components/layout/mobile-menu'
 import { Button } from '@/components/ui/button'
-import { useBack, useNav, usePageFocus, useScrollCatchUp, useShopCategoryLinks, type Section } from '@/lib/nav'
+import { useBack, useContact, useNav, usePageFocus, useScrollCatchUp, useShopCategoryLinks, type Section } from '@/lib/nav'
 
 const NAV: { to: string; label: string; section: Section }[] = [
   { to: '/shop', label: 'Shop', section: 'shop' },
@@ -71,6 +71,7 @@ const FOOTER = [
 ]
 
 export function SiteLayout() {
+  const contact = useContact()
   const { count, setOpen } = useCart()
   const { pathname } = useLocation()
   const { section, deep } = useNav()
@@ -120,7 +121,7 @@ export function SiteLayout() {
           </button>
         </div>
       ) : (
-        <p className="label border-b bg-deep py-2.5 text-center text-crema">Roasting &amp; shipping Monday to Saturday</p>
+        <p className="label border-b bg-deep py-2.5 text-center text-crema">Roasting &amp; shipping {contact.days}</p>
       )}
 
       <div className="relative flex flex-1 flex-col">
@@ -232,11 +233,11 @@ export function SiteLayout() {
                 className="logo h-[26px] w-fit md:h-[30px]"
               />
               <p className="leading-[1.6]">
-                gustavoroastery@gmail.com
+                {contact.email}
                 <br />
-                WhatsApp +62 877 7748 4358
+                WhatsApp {contact.whatsapp}
                 <br />
-                Monday to Saturday, closed Sundays
+                {contact.days}
               </p>
             </div>
             {footer.map((group) => (

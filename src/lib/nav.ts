@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
 import { useLocation, useMatches, useNavigate, useNavigationType } from 'react-router'
-import { getShopCategories } from '@/api'
+import { getContact, getShopCategories } from '@/api'
+import { CONTACT, waUrl } from '@/lib/contact'
+import type { StoreContact } from '@/types'
 
 export type Section = 'home' | 'shop' | 'subscribe' | 'search' | 'learn' | 'about' | 'wholesale' | 'account' | 'support'
 
@@ -179,4 +181,14 @@ export function useShopCategoryLinks() {
     getShopCategories().then((cs) => setLinks(cs.map((c) => ({ to: `/shop?category=${c.slug}`, label: c.label }))))
   }, [])
   return links
+}
+
+let contact: StoreContact | undefined
+
+export function useContact() {
+  const [c, setC] = useState(() => contact ?? CONTACT)
+  useEffect(() => {
+    if (!contact) getContact().then((next) => setC((contact = next)))
+  }, [])
+  return { ...c, wa: waUrl(c.whatsapp) }
 }

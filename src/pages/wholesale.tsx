@@ -7,7 +7,7 @@ import { LeaveGuard } from '@/components/common/leave-guard'
 import { PhotoHero, heroPill, heroPillIcon } from '@/components/common/photo-hero'
 import { PhotoPlaceholder } from '@/components/common/photo-placeholder'
 import { Textarea } from '@/components/ui/textarea'
-import { EMAIL, WHATSAPP_NUMBER, WHATSAPP_URL } from '@/lib/contact'
+import { useContact } from '@/lib/nav'
 import type { Coffee, WholesaleInquiry } from '@/types'
 
 
@@ -24,6 +24,7 @@ const SETUPS = ['Espresso machine', 'Manual brew bar', 'Batch brewer', 'Starting
 const VOLUMES = ['Under 10 kg', '10–30 kg', '30–60 kg', 'Over 60 kg', 'Not sure yet']
 
 export function WholesalePage() {
+  const contact = useContact()
   const [coffees, setCoffees] = useState<Coffee[]>([])
   useEffect(() => {
     getCoffees().then(setCoffees)
@@ -50,8 +51,8 @@ export function WholesalePage() {
             <ArrowRight className="size-5" strokeWidth={1.6} />
           </span>
         </a>
-        <a href={WHATSAPP_URL} className="hit text-[15px] font-medium underline underline-offset-4">
-          or WhatsApp {WHATSAPP_NUMBER}
+        <a href={contact.wa} className="hit text-[15px] font-medium underline underline-offset-4">
+          or WhatsApp {contact.whatsapp}
         </a>
       </PhotoHero>
 
@@ -120,8 +121,8 @@ export function WholesalePage() {
             </div>
             <div className="flex flex-col gap-2 md:gap-2.5">
               <span className="label hidden text-ink/65 md:block">Prefer to talk directly?</span>
-              <ContactLink href={WHATSAPP_URL} icon={<MessageCircle />} title="WhatsApp" detail={WHATSAPP_NUMBER} />
-              <ContactLink href={`mailto:${EMAIL}`} icon={<Mail />} title="Email" detail={EMAIL} />
+              <ContactLink href={contact.wa} icon={<MessageCircle />} title="WhatsApp" detail={contact.whatsapp} />
+              <ContactLink href={`mailto:${contact.email}`} icon={<Mail />} title="Email" detail={contact.email} />
               <span className="pt-1 text-xs text-ink/60 md:pt-1.5 md:text-[13px]">
                 Monday to Saturday, [typical reply time]
               </span>

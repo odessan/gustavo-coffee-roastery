@@ -4,7 +4,7 @@ import { getCoffees } from '@/api'
 import { FLAVORS } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import type { Coffee, FlavorFamily, RoastCategory } from '@/types'
-import { WHATSAPP_URL } from '@/lib/contact'
+import { useContact } from '@/lib/nav'
 
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
@@ -21,6 +21,7 @@ const sentence = (notes: string[]) => {
 }
 
 export function FindPage() {
+  const contact = useContact()
   const [params, setParams] = useSearchParams()
   const mood = (FLAVORS.find((f) => f.family === params.get('mood'))?.family ?? 'fruity') as FlavorFamily
   const brew = BREWS.find((b) => b.id === params.get('brew')) ?? BREWS[0]
@@ -151,7 +152,7 @@ export function FindPage() {
                 Nothing on the shelf for this right now.
               </span>
               <span className="text-sm leading-[1.55] text-ink-2 md:text-[15px] md:leading-[1.6]">{emptyNote}</span>
-              <a href={WHATSAPP_URL} className="flex min-h-11 items-center font-medium text-cherry">
+              <a href={contact.wa} className="flex min-h-11 items-center font-medium text-cherry">
                 Ask us on WhatsApp
               </a>
             </div>
@@ -159,7 +160,7 @@ export function FindPage() {
 
         <p className="text-[13px] leading-[1.55] text-ash md:mt-2 md:text-sm md:leading-[1.6]">
           Matches use each coffee's tasting notes. Not sure?{' '}
-          <a href={WHATSAPP_URL} className="text-cherry">
+          <a href={contact.wa} className="text-cherry">
             Message us on WhatsApp
           </a>{' '}
           and we'll pick with you.

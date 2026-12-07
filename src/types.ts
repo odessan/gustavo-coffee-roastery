@@ -318,6 +318,8 @@ export interface ShippingZone {
   days: string
 }
 
+export type StoreContact = Pick<StoreSettings, 'name' | 'email' | 'whatsapp' | 'days'>
+
 export interface StoreSettings {
   name: string
   email: string

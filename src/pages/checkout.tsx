@@ -7,7 +7,7 @@ import { Field } from '@/components/common/field'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { WHATSAPP_URL } from '@/lib/contact'
+import { useContact } from '@/lib/nav'
 import { formatIDR } from '@/lib/format'
 import { itemLabel } from '@/lib/options'
 import { openSnap } from '@/lib/snap'
@@ -17,6 +17,7 @@ const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 const h2 = 'font-heading text-[22px] leading-tight font-semibold tracking-[-0.015em] md:text-2xl'
 
 export function CheckoutPage() {
+  const contact = useContact()
   const { lines, count, setOpen } = useCart()
   const [params, setParams] = useSearchParams()
   const [coffees, setCoffees] = useState<Coffee[]>()
@@ -184,7 +185,7 @@ export function CheckoutPage() {
             <p className="text-[15px] leading-[1.55] text-ink-2">
               You haven’t been charged. Your cart is saved: try again or pick another payment method.
             </p>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
+            <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
               Need help? WhatsApp us
             </a>
           </div>
@@ -310,7 +311,7 @@ export function CheckoutPage() {
             ) : !quote.options.length ? (
               <p role="alert" className="rounded-lg border border-line p-5 text-[15px] text-ink-2">
                 No courier delivers to this area. Check the area, or{' '}
-                <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="text-cherry hover:text-ink">
+                <a href={contact.wa} target="_blank" rel="noopener" className="text-cherry hover:text-ink">
                   WhatsApp us
                 </a>
                 .

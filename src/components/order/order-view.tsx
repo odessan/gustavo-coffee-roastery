@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Ph } from '@/components/common/ph'
 import { Button } from '@/components/ui/button'
-import { WHATSAPP_URL } from '@/lib/contact'
+import { useContact } from '@/lib/nav'
 import { formatIDR } from '@/lib/format'
 import { ORDER_STEPS, itemLabel } from '@/lib/options'
 import type { PlacedOrder, TrackedOrder } from '@/types'
@@ -29,6 +29,7 @@ export function OrderView({
   progressTitle?: string
   children?: ReactNode
 }) {
+  const store = useContact()
   const steps = order.status === 'pending' ? [{ status: order.status, label: 'Awaiting payment', detail: '' }, ...ORDER_STEPS] : ORDER_STEPS
   const step = steps.findIndex((s) => s.status === order.status)
   const shipped = steps.findIndex((s) => s.status === 'shipped')
@@ -151,7 +152,7 @@ export function OrderView({
               <Link to="/help/shipping" className={link}>
                 Shipping and delivery
               </Link>
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener" className={link}>
+              <a href={store.wa} target="_blank" rel="noopener" className={link}>
                 WhatsApp us
               </a>
             </div>

@@ -66,7 +66,7 @@ const NOTICES: [AdminNotice, string, string][] = [
   ['low', 'Low stock', 'When a coffee drops to its alert level, set per coffee on its edit page.'],
   ['sold', 'Sold out', 'When a size hits 0 and shows “Sold out” on the shop.'],
   ['paid', 'New paid order', 'One email per order, with the bags to pack.'],
-  ['sheet', 'Morning roast sheet', 'Today’s roast sheet each working morning at [time].'],
+  ['sheet', 'Morning roast sheet', 'Not built yet. Today’s roast sheet each working morning at [time].'],
 ]
 
 const field = cn(fieldClass, 'w-full border')
@@ -214,7 +214,7 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
 
   const sections = (
     <div className="flex min-w-0 flex-col gap-4 md:gap-6">
-      <Card id="store" title="Store details" tag="Not used yet" hint="Saved for later. The shop footer, order emails and packing slips don't show these yet.">
+      <Card id="store" title="Store details" hint="Name, email, WhatsApp and service days show in the shop footer, its WhatsApp links and every email. Address and city aren't shown anywhere yet.">
         <div className="grid gap-5 md:grid-cols-2">
           <Fl label="Store name" error={errors.name}>
             <input type="text" autoComplete="organization" {...text('name')} className={field} />
@@ -222,10 +222,10 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
           <Fl label="Contact email" error={errors.email}>
             <input type="email" autoComplete="email" {...text('email')} className={field} />
           </Fl>
-          <Fl label="WhatsApp" hint="Used by the WhatsApp buttons on orders and the wholesale page.">
+          <Fl label="WhatsApp" hint="Every WhatsApp link in the shop and the emails.">
             <input type="tel" autoComplete="tel" {...text('whatsapp')} className={cn(field, 'font-mono')} />
           </Fl>
-          <Fl label="Service days" hint="Opening hours: [Hours]">
+          <Fl label="Service days" hint="Shown in the shop's top strip and footer, like “Monday to Saturday”.">
             <input type="text" {...text('days')} className={field} />
           </Fl>
           <Fl label="Roastery address" hint="Also the ship-from address.">
@@ -420,10 +420,10 @@ function Settings({ initial, me }: { initial: StoreSettings; me: string }) {
         </dl>
       </Card>
 
-      <Card id="notifications" title="Notifications" tag="Not used yet" hint="Saved for later. Order emails don't follow these switches yet.">
+      <Card id="notifications" title="Notifications" hint="Emails to the store when an order is paid or stock runs low.">
         <div className="md:max-w-[420px]">
-          <Fl label="Send emails to" hint={`Empty sends them to ${me || 'your sign-in email'}.`} error={errors.notifyEmail}>
-            <input type="email" autoComplete="email" placeholder={me} {...text('notifyEmail')} className={field} />
+          <Fl label="Send emails to" hint="Empty sends them to every admin’s sign-in email." error={errors.notifyEmail}>
+            <input type="email" autoComplete="email" {...text('notifyEmail')} className={field} />
           </Fl>
         </div>
         <ul className="flex flex-col">

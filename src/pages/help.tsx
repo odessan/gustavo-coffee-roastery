@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router'
 import { getHelpTopics } from '@/api'
 import { Ph } from '@/components/common/ph'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
-import { EMAIL, WHATSAPP_NUMBER, WHATSAPP_URL } from '@/lib/contact'
+import { useContact } from '@/lib/nav'
 import { NotFoundPage } from '@/pages/not-found'
 import type { HelpTopic } from '@/types'
 
@@ -14,6 +14,7 @@ const chip =
   'flex h-11 flex-none items-center rounded-full border border-line-strong px-3.5 text-sm hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-stone md:px-[18px] md:text-[15px]'
 
 export function HelpPage() {
+  const contact = useContact()
   const { topic = '' } = useParams()
   const [topics, setTopics] = useState<HelpTopic[]>()
   useEffect(() => {
@@ -71,13 +72,13 @@ export function HelpPage() {
         <h2 className="font-heading text-2xl font-semibold text-ink">Still stuck?</h2>
         <p className="text-[15px] leading-[1.55]">Message us Monday to Saturday.</p>
         <div className="flex flex-col gap-2 md:flex-row">
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener" className="flex min-h-12 flex-1 items-center gap-3 rounded-lg border border-ink/20 px-3.5 hover:border-ink/60">
+          <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-12 flex-1 items-center gap-3 rounded-lg border border-ink/20 px-3.5 hover:border-ink/60">
             <MessageCircle aria-hidden className="size-5 flex-none" strokeWidth={1.6} />
-            WhatsApp {WHATSAPP_NUMBER}
+            WhatsApp {contact.whatsapp}
           </a>
-          <a href={`mailto:${EMAIL}`} className="flex min-h-12 flex-1 items-center gap-3 rounded-lg border border-ink/20 px-3.5 break-all hover:border-ink/60">
+          <a href={`mailto:${contact.email}`} className="flex min-h-12 flex-1 items-center gap-3 rounded-lg border border-ink/20 px-3.5 break-all hover:border-ink/60">
             <Mail aria-hidden className="size-5 flex-none" strokeWidth={1.6} />
-            {EMAIL}
+            {contact.email}
           </a>
         </div>
       </aside>

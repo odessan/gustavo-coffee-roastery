@@ -1,11 +1,8 @@
-import { EMAIL, WHATSAPP_NUMBER } from '@/lib/contact'
+import { CONTACT } from '@/lib/contact'
 import type { StoreSettings } from '@/types'
 
 export const defaultSettings: StoreSettings = {
-  name: 'Gustavo Coffee Roastery',
-  email: EMAIL,
-  whatsapp: WHATSAPP_NUMBER,
-  days: 'Monday to Saturday',
+  ...CONTACT,
   address: 'Jl. Centil Manis No. 182, Wijaya Kusuma, Grogol Petamburan, 11460',
   city: 'Jakarta Barat',
   rates: 'live',
