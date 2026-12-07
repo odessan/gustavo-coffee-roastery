@@ -98,8 +98,8 @@ export function OrderView({
                 <dd>{formatIDR(order.subtotal)}</dd>
               </div>
               <div className="flex items-baseline justify-between gap-4">
-                <dt className="label">Shipping</dt>
-                <dd className="text-right text-ash">{order.shipping === undefined ? '[Rate to confirm]' : formatIDR(order.shipping)}</dd>
+                <dt className="label">Shipping{order.courier && <span className="ml-1.5 font-sans text-[13px] tracking-normal text-ash normal-case">({order.courier})</span>}</dt>
+                <dd className={`text-right ${order.shipping === undefined ? 'text-ash' : ''}`}>{order.shipping === undefined ? '[Rate to confirm]' : formatIDR(order.shipping)}</dd>
               </div>
               <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-line pt-3.5 text-[15px]">
                 <dt className="font-sans font-semibold">Total</dt>

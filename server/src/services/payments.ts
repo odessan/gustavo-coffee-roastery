@@ -1,4 +1,4 @@
-import { itemsTotal } from '@/lib/admin';
+import { courierLabel, orderTotal } from '@/lib/admin';
 import { orders, type StoredOrder } from '../models/order.ts';
 import { isObj } from '../utils/checks.ts';
 import { apiBase, midtrans, signed, snapBase } from '../utils/midtrans.ts';
@@ -12,7 +12,7 @@ const FAILED = ['deny', 'cancel', 'expire', 'failure'];
 type Status = { order_id: string; gross_amount: string; transaction_status: string; fraud_status?: unknown; payment_type?: unknown };
 
 async function apply(o: StoredOrder, n: Status) {
-  if (Number(n.gross_amount) !== itemsTotal(o)) throw new Problem('The amount does not match the order.', 409);
+  if (Number(n.gross_amount) !== orderTotal(o)) throw new Problem('The amount does not match the order.', 409);
   const settled = n.transaction_status === 'settlement' || n.transaction_status === 'capture';
   if (settled && (n.fraud_status === undefined || n.fraud_status === 'accept'))
     await markPaid(o.id, { by: 'midtrans', method: typeof n.payment_type === 'string' ? n.payment_type : undefined });
@@ -34,8 +34,11 @@ export async function startPayment(o: StoredOrder, origin: string | undefined) {
   if (!token) {
     const site = process.env.SITE_URL ?? origin;
     const r = await midtrans(`${snapBase()}/v1/transactions`, {
-      transaction_details: { order_id: o.id, gross_amount: itemsTotal(o) },
-      item_details: o.lines.map(l => ({ id: `${l.slug}-${l.size}`, price: l.price, quantity: l.qty, name: `${l.name} ${l.size}`.slice(0, 50) })),
+      transaction_details: { order_id: o.id, gross_amount: orderTotal(o) },
+      item_details: [
+        ...o.lines.map(l => ({ id: `${l.slug}-${l.size}`, price: l.price, quantity: l.qty, name: `${l.name} ${l.size}`.slice(0, 50) })),
+        ...(o.shipping?.cost ? [{ id: 'shipping', price: o.shipping.cost, quantity: 1, name: `Shipping ${courierLabel(o.shipping)}`.slice(0, 50) }] : []),
+      ],
       customer_details: { first_name: o.address?.name ?? o.customer.name, email: o.email, phone: o.phone },
       enabled_payments: METHODS,
       ...(site && { callbacks: { finish: `${site}/order/${o.id}/thanks` } }),

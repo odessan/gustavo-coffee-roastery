@@ -1,4 +1,5 @@
 import { admins, sessions } from './admin.ts';
+import { shippingCache } from './cache.ts';
 import { customerSessions, customers } from './customer.ts';
 import { inquiries } from './inquiry.ts';
 import { limits } from './limit.ts';
@@ -22,6 +23,7 @@ export async function ensureIndexes() {
     inquiries.createIndex({ at: -1 }),
     resets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     limits.createIndex({ until: 1 }, { expireAfterSeconds: 0 }),
+    shippingCache.createIndex({ until: 1 }, { expireAfterSeconds: 0 }),
   ]);
   const ids = await orders.find({}, { projection: { id: 1 } }).toArray();
   await counters.updateOne({ _id: 'orders' }, { $max: { seq: Math.max(0, ...ids.map(o => orderNumber(o.id))) } }, { upsert: true });

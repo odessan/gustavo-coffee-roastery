@@ -1,3 +1,4 @@
+import { courierLabel, orderTotal } from '@/lib/admin';
 import { WHATSAPP_NUMBER, WHATSAPP_URL } from '@/lib/contact';
 import { formatIDR } from '@/lib/format';
 import { itemLabel } from '@/lib/options';
@@ -70,9 +71,13 @@ function lines(o: StoredOrder) {
         `<td align="right" style="padding:10px 0;border-bottom:1px solid ${C.line};font-size:15px;color:${C.ink};white-space:nowrap">${formatIDR(l.price * l.qty)}</td></tr>`,
     )
     .join('');
-  const total = o.lines.reduce((sum, l) => sum + l.price * l.qty, 0);
+  const ship = o.shipping
+    ? `<tr><td style="padding:10px 0;border-bottom:1px solid ${C.line};font-size:15px;line-height:1.5;color:${C.ink}">Shipping<br><span style="color:${C.ash}">${esc(courierLabel(o.shipping))}</span></td>` +
+      `<td align="right" style="padding:10px 0;border-bottom:1px solid ${C.line};font-size:15px;color:${C.ink};white-space:nowrap">${formatIDR(o.shipping.cost)}</td></tr>`
+    : '';
+  const total = orderTotal(o);
   return (
-    `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 24px">${rows}` +
+    `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 24px">${rows}${ship}` +
     `<tr><td style="padding:12px 0 0;font-size:16px;font-weight:600;color:${C.ink}">Total</td>` +
     `<td align="right" style="padding:12px 0 0;font-size:16px;font-weight:600;color:${C.ink}">${formatIDR(total)}</td></tr></table>`
   );

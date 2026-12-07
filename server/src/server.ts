@@ -2,7 +2,7 @@ import { app } from './app.ts';
 import { ensureIndexes } from './models/index.ts';
 
 if (process.env.NODE_ENV === 'production') {
-  const required = ['TRUST_PROXY', 'LINK_SECRET', 'SITE_URL', 'ADMIN_URL', 'MIDTRANS_SERVER_KEY', 'MIDTRANS_CLIENT_KEY', 'MIDTRANS_SIGNATURE_KEY', 'BREVO_API_KEY', 'MAIL_FROM'];
+  const required = ['TRUST_PROXY', 'LINK_SECRET', 'SITE_URL', 'ADMIN_URL', 'MIDTRANS_SERVER_KEY', 'MIDTRANS_CLIENT_KEY', 'MIDTRANS_SIGNATURE_KEY', 'BREVO_API_KEY', 'MAIL_FROM', 'RAJAONGKIR_KEY', 'RAJAONGKIR_ORIGIN'];
   const missing = required.filter((name) => !process.env[name]);
   if (missing.length) {
     console.error(`Not starting: set ${missing.join(', ')} before running in production.`);

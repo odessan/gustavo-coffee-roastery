@@ -1,6 +1,6 @@
 import type { ChangeEvent } from 'react'
 import { cn } from '@/lib/utils'
-import type { AdminOrder, AdminOrderStatus, Grind, Size } from '@/types'
+import type { AdminOrder, AdminOrderStatus, Grind, OrderShipping, Size } from '@/types'
 
 export const ADMIN_FLOW: AdminOrderStatus[] = ['paid', 'packed', 'shipped', 'delivered']
 
@@ -21,6 +21,8 @@ export const live = (orders: AdminOrder[]) => orders.filter((o) => o.status !== 
 
 export const bagCount = (o: AdminOrder) => o.lines.reduce((n, l) => n + l.qty, 0)
 export const itemsTotal = (o: AdminOrder) => o.lines.reduce((n, l) => n + l.price * l.qty, 0)
+export const orderTotal = (o: AdminOrder) => itemsTotal(o) + (o.shipping?.cost ?? 0)
+export const courierLabel = (s: OrderShipping) => `${s.name} ${s.service}`
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 export function ordinal(n: number) {

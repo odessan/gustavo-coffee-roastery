@@ -2,6 +2,8 @@ import type { Coffee, Grind, OrderStatus, Size } from '@/types'
 
 export const MAX_QTY = 10
 
+export const PARCEL_GRAMS: Record<Size, number> = { '100g': 150, '200g': 250, '500g': 550, '1kg': 1050 }
+
 export const GRINDS: { id: Exclude<Grind, 'whole-bean'>; label: string; hint: string }[] = [
   { id: 'coarse', label: 'Coarse', hint: 'French press, cold brew' },
   { id: 'medium', label: 'Medium', hint: 'V60, Kalita, drip' },

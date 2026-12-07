@@ -6,7 +6,7 @@ import {LineList, SampleChip, StatusPill, TickLines} from '@/components/admin/or
 import { UndoToast, useAdminOrders } from '@/components/admin/orders-provider'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
-import { ADMIN_FLOW, bagCount, fieldClass, filterOrders, itemsTotal, nextStatus, ordinal, plural, STATUS_LABEL, stepStamp, whenPlaced } from '@/lib/admin'
+import { ADMIN_FLOW, bagCount, courierLabel, fieldClass, filterOrders, itemsTotal, orderTotal, nextStatus, ordinal, plural, STATUS_LABEL, stepStamp, whenPlaced } from '@/lib/admin'
 import { actionBtn, btnGhost, btnInk, canCancel, packLabel, prevStatus, untickedCount } from '@/lib/admin'
 import { formatIDR } from '@/lib/format'
 import { useMedia } from '@/lib/use-media'
@@ -279,6 +279,12 @@ function OrderBody({
             {order.address.street}
             <br />
             {order.address.city} {order.address.postal}
+            {order.address.area && (
+              <>
+                <br />
+                Area: {order.address.area.label}
+              </>
+            )}
             {order.address.note && (
               <>
                 <br />
@@ -316,13 +322,13 @@ function OrderBody({
             <dt>Items</dt>
             <dd className="font-mono">{formatIDR(itemsTotal(order))}</dd>
           </div>
-          <div className="flex justify-between text-ink-2">
-            <dt>Shipping</dt>
-            <dd className="font-mono text-ash">[Courier fee]</dd>
+          <div className="flex justify-between gap-3 text-ink-2">
+            <dt>Shipping{order.shipping && ` (${courierLabel(order.shipping)})`}</dt>
+            <dd className={cn('font-mono', !order.shipping && 'text-ash')}>{order.shipping ? formatIDR(order.shipping.cost) : 'Not charged'}</dd>
           </div>
           <div className="flex justify-between pt-1 text-[15px] font-semibold">
             <dt>{order.history.paid ? 'Paid' : 'To pay'}</dt>
-            <dd className="font-mono font-normal text-ash">[Total with shipping]</dd>
+            <dd className="font-mono font-normal">{formatIDR(orderTotal(order))}</dd>
           </div>
         </dl>
       </section>

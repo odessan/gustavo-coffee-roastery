@@ -147,9 +147,38 @@ export interface PlacedOrder extends Order {
   subtotal: number
   shipping?: number
   contact: { email: string; phone: string }
-  address: { name: string; street: string; city: string; postal: string; note?: string }
+  address: { name: string; street: string; city: string; postal: string; note?: string; area?: ShippingArea }
+  courier?: string
   tracking?: string
   sample?: boolean
+}
+
+export interface ShippingArea {
+  id: number
+  label: string
+  city: string
+  postal: string
+}
+
+export interface ShippingOption {
+  id: string
+  name: string
+  service: string
+  etd: string
+  cost: number
+}
+
+export interface ShippingQuote {
+  options: ShippingOption[]
+  off: number
+}
+
+export interface OrderShipping {
+  name: string
+  service: string
+  etd: string
+  cost: number
+  off: number
 }
 
 export type TrackedOrder = Omit<PlacedOrder, 'contact' | 'address'>
@@ -200,7 +229,8 @@ export interface AdminOrder {
   placedAt: string
   status: AdminOrderStatus
   customer: { name: string; city: string; orderNumber: number }
-  address?: { name?: string; street: string; city: string; postal: string; note?: string }
+  address?: { name?: string; street: string; city: string; postal: string; note?: string; area?: ShippingArea }
+  shipping?: OrderShipping
   phone?: string
   email?: string
   lines: AdminOrderLine[]

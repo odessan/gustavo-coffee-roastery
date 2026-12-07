@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { after, before as setUp, test } from 'node:test'
-import type { AdminCategory, AdminInquiry, AdminOrder, AdminProduct, Customer, PlacedOrder, SavedAddress, StockEntry, StoreSettings } from '@/types'
+import type { AdminCategory, AdminInquiry, AdminOrder, AdminProduct, Customer, PlacedOrder, SavedAddress, ShippingArea, ShippingQuote, StockEntry, StoreSettings } from '@/types'
 import { client } from '../config/db.ts'
 import { admins, sessions } from '../models/admin.ts'
 import { customerSessions, customers } from '../models/customer.ts'
@@ -301,11 +301,41 @@ async function forSale() {
   return p
 }
 
+let area: ShippingArea
+let option = ''
+
 const form = (slug: string, extra: Record<string, unknown> = {}) => ({
   lines: [{ slug, size: '200g', grind: 'whole-bean', qty: 2, price: 1 }],
   contact: { email: `${shoppers}-guest@example.test`, phone: '0812 3456 7890' },
-  address: { name: 'Test Shopper', street: 'Jl. Test 1', city: 'Testville', postal: '12345' },
+  address: { name: 'Test Shopper', street: 'Jl. Test 1', city: 'Testville', postal: '12345', area },
+  option,
   ...extra,
+})
+
+test('shipping searches areas, quotes couriers for the cart and charges the pick with the order', async () => {
+  const p = await forSale()
+  assert.equal((await call('/shipping/areas?q=ab')).status, 400)
+  const areas = await call<ShippingArea[]>('/shipping/areas?q=11460')
+  assert.equal(areas.status, 200)
+  area = areas.data[0]
+  assert.ok(area && area.id > 0 && area.label)
+  const lines = form(p.slug).lines
+  assert.equal((await call('/shipping/quote', 'POST', { lines, area: { id: 0, label: 'x' } })).status, 400)
+  const q = await call<ShippingQuote>('/shipping/quote', 'POST', { lines, area })
+  assert.equal(q.status, 200)
+  assert.ok(q.data.options.length && q.data.options.every((o) => o.cost > 0))
+  const pick = q.data.options[0]
+  option = pick.id
+
+  assert.equal((await call('/orders', 'POST', form(p.slug, { option: 'nope:NONE' }), as(''))).status, 409)
+  assert.equal((await call('/orders', 'POST', form(p.slug, { option: undefined }), as(''))).status, 400)
+  const res = await call<PlacedOrder>('/orders', 'POST', form(p.slug), as(''))
+  assert.equal(res.status, 201)
+  placed.push(res.data.id)
+  const off = Math.min(q.data.off, pick.cost)
+  assert.equal(res.data.shipping, pick.cost - off)
+  assert.equal(res.data.total, res.data.subtotal + pick.cost - off)
+  assert.deepEqual(res.data.address.area, area)
 })
 
 test('customers sign up, sign in and out; sessions never cross with admin', async () => {
@@ -349,7 +379,8 @@ test('checkout prices from the database, checks stock and validates the form', a
   assert.match(res.data.id, /^GCR-\d{4,}$/)
   assert.equal(res.data.status, 'pending')
   assert.equal(res.data.lines[0].price, p.sizes['200g'].price)
-  assert.equal(res.data.total, p.sizes['200g'].price! * 2)
+  assert.equal(res.data.subtotal, p.sizes['200g'].price! * 2)
+  assert.equal(res.data.total, res.data.subtotal + res.data.shipping!)
 
   assert.equal((await call('/orders', 'POST', form('no-such-coffee'), as(''))).status, 409)
   assert.equal((await call('/orders', 'POST', form(p.slug, { lines: [{ slug: p.slug, size: '200g', grind: 'whole-bean', qty: 11 }] }), as(''))).status, 400)
@@ -384,7 +415,7 @@ test('only the buyer can open an order; signed-in orders land in the account and
   assert.equal((await call(`/orders/${mine.data.id}`, 'GET', undefined, as((await signUp('x')).cookie))).status, 404)
   assert.deepEqual((await call<PlacedOrder[]>('/account/orders', 'GET', undefined, as(up.cookie))).data.map((o) => o.id), [mine.data.id])
   assert.deepEqual((await call<SavedAddress[]>('/account/addresses', 'GET', undefined, as(up.cookie))).data, [
-    { name: 'Test Shopper', street: 'Jl. Test 1', city: 'Testville', postal: '12345', phone: '0812 1111 2222' },
+    { name: 'Test Shopper', street: 'Jl. Test 1', city: 'Testville', postal: '12345', area, phone: '0812 1111 2222' },
   ])
 })
 

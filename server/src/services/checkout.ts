@@ -1,7 +1,8 @@
 import type { ObjectId } from 'mongodb';
+import { courierLabel, itemsTotal } from '@/lib/admin';
 import { salePrice } from '@/lib/format';
-import { sizeLabel } from '@/lib/options';
-import type { AdminOrderLine, CartLine, OrderStatus, PlacedOrder, TrackedOrder } from '@/types';
+import { PARCEL_GRAMS, sizeLabel } from '@/lib/options';
+import type { AdminOrderLine, CartLine, OrderStatus, PlacedOrder, ShippingQuote, TrackedOrder } from '@/types';
 import { customers } from '../models/customer.ts';
 import { lists } from '../models/list.ts';
 import { nextOrderId, orders, type StoredOrder } from '../models/order.ts';
@@ -15,6 +16,7 @@ import { NO_MATCH, type OrderForm } from '../validators/order.ts';
 import { customerFor } from './account.ts';
 import { orderReceived } from './email.ts';
 import { getSettings } from './settings.ts';
+import { rates } from './shipping.ts';
 
 const tracking = limiter('tracking', 10, 15 * 60_000);
 
@@ -28,14 +30,16 @@ const CUSTOMER_STATUS: Record<StoredOrder['status'], OrderStatus> = {
 };
 
 export function toPlaced(o: StoredOrder): PlacedOrder {
-  const subtotal = o.lines.reduce((sum, l) => sum + l.price * l.qty, 0);
+  const subtotal = itemsTotal(o);
   return {
     id: o.id,
     placedAt: o.placedAt,
     status: CUSTOMER_STATUS[o.status],
     lines: o.lines.map(({ slug, size, grind, qty, price, name, image }) => ({ slug, size, grind, qty, price, name, image })),
     subtotal,
-    total: subtotal,
+    shipping: o.shipping?.cost,
+    courier: o.shipping && courierLabel(o.shipping),
+    total: subtotal + (o.shipping?.cost ?? 0),
     contact: { email: o.email ?? '', phone: o.phone ?? '' },
     address: {
       name: o.address?.name ?? o.customer.name,
@@ -43,6 +47,7 @@ export function toPlaced(o: StoredOrder): PlacedOrder {
       city: o.address?.city ?? o.customer.city,
       postal: o.address?.postal ?? '',
       note: o.address?.note,
+      area: o.address?.area,
     },
     tracking: o.tracking,
     sample: o.sample,
@@ -69,8 +74,23 @@ async function priced(cart: CartLine[]): Promise<AdminOrderLine[]> {
   });
 }
 
+async function quoteFor(lines: AdminOrderLine[], destination: number): Promise<ShippingQuote> {
+  const grams = lines.reduce((n, l) => n + PARCEL_GRAMS[l.size] * l.qty, 0);
+  const subtotal = lines.reduce((n, l) => n + l.price * l.qty, 0);
+  const [options, { shipOffFrom, shipOff }] = await Promise.all([rates(destination, grams), getSettings()]);
+  return { options, off: shipOffFrom !== undefined && shipOff && subtotal >= shipOffFrom ? shipOff : 0 };
+}
+
+export async function quote(cart: CartLine[], destination: number) {
+  return quoteFor(await priced(cart), destination);
+}
+
 export async function placeOrder(form: OrderForm, owner: { account: ObjectId } | { guest: string }) {
   const lines = await priced(form.lines);
+  const q = await quoteFor(lines, form.address.area.id);
+  const pick = q.options.find((o) => o.id === form.option);
+  if (!pick) throw new Problem('That delivery option has changed. Pick one again.', 409);
+  const off = Math.min(q.off, pick.cost);
   const now = new Date().toISOString();
   const order: StoredOrder = {
     id: await nextOrderId(),
@@ -82,6 +102,7 @@ export async function placeOrder(form: OrderForm, owner: { account: ObjectId } |
     phone: form.phone,
     email: form.email,
     lines,
+    shipping: { name: pick.name, service: pick.service, etd: pick.etd, cost: pick.cost - off, off },
     ...('account' in owner ? { account: owner.account } : { guest: tokenId(owner.guest) }),
   };
   await orders.insertOne({ ...order });

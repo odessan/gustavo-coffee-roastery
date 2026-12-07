@@ -18,6 +18,8 @@ import type {
   RelatedCoffee,
   SavedAddress,
   SearchResults,
+  ShippingArea,
+  ShippingQuote,
   Size,
   Subscription,
   WholesaleInquiry,
@@ -235,8 +237,16 @@ export async function getSavedAddresses(): Promise<SavedAddress[]> {
   return orMissing<SavedAddress[], SavedAddress[]>('/api/account/addresses', 401, [])
 }
 
-export async function placeOrder(order: { lines: CartLine[]; contact: PlacedOrder['contact']; address: PlacedOrder['address'] }): Promise<PlacedOrder> {
+export async function placeOrder(order: { lines: CartLine[]; contact: PlacedOrder['contact']; address: PlacedOrder['address']; option: string }): Promise<PlacedOrder> {
   return http('/api/orders', 'POST', order)
+}
+
+export async function getShippingAreas(q: string): Promise<ShippingArea[]> {
+  return http(`/api/shipping/areas?q=${encodeURIComponent(q)}`)
+}
+
+export async function getShippingQuote(area: ShippingArea, lines: CartLine[]): Promise<ShippingQuote> {
+  return http('/api/shipping/quote', 'POST', { area, lines })
 }
 
 export type Payment = { token: string; clientKey: string; script: string }

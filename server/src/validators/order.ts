@@ -2,7 +2,7 @@ import { isEmail } from '@/api/admin';
 import { ADMIN_FLOW } from '@/lib/admin';
 import { SIZES } from '@/lib/admin-products';
 import { GRINDS, MAX_QTY } from '@/lib/options';
-import type { CartLine } from '@/types';
+import type { CartLine, ShippingArea } from '@/types';
 import type { StatusChange } from '../models/order.ts';
 import { isObj, isSlug, phoneDigits } from '../utils/checks.ts';
 import { Problem } from '../utils/problem.ts';
@@ -12,9 +12,7 @@ const STATUSES: string[] = ['pending', ...ADMIN_FLOW, 'cancelled'];
 
 const text = (v: unknown, max: number) => (typeof v === 'string' && v.trim() && v.length <= max ? v.trim() : undefined);
 
-export function checkOrderForm(body: unknown) {
-  const b = isObj(body) ? body : {};
-  const lines = b.lines;
+function checkLines(lines: unknown): CartLine[] {
   if (
     !Array.isArray(lines) ||
     !lines.length ||
@@ -31,7 +29,12 @@ export function checkOrderForm(body: unknown) {
     )
   )
     throw new Problem('Your cart has something we can’t sell. Check it and try again.');
+  return lines as CartLine[];
+}
 
+export function checkOrderForm(body: unknown) {
+  const b = isObj(body) ? body : {};
+  const lines = checkLines(b.lines);
   const contact = isObj(b.contact) ? b.contact : {};
   const address = isObj(b.address) ? b.address : {};
   const email = text(contact.email, 200);
@@ -46,7 +49,28 @@ export function checkOrderForm(body: unknown) {
   if (!/^\d{5}$/.test(postal)) throw new Problem('Enter a 5-digit postal code.');
   const note = address.note === undefined || address.note === '' ? undefined : text(address.note, 500);
   if (address.note && !note) throw new Problem('Keep the courier note under 500 characters.');
-  return { lines: lines as CartLine[], email: email.toLowerCase(), phone, address: { name, street, city, postal, note } };
+  const area = checkArea(address.area);
+  const option = text(b.option, 80);
+  if (!option) throw new Problem('Pick a delivery option.');
+  return { lines, email: email.toLowerCase(), phone, option, address: { name, street, city, postal, note, area } };
+}
+
+export function checkArea(v: unknown): ShippingArea {
+  const a = isObj(v) ? v : {};
+  const label = text(a.label, 300);
+  if (!Number.isSafeInteger(a.id) || (a.id as number) <= 0 || !label) throw new Problem('Pick your area so we can price shipping.');
+  return { id: a.id as number, label, city: text(a.city, 100) ?? '', postal: text(a.postal, 12) ?? '' };
+}
+
+export function checkQuote(body: unknown) {
+  const b = isObj(body) ? body : {};
+  return { lines: checkLines(b.lines), destination: checkArea(b.area).id };
+}
+
+export function checkAreaSearch(q: unknown) {
+  const s = typeof q === 'string' ? q.trim() : '';
+  if (s.length < 3 || s.length > 60) throw new Problem('Type at least 3 letters of your area or postal code.');
+  return s;
 }
 
 export function checkStatusChanges(changes: unknown): StatusChange[] {

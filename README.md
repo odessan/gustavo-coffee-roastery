@@ -136,7 +136,8 @@ The shop has no admin routes: `/admin` on the shop is a normal 404, and the shop
 - Unknown URLs show the site's 404 page, but the server still answers HTTP 200 until there is server rendering or a host rule.
 - For search ranking, plan to move to server rendering or pre-rendering before launch.
 - The API listens on 127.0.0.1 only, so it runs behind a proxy: set `TRUST_PROXY` (`loopback` for a proxy on the same machine, else its IP/subnet or a hop count) so rate limits see each visitor's address.
-- With `NODE_ENV=production` the API refuses to start unless `TRUST_PROXY`, `LINK_SECRET`, `SITE_URL` (https), `ADMIN_URL` (https), `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_SIGNATURE_KEY`, `BREVO_API_KEY` and `MAIL_FROM` are set.
+- With `NODE_ENV=production` the API refuses to start unless `TRUST_PROXY`, `LINK_SECRET`, `SITE_URL` (https), `ADMIN_URL` (https), `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_SIGNATURE_KEY`, `BREVO_API_KEY`, `MAIL_FROM`, `RAJAONGKIR_KEY` and `RAJAONGKIR_ORIGIN` are set.
+- Shipping rates come from RajaOngkir (Komerce): `RAJAONGKIR_KEY` is the Shipping Cost API key, `RAJAONGKIR_ORIGIN` the roastery's area id from `GET /api/shipping/areas?q=<postal code>`. Without a key, outside production, checkout uses a labelled test area and test rate.
 - The API sends its own security headers. The hosts serving `dist/` and `dist-admin/` must add `X-Frame-Options: DENY` (or CSP `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff` and `Strict-Transport-Security` to the pages.
 
 ## License
