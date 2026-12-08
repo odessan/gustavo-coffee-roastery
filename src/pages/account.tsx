@@ -97,19 +97,28 @@ const FAILED: Record<Mode, string> = {
 
 function SignIn({ onSignedIn, resetToken, onReset }: { onSignedIn: (c: Customer) => void; resetToken?: string; onReset: () => void }) {
   const contact = useContact()
-  const [mode, setMode] = useState<Mode>(resetToken ? 'new' : 'signin')
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState<string>()
   const [notice, setNotice] = useState<string>()
   const [sentTo, setSentTo] = useState('')
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
+  const asked = params.get('mode')
+  const mode: Mode = resetToken ? 'new' : asked === 'create' ? 'create' : asked === 'forgot' ? (sentTo ? 'sent' : 'forgot') : 'signin'
   const forWishlist = params.get('tab') === 'wishlist'
   const creating = mode === 'create'
   const choosing = creating || mode === 'new'
 
+  const withMode = (next?: 'create' | 'forgot') => {
+    const p = new URLSearchParams(params)
+    if (next) p.set('mode', next)
+    else p.delete('mode')
+    return p
+  }
+
   const switchTo = (next: Mode) => {
-    setMode(next)
+    setParams(withMode(next === 'create' || next === 'forgot' ? next : undefined))
+    setSentTo('')
     setFailed(undefined)
     setNotice(undefined)
   }
@@ -126,15 +135,15 @@ function SignIn({ onSignedIn, resetToken, onReset }: { onSignedIn: (c: Customer)
       if (mode === 'forgot') {
         await requestPasswordReset(email)
         setSentTo(email)
-        setMode('sent')
       } else if (mode === 'new') {
         await setNewPassword(resetToken ?? '', password)
         onReset()
         navigate('/account', { replace: true })
-        setMode('signin')
         setNotice('Password changed. Sign in with your new password.')
       } else {
-        onSignedIn(creating ? await createAccount(name, email, password) : await signIn(email, password))
+        const customer = creating ? await createAccount(name, email, password) : await signIn(email, password)
+        if (asked) setParams(withMode(), { replace: true })
+        onSignedIn(customer)
       }
     } catch (err) {
       setFailed(err instanceof Error ? err.message : 'Check your connection and try again.')

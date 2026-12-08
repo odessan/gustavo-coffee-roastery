@@ -2,7 +2,7 @@ import { Clock, Flame, Heart, Info, Minus, Plus, Truck } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
-import { getCoffee, getRelatedCoffees, getWishlist, setSaved } from '@/api'
+import { getCoffee, getRelatedCoffees, getWishlist, peekCoffee, setSaved } from '@/api'
 import { MAX_QTY, useCart } from '@/cart/cart-context'
 import { Choice, Radio } from '@/components/common/choice'
 import { Ph } from '@/components/common/ph'
@@ -35,7 +35,7 @@ export function ProductPage() {
   const { slug = '' } = useParams()
   const [loaded, setLoaded] = useState<{ slug: string; coffee: Coffee | null }>()
   const [related, setRelated] = useState<RelatedCoffee[]>([])
-  const coffee = loaded?.slug === slug ? loaded.coffee : undefined
+  const coffee = loaded?.slug === slug ? loaded.coffee : peekCoffee(slug) || undefined
   const handoff = useLocation().state as { label?: string; families?: FlavorFamily[] } | null
 
   useEffect(() => {
@@ -113,9 +113,9 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
   const addToCart = () => {
     if (offer.soldOut) return
     const added = add({ slug: c.slug, size, grind, qty })
-    const cap = added < qty ? `${added ? `. Only ${added} added: ` : '. '}${MAX_QTY} is the most per order.` : ''
-    toast(added ? 'Added to cart' : `Already ${MAX_QTY} in your cart`, {
-      description: `${c.name}, ${summary}${added > 1 ? `, qty ${added}` : ''}${cap}`,
+    if (added === qty) return setOpen(true)
+    toast(added ? `Only ${added} added` : `Already ${MAX_QTY} in your cart`, {
+      description: `${c.name}, ${summary}. ${MAX_QTY} is the most per order.`,
       icon: <img src={c.image} alt="" className="size-12 rounded-lg object-cover" />,
       classNames: { icon: 'size-12! mr-1! shrink-0' },
       action: { label: 'View', onClick: () => setOpen(true) },
@@ -248,9 +248,9 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-11"
+                className="size-11 aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
                 aria-label={qty >= MAX_QTY ? `${MAX_QTY} is the most per order` : 'Increase quantity'}
-                disabled={qty >= MAX_QTY}
+                aria-disabled={qty >= MAX_QTY || undefined}
                 onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
               >
                 <Plus className="size-[18px]" strokeWidth={1.6} />

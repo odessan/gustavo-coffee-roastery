@@ -22,6 +22,7 @@ interface CartState {
   add: (line: CartLine) => number
   setQty: (index: number, qty: number) => void
   remove: (index: number) => void
+  restore: (index: number, line: CartLine) => void
   clearForOrder: (orderId: string) => void
 }
 
@@ -69,6 +70,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const remove = (index: number) => setLines((prev) => prev.filter((_, i) => i !== index))
 
+  const restore = (index: number, line: CartLine) =>
+    setLines((prev) => (prev.some((l) => same(l, line)) ? prev : [...prev.slice(0, index), line, ...prev.slice(index)]))
+
   const clearForOrder = (orderId: string) => {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(CLEARED) ?? '[]')
@@ -84,7 +88,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const count = lines.reduce((n, l) => n + l.qty, 0)
 
   return (
-    <CartContext.Provider value={{ lines, count, open, setOpen, add, setQty, remove, clearForOrder }}>
+    <CartContext.Provider value={{ lines, count, open, setOpen, add, setQty, remove, restore, clearForOrder }}>
       {children}
     </CartContext.Provider>
   )

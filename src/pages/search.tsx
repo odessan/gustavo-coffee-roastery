@@ -1,7 +1,7 @@
 import { Search, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { getCoffees, searchAll } from '@/api'
+import { getCoffees, peekCoffees, searchAll, searchWords } from '@/api'
 import { BREW_METHODS, slugify } from '@/lib/brew'
 import { FLAVORS } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
@@ -43,14 +43,16 @@ const PAGES = [
 
 const matchedField = (c: Coffee, q: string) => {
   const notes = c.notes.join(', ')
-  return [notes, `${c.region}, ${c.country}`, c.process, c.variety].find((f) => has(f, q)) ?? notes
+  return [notes, `${c.region}, ${c.country}`, c.process, c.variety].find((f) => searchWords(q).some((w) => has(f, w))) ?? notes
 }
 
-const has = (text: string, q: string) => text.toLowerCase().includes(q.toLowerCase())
+const has = (text: string, q: string) => searchWords(q).every((w) => text.toLowerCase().includes(w))
 const capitalize = (s: string) => s[0].toUpperCase() + s.slice(1)
 
 function Hl({ text, q }: { text: string; q: string }) {
-  const parts = text.split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'))
+  const words = searchWords(q).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  if (!words.length) return text
+  const parts = text.split(new RegExp(`(${words.join('|')})`, 'gi'))
   return parts.map((p, i) =>
     i % 2 ? (
       <mark key={i} className="rounded-xs bg-flavor-bright px-px text-ink">
@@ -104,7 +106,7 @@ export function SearchPage() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const typed = q.trim()
-  const [all, setAll] = useState<Coffee[]>([])
+  const [all, setAll] = useState<Coffee[]>(() => peekCoffees() ?? [])
   const [found, setFound] = useState<SearchResults & { q: string }>({
     q: '',
     coffees: [],
@@ -188,6 +190,7 @@ export function SearchPage() {
             type="search"
             autoComplete="off"
             autoFocus
+            maxLength={100}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && close()}
@@ -223,7 +226,7 @@ export function SearchPage() {
         tryList
       ) : !query ? null : total ? (
         <>
-          <p className="label" aria-live="polite">
+          <p className="label wrap-anywhere" aria-live="polite">
             {total} {total === 1 ? 'result' : 'results'} for “{query}”
           </p>
           <div className="flex flex-col gap-8 md:flex-row md:flex-wrap md:gap-[clamp(28px,4vw,64px)]">
@@ -296,7 +299,7 @@ export function SearchPage() {
         </>
       ) : (
         <div aria-live="polite" className="flex max-w-[520px] flex-col gap-3">
-          <h2 className="text-[22px] md:text-[28px]">No match for “{query}”</h2>
+          <h2 className="text-[22px] wrap-anywhere md:text-[28px]">No match for “{query}”</h2>
           <p className="text-[15px] leading-[1.6] text-ink-2">
             Nothing on the shelf or in the guides matches that right now. Try one of these, or{' '}
             <Link to="/find" className="text-cherry">

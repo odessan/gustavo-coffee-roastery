@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { getCoffees } from '@/api'
+import { getCoffees, peekCoffees } from '@/api'
 import { FLAVORS } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import type { Coffee, FlavorFamily, RoastCategory } from '@/types'
@@ -25,7 +25,7 @@ export function FindPage() {
   const [params, setParams] = useSearchParams()
   const mood = (FLAVORS.find((f) => f.family === params.get('mood'))?.family ?? 'fruity') as FlavorFamily
   const brew = BREWS.find((b) => b.id === params.get('brew')) ?? BREWS[0]
-  const [coffees, setCoffees] = useState<Coffee[] | null>(null)
+  const [coffees, setCoffees] = useState<Coffee[] | null>(() => peekCoffees() ?? null)
 
   useEffect(() => {
     getCoffees().then(setCoffees)
@@ -44,7 +44,7 @@ export function FindPage() {
   const inCategory = coffees?.filter((c) => c.category === brew.category) ?? []
   const matches = inCategory
     .filter((c) => c.flavorFamilies.includes(mood))
-    .sort((a, b) => a.flavorFamilies.indexOf(mood) - b.flavorFamilies.indexOf(mood))
+    .sort((a, b) => Number(a.soldOut) - Number(b.soldOut) || a.flavorFamilies.indexOf(mood) - b.flavorFamilies.indexOf(mood))
   const emptyNote = inCategory.length
     ? 'Our current lineup leans fruity and floral. Message us and we’ll suggest the closest one.'
     : 'Every coffee in the shop today is a filter roast. Espresso roasts will show here as soon as they are listed.'

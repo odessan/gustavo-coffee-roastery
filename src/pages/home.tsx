@@ -2,7 +2,7 @@ import { ArrowRight, Search } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { getCoffees } from '@/api'
+import { getCoffees, peekCoffees } from '@/api'
 import { ProductCard } from '@/components/coffee/product-card'
 import { PhotoHero, heroPill, heroPillIcon } from '@/components/common/photo-hero'
 import { PhotoPlaceholder } from '@/components/common/photo-placeholder'
@@ -16,7 +16,7 @@ import type { Coffee } from '@/types'
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 
 export function HomePage() {
-  const [coffees, setCoffees] = useState<Coffee[]>([])
+  const [coffees, setCoffees] = useState<Coffee[]>(() => peekCoffees() ?? [])
 
   useEffect(() => {
     getCoffees().then(setCoffees)

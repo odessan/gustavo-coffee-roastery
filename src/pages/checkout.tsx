@@ -16,6 +16,32 @@ import type { Coffee, Customer, SavedAddress, ShippingArea, ShippingQuote } from
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 const h2 = 'font-heading text-[22px] leading-tight font-semibold tracking-[-0.015em] md:text-2xl'
 
+const DRAFT = 'gustavo-checkout-draft'
+const FIELDS = ['email', 'phone', 'name', 'address', 'city', 'postal', 'note'] as const
+type Draft = Partial<Record<(typeof FIELDS)[number], string>> & { area?: ShippingArea }
+
+function readDraft(): Draft {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(DRAFT) ?? '{}')
+    if (!saved || typeof saved !== 'object') return {}
+    const d = saved as Record<string, unknown>
+    const text = Object.fromEntries(FIELDS.flatMap((k) => (typeof d[k] === 'string' ? [[k, d[k]]] : [])))
+    const area = d.area as ShippingArea | undefined
+    return { ...text, area: typeof area?.id === 'number' && typeof area.label === 'string' ? area : undefined }
+  } catch {
+    return {}
+  }
+}
+
+function writeDraft(form: HTMLFormElement | null, area: ShippingArea | undefined) {
+  if (!form) return
+  const f = new FormData(form)
+  try {
+    sessionStorage.setItem(DRAFT, JSON.stringify({ ...Object.fromEntries(FIELDS.map((k) => [k, String(f.get(k) ?? '')])), area }))
+  } catch {
+  }
+}
+
 export function CheckoutPage() {
   const contact = useContact()
   const { lines, count, setOpen } = useCart()
@@ -26,7 +52,8 @@ export function CheckoutPage() {
   const [placing, setPlacing] = useState(false)
   const [error, setError] = useState<string>()
   const [invalid, setInvalid] = useState<Record<string, string>>({})
-  const [area, setArea] = useState<ShippingArea>()
+  const [draft] = useState(readDraft)
+  const [area, setArea] = useState<ShippingArea | undefined>(draft.area)
   const [quoted, setQuoted] = useState<{ key: string; quote?: ShippingQuote; error?: string }>({ key: '' })
   const [option, setOption] = useState<string>()
   const busy = useRef(false)
@@ -103,6 +130,7 @@ export function CheckoutPage() {
     const form = formRef.current
     for (const [name, value] of [['city', a.city], ['postal', a.postal]])
       if (value && form) (form.elements.namedItem(name) as HTMLInputElement).value = value
+    writeDraft(form, a)
   }
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -137,7 +165,10 @@ export function CheckoutPage() {
       })
       placed = order.id
       const result = await openSnap(await payOrder(order.id))
-      if (result === 'paid' || result === 'pending') return navigate(`/order/${order.id}/thanks`)
+      if (result === 'paid' || result === 'pending') {
+        sessionStorage.removeItem(DRAFT)
+        return navigate(`/order/${order.id}/thanks`)
+      }
       await cancelUnpaidOrder(order.id).catch(() => undefined)
       busy.current = false
       setPlacing(false)
@@ -157,7 +188,10 @@ export function CheckoutPage() {
           <p role="alert" className="flex gap-2.5 rounded-lg border border-destructive/40 bg-paper p-3.5 text-[15px] leading-[1.5]">
             <AlertCircle aria-hidden className="mt-0.5 size-[18px] flex-none text-destructive" strokeWidth={1.6} />
             <span>
-              <span className="font-semibold">Your order wasn’t placed.</span> {error}
+              <span className="font-semibold">Your order wasn’t placed.</span> {error}{' '}
+              <a href={contact.wa} target="_blank" rel="noopener" className="font-medium text-cherry hover:text-ink">
+                Need help? WhatsApp us
+              </a>
             </span>
           </p>
         )}
@@ -199,55 +233,9 @@ export function CheckoutPage() {
         onInput={(e) => {
           const name = (e.target as HTMLInputElement).name
           if (invalid[name]) setInvalid((v) => ({ ...v, [name]: '' }))
+          if ((FIELDS as readonly string[]).includes(name)) writeDraft(e.currentTarget, area)
         }}
         className="mt-8 grid gap-12 md:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:items-start lg:gap-[clamp(32px,5vw,88px)]">
-        <aside className="flex flex-col gap-8 lg:sticky lg:top-28 lg:col-start-2 lg:row-start-1">
-          <section aria-labelledby="order-title" className="flex flex-col border-y-2 border-ink pt-4 pb-5">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 id="order-title" className="font-heading text-xl font-semibold tracking-[-0.01em]">
-                Your order <span className="font-mono text-sm font-normal text-ash">({count})</span>
-              </h2>
-              <button type="button" onClick={() => setOpen(true)} className="hit text-[15px] font-medium text-cherry hover:text-ink">
-                Edit cart
-              </button>
-            </div>
-            <ul className="mt-5 flex flex-col gap-4">
-              {items.map(({ line, coffee, offer }) => (
-                <li key={`${line.slug}-${line.size}-${line.grind}`} className="flex items-center gap-3.5">
-                  <img src={coffee.image} alt="" className="size-14 flex-none rounded-lg object-cover" />
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate font-heading text-base font-semibold tracking-[-0.01em]">{coffee.name}</span>
-                    <span className="text-[13px] text-ash">
-                      {itemLabel(line.size, line.grind)}, qty {line.qty}
-                    </span>
-                    {offer.soldOut && <span className="text-[13px] font-semibold text-cherry">Sold out. Remove it in your cart.</span>}
-                  </div>
-                  <span className="font-mono text-sm whitespace-nowrap tabular-nums">{formatIDR(offer.price * line.qty)}</span>
-                </li>
-              ))}
-            </ul>
-            <dl aria-label="What you pay" className="mt-7 flex flex-col gap-2 font-mono text-[13px] tabular-nums md:text-sm">
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="label">Subtotal</dt>
-                <dd>{formatIDR(subtotal)}</dd>
-              </div>
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="label">Shipping</dt>
-                <dd className={`text-right ${shipping === undefined ? 'text-ash' : ''}`}>{shipping === undefined ? 'After your area' : formatIDR(shipping)}</dd>
-              </div>
-              <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-line pt-3.5 text-[15px]">
-                <dt className="font-sans font-semibold">Total</dt>
-                <dd className="text-right">
-                  {formatIDR(total)}
-                  {shipping === undefined && <span className="text-ash"> + shipping</span>}
-                </dd>
-              </div>
-            </dl>
-          </section>
-
-          <div className="hidden md:block">{submit('pay-note-summary')}</div>
-        </aside>
-
         <div className="flex flex-col gap-12 lg:col-start-1 lg:row-start-1">
           <section aria-labelledby="contact-title" className="flex flex-col gap-5">
             <div className="flex flex-col gap-1.5">
@@ -267,8 +255,8 @@ export function CheckoutPage() {
               </p>
             </div>
             <div className="grid gap-3.5 md:grid-cols-2">
-              <Field label="Email" name="email" error={invalid.email} type="email" autoComplete="email" defaultValue={customer?.email} required />
-              <Field label="Phone (WhatsApp)" name="phone" error={invalid.phone} type="tel" autoComplete="tel" inputMode="tel" defaultValue={address?.phone} required />
+              <Field label="Email" name="email" error={invalid.email} type="email" autoComplete="email" defaultValue={draft.email || customer?.email} required />
+              <Field label="Phone (WhatsApp)" name="phone" error={invalid.phone} type="tel" autoComplete="tel" inputMode="tel" defaultValue={draft.phone || address?.phone} required />
             </div>
           </section>
 
@@ -277,14 +265,17 @@ export function CheckoutPage() {
               Delivery
             </h2>
             <div className="grid gap-3.5 md:grid-cols-2">
-              <Field label="Full name" name="name" error={invalid.name} autoComplete="name" defaultValue={address?.name ?? customer?.name} required className="md:col-span-2" />
-              <Field label="Street address" name="address" error={invalid.address} autoComplete="street-address" defaultValue={address?.street} required className="md:col-span-2" />
-              <AreaPicker area={area} onPick={pickArea} onClear={() => setArea(undefined)} error={invalid.area} />
-              <Field label="City" name="city" error={invalid.city} autoComplete="address-level2" defaultValue={address?.city} required />
-              <Field label="Postal code" name="postal" error={invalid.postal} autoComplete="postal-code" inputMode="numeric" defaultValue={address?.postal} required />
+              <Field label="Full name" name="name" error={invalid.name} autoComplete="name" defaultValue={draft.name || (address?.name ?? customer?.name)} required className="md:col-span-2" />
+              <Field label="Street address" name="address" error={invalid.address} autoComplete="street-address" defaultValue={draft.address || address?.street} required className="md:col-span-2" />
+              <AreaPicker area={area} onPick={pickArea} onClear={() => {
+                  setArea(undefined)
+                  writeDraft(formRef.current, undefined)
+                }} error={invalid.area} />
+              <Field label="City" name="city" error={invalid.city} autoComplete="address-level2" defaultValue={draft.city || address?.city} required />
+              <Field label="Postal code" name="postal" error={invalid.postal} autoComplete="postal-code" inputMode="numeric" defaultValue={draft.postal || address?.postal} required />
               <label className="flex flex-col gap-2.5 text-[13px] font-medium md:col-span-2">
                 Note for the courier (optional)
-                <Textarea name="note" rows={3} defaultValue={address?.note} className="border-line-strong bg-paper px-3.5 py-3 text-base font-normal md:text-base" />
+                <Textarea name="note" rows={3} defaultValue={draft.note || address?.note} className="border-line-strong bg-paper px-3.5 py-3 text-base font-normal md:text-base" />
               </label>
             </div>
           </section>
@@ -362,8 +353,55 @@ export function CheckoutPage() {
             </div>
           </section>
 
-          <div className="md:hidden">{submit('pay-note-form')}</div>
+          <div className="lg:hidden">{submit('pay-note-form')}</div>
         </div>
+
+        <aside className="order-first flex flex-col gap-8 lg:order-none lg:sticky lg:top-28 lg:col-start-2 lg:row-start-1">
+          <section aria-labelledby="order-title" className="flex flex-col border-y-2 border-ink pt-4 pb-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="order-title" className="font-heading text-xl font-semibold tracking-[-0.01em]">
+                Your order <span className="font-mono text-sm font-normal text-ash">({count})</span>
+              </h2>
+              <button type="button" onClick={() => setOpen(true)} className="hit text-[15px] font-medium text-cherry hover:text-ink">
+                Edit cart
+              </button>
+            </div>
+            <ul className="mt-5 flex flex-col gap-4">
+              {items.map(({ line, coffee, offer }) => (
+                <li key={`${line.slug}-${line.size}-${line.grind}`} className="flex items-center gap-3.5">
+                  <img src={coffee.image} alt="" className="size-14 flex-none rounded-lg object-cover" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="truncate font-heading text-base font-semibold tracking-[-0.01em]">{coffee.name}</span>
+                    <span className="text-[13px] text-ash">
+                      {itemLabel(line.size, line.grind)}, qty {line.qty}
+                    </span>
+                    {offer.soldOut && <span className="text-[13px] font-semibold text-cherry">Sold out. Remove it in your cart.</span>}
+                  </div>
+                  <span className="font-mono text-sm whitespace-nowrap tabular-nums">{formatIDR(offer.price * line.qty)}</span>
+                </li>
+              ))}
+            </ul>
+            <dl aria-label="What you pay" className="mt-7 flex flex-col gap-2 font-mono text-[13px] tabular-nums md:text-sm">
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="label">Subtotal</dt>
+                <dd>{formatIDR(subtotal)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="label">Shipping</dt>
+                <dd className={`text-right ${shipping === undefined ? 'text-ash' : ''}`}>{shipping === undefined ? 'After your area' : formatIDR(shipping)}</dd>
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-line pt-3.5 text-[15px]">
+                <dt className="font-sans font-semibold">Total</dt>
+                <dd className="text-right">
+                  {formatIDR(total)}
+                  {shipping === undefined && <span className="text-ash"> + shipping</span>}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <div className="hidden lg:block">{submit('pay-note-summary')}</div>
+        </aside>
       </form>
     </div>
   )

@@ -137,6 +137,6 @@ export async function trackOrder(id: string, who: string, ip: string | undefined
 }
 
 export async function ordersFor(account: ObjectId) {
-  const list = await orders.find({ account }).sort({ placedAt: -1 }).toArray();
+  const list = await orders.find({ account, $nor: [{ status: 'cancelled', 'history.paid': { $exists: false } }] }).sort({ placedAt: -1 }).toArray();
   return list.map(toPlaced);
 }

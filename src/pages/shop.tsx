@@ -1,7 +1,7 @@
 import { Check, ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { getCoffees, getShopCategories } from '@/api'
+import { getCoffees, getShopCategories, peekCoffees, peekShopCategories } from '@/api'
 import { ProductCard } from '@/components/coffee/product-card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -70,14 +70,24 @@ function applyFilters(coffees: Coffee[], p: URLSearchParams) {
   return shown
 }
 
+const pills = (all: Coffee[], shop: Awaited<ReturnType<typeof getShopCategories>>): ShopCategory[] => [
+  ALL,
+  ...shop.map((c) => ({ ...c, id: c.slug })),
+  ...(all.some((c) => c.isNew) ? [NEW] : []),
+]
+
 export function ShopPage() {
-  const [coffees, setCoffees] = useState<Coffee[] | null>(null)
-  const [categories, setCategories] = useState<ShopCategory[]>([ALL])
+  const [coffees, setCoffees] = useState<Coffee[] | null>(() => peekCoffees() ?? null)
+  const [categories, setCategories] = useState<ShopCategory[]>(() => {
+    const all = peekCoffees()
+    const shop = peekShopCategories()
+    return all && shop ? pills(all, shop) : [ALL]
+  })
   const [params, setParams] = useSearchParams()
 
   useEffect(() => {
     Promise.all([getCoffees(), getShopCategories()]).then(([all, shop]) => {
-      setCategories([ALL, ...shop.map((c) => ({ ...c, id: c.slug })), ...(all.some((c) => c.isNew) ? [NEW] : [])])
+      setCategories(pills(all, shop))
       setCoffees(all)
     })
   }, [])

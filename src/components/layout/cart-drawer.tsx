@@ -1,7 +1,7 @@
 import { ArrowRight, Minus, Plus, Trash2, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { getCoffees, getRelatedCoffees } from '@/api'
+import { getCoffees, getRelatedCoffees, peekCoffees } from '@/api'
 import { MAX_QTY, useCart } from '@/cart/cart-context'
 import { SheetGrabber } from '@/components/layout/sheet-grabber'
 import { Button } from '@/components/ui/button'
@@ -11,13 +11,33 @@ import { formatIDR } from '@/lib/format'
 import { useSheetHistory } from '@/lib/nav'
 import { useMedia } from '@/lib/use-media'
 import { firstInStock, itemLabel } from '@/lib/options'
-import type { Coffee, RelatedCoffee } from '@/types'
+import type { CartLine, Coffee, RelatedCoffee } from '@/types'
 
 
 export function CartDrawer() {
-  const { lines, count, open, setOpen, add, setQty, remove } = useCart()
+  const { lines, count, open, setOpen, add, setQty, remove, restore } = useCart()
   const isDesktop = useMedia('(min-width: 768px)')
-  const [coffees, setCoffees] = useState<Coffee[]>([])
+  const [coffees, setCoffees] = useState<Coffee[]>(() => peekCoffees() ?? [])
+  const [removed, setRemoved] = useState<{ line: CartLine; index: number; name: string }>()
+  const undoRef = useRef<HTMLButtonElement>(null)
+  const lineKey = (l: CartLine) => `${l.slug}-${l.size}-${l.grind}`
+
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (!open) setRemoved(undefined)
+  }
+
+  useEffect(() => {
+    if (removed) undoRef.current?.focus()
+  }, [removed])
+
+  const undo = () => {
+    if (!removed) return
+    restore(removed.index, removed.line)
+    setRemoved(undefined)
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-line="${lineKey(removed.line)}"]`)?.focus())
+  }
   const [related, setRelated] = useState<RelatedCoffee[]>([])
   const { onOpenChange, onClickCapture, onOpenAutoFocus, onCloseAutoFocus, close } = useSheetHistory(open, setOpen)
 
@@ -63,6 +83,15 @@ export function CartDrawer() {
           </div>
         </SheetGrabber>
 
+        {removed && (
+          <div role="status" className="flex items-center justify-between gap-3 border-b border-line bg-band px-6 py-1 text-[15px] md:px-8">
+            <span className="min-w-0 truncate">Removed {removed.name}</span>
+            <button ref={undoRef} type="button" onClick={undo} className="hit flex min-h-11 flex-none items-center font-medium text-cherry hover:text-ink">
+              Undo
+            </button>
+          </div>
+        )}
+
         {!lines.length ? (
           <>
             <div className="flex-1 overflow-y-auto px-6 pt-7 pb-6 md:px-8 md:pt-9">
@@ -107,7 +136,7 @@ export function CartDrawer() {
               <ul>
                 {items.map(({ line, index, coffee, offer }) => (
                   <li
-                    key={`${line.slug}-${line.size}-${line.grind}`}
+                    key={lineKey(line)}
                     className="grid grid-cols-[72px_1fr] gap-x-4 border-b border-line py-5 md:grid-cols-[88px_1fr] md:gap-x-5 md:py-6"
                   >
                     <Link to={`/coffee/${coffee.slug}`} className="row-span-2" tabIndex={-1} aria-hidden>
@@ -142,8 +171,13 @@ export function CartDrawer() {
                         variant="ghost"
                         size="icon"
                         className="size-11 rounded-r-none hover:bg-sand"
+                        data-line={lineKey(line)}
                         aria-label={line.qty > 1 ? `Decrease ${coffee.name}` : `Remove ${coffee.name}`}
-                        onClick={() => (line.qty > 1 ? setQty(index, line.qty - 1) : remove(index))}
+                        onClick={() => {
+                          if (line.qty > 1) return setQty(index, line.qty - 1)
+                          remove(index)
+                          setRemoved({ line, index, name: coffee.name })
+                        }}
                       >
                         {line.qty > 1 ? (
                           <Minus className="size-4" strokeWidth={1.6} />
@@ -157,10 +191,10 @@ export function CartDrawer() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="size-11 rounded-l-none hover:bg-sand"
+                        className="size-11 rounded-l-none hover:bg-sand aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
                         aria-label={line.qty >= MAX_QTY ? `${MAX_QTY} is the most per order` : `Increase ${coffee.name}`}
-                        disabled={line.qty >= MAX_QTY || offer.soldOut}
-                        onClick={() => setQty(index, line.qty + 1)}
+                        aria-disabled={line.qty >= MAX_QTY || offer.soldOut || undefined}
+                        onClick={() => line.qty < MAX_QTY && !offer.soldOut && setQty(index, line.qty + 1)}
                       >
                         <Plus className="size-4" strokeWidth={1.6} />
                       </Button>

@@ -1,7 +1,6 @@
 import { Heart, Menu, Search, ShoppingBag, User, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { toast } from 'sonner'
 import { useCart } from '@/cart/cart-context'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
@@ -167,23 +166,10 @@ export function MobileMenu({ triggerClass }: { triggerClass: string }) {
           </div>
         </nav>
 
-        <div className="flex flex-none items-center justify-between gap-3 border-t border-line px-6 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="flex flex-none items-center gap-3 border-t border-line px-6 pt-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center text-[13px] text-ink-2">
             WhatsApp {contact.whatsapp}
           </a>
-          <div role="group" aria-label="Language" className="flex overflow-hidden rounded-full border border-line-strong">
-            <button
-              type="button"
-              aria-pressed="false"
-              onClick={() => toast('Bahasa Indonesia isn’t ready yet', { description: 'The site is in English for now.' })}
-              className="h-11 min-w-11 text-xs text-ink-2"
-            >
-              ID
-            </button>
-            <button type="button" aria-pressed="true" className="h-11 min-w-11 bg-ink text-xs text-stone">
-              EN
-            </button>
-          </div>
         </div>
       </SheetContent>
     </Sheet>

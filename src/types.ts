@@ -19,6 +19,7 @@ export interface Coffee extends Omit<CoffeeSeed, 'category'> {
   description?: string
   profile: FlavorProfile
   offers: Partial<Record<Size, SizeOffer>>
+  priceSize: Size
   soldOut: boolean
 }
 

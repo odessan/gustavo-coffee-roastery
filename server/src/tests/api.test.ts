@@ -357,14 +357,14 @@ test('customers sign up, sign in and out; sessions never cross with admin', asyn
   assert.match(up.res.headers.get('set-cookie')!, /HttpOnly/i)
   assert.deepEqual((await call('/session', 'GET', undefined, as(up.cookie))).data, up.data)
   assert.equal((await call('/admin/products', 'GET', undefined, as(up.cookie))).status, 401)
-  assert.equal((await call('/session')).status, 401)
+  assert.equal((await call('/session')).data, null)
 
   assert.equal((await signUp('a')).status, 409)
   assert.equal((await signUp('short', { password: 'short' })).status, 400)
   assert.equal((await signUp('bad', { email: 'not-an-email' })).status, 400)
 
   assert.equal((await call('/session', 'DELETE', undefined, as(up.cookie))).status, 204)
-  assert.equal((await call('/session', 'GET', undefined, as(up.cookie))).status, 401)
+  assert.equal((await call('/session', 'GET', undefined, as(up.cookie))).data, null)
   assert.equal((await call('/account/orders', 'GET', undefined, as(up.cookie))).status, 401)
 
   const signIn = await call<Customer>('/session', 'POST', { email: up.who.email.toUpperCase(), password: up.who.password }, as(''))
@@ -429,6 +429,8 @@ test('only the buyer can open an order; signed-in orders land in the account and
   assert.deepEqual((await call<SavedAddress[]>('/account/addresses', 'GET', undefined, as(up.cookie))).data, [
     { name: 'Test Shopper', street: 'Jl. Test 1', city: 'Testville', postal: '12345', area, phone: '0812 1111 2222' },
   ])
+  assert.equal((await call(`/orders/${mine.data.id}/cancel`, 'POST', undefined, as(up.cookie))).status, 200)
+  assert.deepEqual((await call<PlacedOrder[]>('/account/orders', 'GET', undefined, as(up.cookie))).data, [])
 })
 
 test('unpaid orders show in admin, can only be cancelled, and reopen as awaiting payment', async () => {
@@ -637,7 +639,7 @@ test('customers reset a forgotten password once with an emailed token, and old s
   assert.equal((await call('/password', 'POST', { token, password: 'another new password' }, as(''))).status, 400)
   assert.equal(await resets.countDocuments({ kind: 'customer', email: up.who.email }), 0)
 
-  assert.equal((await call('/session', 'GET', undefined, as(up.cookie))).status, 401)
+  assert.equal((await call('/session', 'GET', undefined, as(up.cookie))).data, null)
   assert.equal((await call('/session', 'POST', { email: up.who.email, password: up.who.password }, as(''))).status, 401)
   assert.equal((await call('/session', 'POST', { email: up.who.email, password: 'a brand new password' }, as(''))).status, 200)
 })

@@ -4,7 +4,7 @@ import { useCart } from '@/cart/cart-context'
 import { Button } from '@/components/ui/button'
 import { spillFor } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
-import { firstInStock } from '@/lib/options'
+import { firstInStock, sizeLabel } from '@/lib/options'
 import type { Coffee } from '@/types'
 
 const CHIP = 'rounded-md bg-deep/80 px-2 py-1 font-mono text-[11px] leading-none backdrop-blur-sm'
@@ -72,7 +72,9 @@ export function ProductCard({ coffee }: { coffee: Coffee }) {
 
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line px-3 py-3 @[220px]:px-5 @[220px]:py-4">
         <p className="flex min-w-0 flex-col gap-0.5 font-mono tabular-nums">
-          {coffee.sizes.length > 1 && <span className="text-[11px] text-ash">from</span>}
+          <span className="text-[11px] text-ash">
+            {sizeLabel(coffee.priceSize)} bag{coffee.sizes.length > 1 ? ', more sizes' : ''}
+          </span>
           <span className="text-[14px] text-ink @[220px]:text-[16px]">{formatIDR(coffee.price)}</span>
           {coffee.compareAtPrice && (
             <s className="text-[11px] text-ash decoration-ash @[220px]:text-xs">

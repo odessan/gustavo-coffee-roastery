@@ -34,8 +34,6 @@ const shopGet = <T>(path: string) =>
     return new Promise(() => {})
   })
 
-const getCategories = () => shopGet<AdminCategory[]>('/api/categories')
-
 export const getContact = () => shopGet<StoreContact>('/api/store')
 
 function toCoffee(p: AdminProduct, categories: AdminCategory[]): Coffee | undefined {
@@ -45,7 +43,8 @@ function toCoffee(p: AdminProduct, categories: AdminCategory[]): Coffee | undefi
   const offers = Object.fromEntries(
     sizes.map((s) => [s, { price: p.sizes[s].price!, compareAtPrice: p.sizes[s].oldPrice, soldOut: (p.sizes[s].stock ?? 1) <= 0 }]),
   ) as Coffee['offers']
-  const listed = offers[p.listed] ?? offers[sizes[0]]!
+  const priceSize = offers[p.listed] ? p.listed : sizes[0]
+  const listed = offers[priceSize]!
   return {
     slug: p.slug,
     name: p.name,
@@ -71,24 +70,53 @@ function toCoffee(p: AdminProduct, categories: AdminCategory[]): Coffee | undefi
     isNew: p.isNew,
     sizes,
     offers,
+    priceSize,
     soldOut: sizes.every((s) => offers[s]!.soldOut),
   }
 }
 
+type Catalogue = { coffees: Coffee[]; categories: AdminCategory[] }
+type ShopCategory = { slug: string; name: string; label: string; description: string }
+
+const CATALOGUE_FRESH_MS = 60_000
+let catalogue: { at: number; data: Promise<Catalogue>; value?: Catalogue } | undefined
+
+function loadCatalogue(): Promise<Catalogue> {
+  if (catalogue && Date.now() - catalogue.at < CATALOGUE_FRESH_MS) return catalogue.data
+  const entry: NonNullable<typeof catalogue> = {
+    at: Date.now(),
+    value: catalogue?.value,
+    data: Promise.all([shopGet<AdminProduct[]>('/api/products'), shopGet<AdminCategory[]>('/api/categories')]).then(([products, categories]) => {
+      const value = { coffees: products.flatMap((p) => toCoffee(p, categories) ?? []), categories }
+      entry.value = value
+      return value
+    }),
+  }
+  catalogue = entry
+  return entry.data
+}
+
+const shopCategories = ({ coffees, categories }: Catalogue): ShopCategory[] =>
+  categories
+    .filter((c) => c.show && coffees.some((coffee) => coffee.category === c.slug))
+    .map((c) => ({ slug: c.slug, name: c.name, label: c.pill || c.name, description: c.description }))
+
+export const peekCoffees = () => catalogue?.value?.coffees
+
+export const peekCoffee = (slug: string) => catalogue?.value && (catalogue.value.coffees.find((c) => c.slug === slug) ?? null)
+
+export const peekShopCategories = () => catalogue?.value && shopCategories(catalogue.value)
+
 export async function getCoffees(): Promise<Coffee[]> {
-  const [products, categories] = await Promise.all([shopGet<AdminProduct[]>('/api/products'), getCategories()])
-  return products.flatMap((p) => toCoffee(p, categories) ?? [])
+  return (await loadCatalogue()).coffees
 }
 
 export async function getCoffee(slug: string): Promise<Coffee | undefined> {
   return (await getCoffees()).find((c) => c.slug === slug)
 }
 
-export async function getShopCategories(): Promise<{ slug: string; name: string; label: string; description: string }[]> {
-  const [categories, live] = await Promise.all([getCategories(), getCoffees()])
-  return categories
-    .filter((c) => c.show && live.some((coffee) => coffee.category === c.slug))
-    .map((c) => ({ slug: c.slug, name: c.name, label: c.pill || c.name, description: c.description }))
+export async function getShopCategories(): Promise<ShopCategory[]> {
+  return shopCategories(await loadCatalogue())
 }
 
 export async function getRelatedCoffees(slug: string, limit = 4): Promise<RelatedCoffee[]> {
@@ -126,10 +154,15 @@ export async function getArticle(slug: string): Promise<Article | undefined> {
   return (await getArticles()).find((a) => a.slug === slug)
 }
 
+export const searchWords = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean)
+
 export async function searchAll(query: string): Promise<SearchResults> {
-  const q = query.trim().toLowerCase()
-  if (!q) return { coffees: [], articles: [] }
-  const hit = (...fields: string[]) => fields.some((f) => f.toLowerCase().includes(q))
+  const words = searchWords(query)
+  if (!words.length) return { coffees: [], articles: [] }
+  const hit = (...fields: string[]) => {
+    const text = fields.join(' ').toLowerCase()
+    return words.every((w) => text.includes(w))
+  }
   return {
     coffees: (await getCoffees()).filter((c) => hit(c.name, c.country, c.region, c.process, c.variety, ...c.notes)),
     articles: (await getArticles()).filter((a) => hit(a.title, a.excerpt)),
@@ -175,7 +208,7 @@ const orMissing = <T, F>(path: string, missing: number, fallback: F) =>
   })
 
 export async function getCustomer(): Promise<Customer | undefined> {
-  return orMissing<Customer, undefined>('/api/session', 401, undefined)
+  return (await orMissing<Customer | null, undefined>('/api/session', 401, undefined)) ?? undefined
 }
 
 const WISHLIST = 'gustavo-wishlist'
@@ -237,6 +270,7 @@ export async function getOrders(): Promise<PlacedOrder[]> {
 }
 
 export async function getSavedAddresses(): Promise<SavedAddress[]> {
+  if (!(await getCustomer())) return []
   return orMissing<SavedAddress[], SavedAddress[]>('/api/account/addresses', 401, [])
 }
 
@@ -281,14 +315,19 @@ export async function findOrder(number: string, emailOrPhone: string): Promise<T
 }
 
 export async function getWishlist(): Promise<string[]> {
+  if (!(await getCustomer())) return localWishlist()
   return orMissing<string[], undefined>('/api/account/wishlist', 401, undefined).then((list) => list ?? localWishlist())
 }
 
 export async function setSaved(slug: string, saved: boolean): Promise<string[]> {
-  return http<string[]>('/api/account/wishlist', 'PUT', { slug, saved }).catch((e) => {
-    if (!(e instanceof ApiError && e.status === 401)) throw e
+  const local = () => {
     const list = localWishlist().filter((s) => s !== slug)
     return keepLocal(saved ? [slug, ...list] : list)
+  }
+  if (!(await getCustomer())) return local()
+  return http<string[]>('/api/account/wishlist', 'PUT', { slug, saved }).catch((e) => {
+    if (!(e instanceof ApiError && e.status === 401)) throw e
+    return local()
   })
 }
 

@@ -4,7 +4,6 @@ import { currentCustomer, customerOf } from '../middlewares/auth.ts';
 import * as account from '../services/account.ts';
 import { EXPIRED, requestReset, setPassword } from '../services/password-reset.ts';
 import { CUSTOMER_COOKIE, readCookie, setCookie } from '../utils/cookies.ts';
-import { Problem } from '../utils/problem.ts';
 import { resendConfirmation, verify, VERIFY_EXPIRED } from '../services/verify-email.ts';
 import { checkNewPassword, checkResetRequest, checkSignIn, checkSignUp, checkToken, checkWishlistChange } from '../validators/account.ts';
 
@@ -24,8 +23,7 @@ export async function signIn(req: Request, res: Response) {
 
 export async function current(req: Request, res: Response) {
   const customer = await currentCustomer(req);
-  if (!customer) throw new Problem('Sign in to continue.', 401);
-  res.json(account.customerView(customer));
+  res.json(customer ? account.customerView(customer) : null);
 }
 
 export async function signOut(req: Request, res: Response) {

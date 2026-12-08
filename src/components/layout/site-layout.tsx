@@ -70,6 +70,17 @@ const FOOTER = [
   },
 ]
 
+const SCROLL_KEY = 'gustavo-scroll'
+
+if ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate') {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SCROLL_KEY) ?? '{}')
+    delete saved[location.pathname]
+    sessionStorage.setItem(SCROLL_KEY, JSON.stringify(saved))
+  } catch {
+  }
+}
+
 export function SiteLayout() {
   const contact = useContact()
   const { count, setOpen } = useCart()
@@ -102,7 +113,7 @@ export function SiteLayout() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <ScrollRestoration getKey={(l) => (l.key === 'default' ? l.pathname : l.key)} />
+      <ScrollRestoration storageKey={SCROLL_KEY} getKey={(l) => (l.key === 'default' ? l.pathname : l.key)} />
       <a
         href="#main"
         onClick={(e) => {
