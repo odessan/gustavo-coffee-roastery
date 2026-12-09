@@ -62,6 +62,9 @@
   --color-ink-2: var(--foreground-soft);
   --color-ink: var(--foreground);
   --color-roast: var(--band);
+  --color-peach: var(--peach);
+  --color-blush: var(--blush);
+  --color-espresso: var(--espresso);
   --color-cherry: var(--brand);
   --color-cherry-deep: var(--brand-deep);
 
@@ -104,6 +107,9 @@
   --brand: #ffa5cf;
   --brand-deep: #6e1a45;
   --crema: var(--brand);
+  --peach: #fcd1c5;
+  --blush: #f9b8c4;
+  --espresso: #1a1412;
   --destructive: #ff6b6b;
   --success: #8fb08b;
   --warning: #e3b04b;

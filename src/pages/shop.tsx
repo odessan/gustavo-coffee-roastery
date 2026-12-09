@@ -398,7 +398,7 @@ export function ShopPage() {
 }
 
 const GRID =
-  'grid grid-cols-2 gap-x-4 gap-y-11 md:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] md:gap-x-7 md:gap-y-16'
+  'grid grid-cols-2 gap-x-4 gap-y-11 md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] md:gap-x-7 md:gap-y-16'
 
 const LEGEND = 'mb-3.5 flex w-full items-baseline justify-between font-mono text-[11px] font-medium tracking-[0.08em] text-ink uppercase'
 
