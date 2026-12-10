@@ -66,7 +66,7 @@ const NOTICES: [AdminNotice, string, string][] = [
   ['low', 'Low stock', 'When a coffee drops to its alert level, set per coffee on its edit page.'],
   ['sold', 'Sold out', 'When a size hits 0 and shows “Sold out” on the shop.'],
   ['paid', 'New paid order', 'One email per order, with the bags to pack.'],
-  ['sheet', 'Morning roast sheet', 'Not built yet. Today’s roast sheet each working morning at [time].'],
+  ['sheet', 'Morning roast sheet', 'Today’s roast sheet at 7 am (Jakarta time), Monday to Saturday, when there are paid orders to roast.'],
 ]
 
 const field = cn(fieldClass, 'w-full border')

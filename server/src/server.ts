@@ -1,5 +1,6 @@
 import { app } from './app.ts';
 import { ensureIndexes } from './models/index.ts';
+import { startRoastSheetTimer } from './services/roast-sheet.ts';
 
 if (process.env.NODE_ENV === 'production') {
   const required = ['TRUST_PROXY', 'LINK_SECRET', 'SITE_URL', 'ADMIN_URL', 'MIDTRANS_SERVER_KEY', 'MIDTRANS_CLIENT_KEY', 'MIDTRANS_SIGNATURE_KEY', 'BREVO_API_KEY', 'MAIL_FROM', 'RAJAONGKIR_KEY', 'RAJAONGKIR_ORIGIN'];
@@ -18,3 +19,4 @@ if (process.env.NODE_ENV === 'production') {
 const port = Number(process.env.PORT ?? 3001);
 await ensureIndexes();
 app.listen(port, '127.0.0.1', () => console.log(`API on http://127.0.0.1:${port}/api`));
+startRoastSheetTimer();

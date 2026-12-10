@@ -1,4 +1,4 @@
-import { courierLabel, orderTotal } from '@/lib/admin';
+import { courierLabel, orderTotal, weight, type roastSheet } from '@/lib/admin';
 import { waUrl } from '@/lib/contact';
 import { formatIDR } from '@/lib/format';
 import { itemLabel } from '@/lib/options';
@@ -235,6 +235,31 @@ export function stockNotice(kind: 'low' | 'sold', alerts: StockAlert[]) {
           .join('') +
         `</table>` +
         button(link, 'Open Inventory'),
+    ),
+  }));
+}
+
+export function roastSheetNotice(sheet: ReturnType<typeof roastSheet>, day: string) {
+  if (!sheet.bags) return;
+  const link = `${adminUrl()}/roast-sheet`;
+  notifyAdmins('sheet', (s) => ({
+    subject: `Roast sheet for ${day}: ${sheet.bags} ${sheet.bags === 1 ? 'bag' : 'bags'}`,
+    link,
+    html: layout(
+      s,
+      `Roast sheet for ${day}`,
+      p(`${sheet.bags} ${sheet.bags === 1 ? 'bag' : 'bags'} (${weight(sheet.grams)}) from ${sheet.orders} paid ${sheet.orders === 1 ? 'order' : 'orders'}:`) +
+        `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 24px">` +
+        sheet.rows
+          .map(
+            (r) =>
+              `<tr><td style="padding:10px 0;border-bottom:1px solid ${C.line};font-size:15px;line-height:1.5;color:${C.ink}">` +
+              `${esc(r.name)}<br><span style="color:${C.ash}">${esc(itemLabel(r.size, r.grind))}</span></td>` +
+              `<td align="right" style="padding:10px 0;border-bottom:1px solid ${C.line};font-size:15px;color:${C.ink};white-space:nowrap">${r.n} ${r.n === 1 ? 'bag' : 'bags'}</td></tr>`,
+          )
+          .join('') +
+        `</table>` +
+        button(link, 'Open the roast sheet'),
     ),
   }));
 }

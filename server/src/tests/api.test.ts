@@ -13,6 +13,8 @@ import { resets } from '../models/reset.ts'
 import { sameOrigin } from '../middlewares/same-origin.ts'
 import { api } from '../routes/index.ts'
 import { hashPassword } from '../utils/password.ts'
+import { lists } from '../models/list.ts'
+import { claimSheetDay, sheetDue } from '../services/roast-sheet.ts'
 
 const base = process.env.API_URL ?? 'http://127.0.0.1:3001/api'
 const email = `smoke-${randomBytes(4).toString('hex')}@example.test`
@@ -678,3 +680,21 @@ test('new customers confirm their email once with an emailed token; a reset toke
   assert.equal((await call('/account/verify-email', 'POST', undefined, as(up.cookie))).status, 204)
   assert.equal(await resets.countDocuments({ kind: 'verify', email: up.who.email }), 0)
 })
+
+test('the morning roast sheet goes out once, Monday to Saturday from 7 am Jakarta time', async () => {
+  assert.equal(sheetDue(new Date('2026-12-07T00:00:00Z')), '2026-12-07')
+  assert.equal(sheetDue(new Date('2026-12-06T23:59:00Z')), undefined)
+  assert.equal(sheetDue(new Date('2026-12-07T05:00:00Z')), undefined)
+  assert.equal(sheetDue(new Date('2026-12-13T01:00:00Z')), undefined)
+  assert.equal(sheetDue(new Date('2026-12-12T01:00:00Z')), '2026-12-12')
+  const before = await lists.findOne({ _id: 'roast-sheet' })
+  try {
+    assert.equal(await claimSheetDay('2000-01-03'), true)
+    assert.equal(await claimSheetDay('2000-01-03'), false)
+    assert.equal(await claimSheetDay('2000-01-04'), true)
+  } finally {
+    if (before) await lists.replaceOne({ _id: 'roast-sheet' }, before)
+    else await lists.deleteOne({ _id: 'roast-sheet' })
+  }
+})
+
