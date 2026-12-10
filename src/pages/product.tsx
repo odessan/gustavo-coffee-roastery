@@ -1,4 +1,4 @@
-import { Clock, Flame, Heart, Info, Minus, Plus, Truck } from 'lucide-react'
+import { ArrowRight, Clock, Flame, Heart, Info, Minus, Plus, Truck } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -128,148 +128,158 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
       <section className={layout}>
         <Gallery coffee={c} />
 
-        <div className="flex flex-col gap-6 px-6 pt-[22px] md:gap-5 md:px-0 md:pt-8 lg:pt-0">
-          <nav aria-label="Breadcrumb" className="label md:order-first">
-            <Link to="/shop" className="hit hover:text-ink">
-              Shop
-            </Link>{' '}
-            /{' '}
-            <Link to={`/shop?category=${c.category}`} className="hit hover:text-ink">
-              {c.categoryName}
-            </Link>{' '}
-            / {c.name}
-          </nav>
-
-          <div className="flex flex-col gap-3 md:gap-3.5">
-            <span className="label text-cherry">
-              {c.soldOut ? 'Sold out' : c.categoryName}
-              {c.isNew && ', new release'}
-            </span>
+        <div className="flex flex-col gap-10 px-6 pt-[22px] md:gap-11 md:px-0 md:pt-8 lg:pt-0">
+          <div className="flex flex-col gap-4">
+            <nav aria-label="Breadcrumb" className="label">
+              <Link to="/shop" className="hit hover:text-ink">
+                Shop
+              </Link>{' '}
+              /{' '}
+              <Link to={`/shop?category=${c.category}`} className="hit hover:text-ink">
+                {c.categoryName}
+              </Link>
+            </nav>
             <h1 className="name-display">{c.name}</h1>
-            <span className="text-[15px] text-ink-2 md:text-base">
+            <p className="text-[15px] text-ink-2 md:text-base">
               {c.region}, {c.country}
-            </span>
-          </div>
-
-          <p className="font-heading text-[22px] leading-[1.25] font-medium tracking-[-0.01em] md:text-[26px] md:leading-[1.2]">
-            {c.notes.join(', ')}
-          </p>
-          {c.description ? (
-            <p className="leading-[1.65] text-ink-2">{c.description}</p>
-          ) : (
-            <p className="leading-[1.65] text-ash">[Two-sentence description from the roastery]</p>
-          )}
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[13px] text-ink-2 md:text-sm">No reviews yet</span>
-            <button
-              type="button"
-              aria-pressed={saved}
-              onClick={toggleSaved}
-              className="flex min-h-11 items-center gap-2 text-[15px] font-medium text-ink-2 hover:text-ink aria-pressed:text-cherry"
-            >
-              <Heart aria-hidden className={`size-5 ${saved ? 'fill-current' : ''}`} strokeWidth={1.6} />
-              {saved ? 'Saved' : 'Save'}
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pt-1 font-mono">
-            <span className="text-[22px] md:text-2xl">{formatIDR(offer.price)}</span>
-            {offer.compareAtPrice && (
-              <>
-                <span className="text-sm text-ash line-through md:text-[15px]">{formatIDR(offer.compareAtPrice)}</span>
-                <span className="label text-cherry">−{discount}%</span>
-              </>
-            )}
-          </div>
-
-          <Choice legend="Size">
-            <div className="flex flex-wrap gap-2">
-              {c.sizes.map((s) => (
-                <Radio key={s} name="size" checked={size === s} onChange={() => setSize(s)} disabled={c.offers[s]!.soldOut && !c.soldOut} pill>
-                  {sizeLabel(s)}
-                  {c.offers[s]!.soldOut && <span className="text-xs">(sold out)</span>}
-                </Radio>
-              ))}
-            </div>
-          </Choice>
-
-          <Choice legend="Beans or ground">
-            <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-ink">
-              <Radio name="form" checked={grind === 'whole-bean'} onChange={() => setGrind('whole-bean')} segment>
-                Whole bean
-              </Radio>
-              <Radio name="form" checked={grind !== 'whole-bean'} onChange={() => setGrind('medium')} segment>
-                Ground
-              </Radio>
-            </div>
-            {grind !== 'whole-bean' && (
-              <div className="flex flex-col gap-2 pt-1" role="radiogroup" aria-label="Grind size">
-                {GRINDS.map((g) => (
-                  <label
-                    key={g.id}
-                    className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border border-line-strong px-3.5 text-[15px] has-checked:border-ink has-checked:bg-sand has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
-                  >
-                    <input
-                      type="radio"
-                      name="grind"
-                      className="sr-only"
-                      checked={grind === g.id}
-                      onChange={() => setGrind(g.id)}
-                    />
-                    {g.label}
-                    <span className="text-right text-[13px] text-ink-2">{g.hint}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-            <p className="text-[13px] text-ash">
-              Whole bean stays fresh longest. We grind to order if you don’t have a grinder.
+              {(c.soldOut || c.isNew) && (
+                <>
+                  <span aria-hidden className="mx-2 text-ash">
+                    ·
+                  </span>
+                  <span className="text-cherry">{c.soldOut ? 'Sold out' : 'New release'}</span>
+                </>
+              )}
             </p>
-          </Choice>
+          </div>
 
-          <div className="flex flex-wrap gap-2 pt-1">
-            <div
-              role="group"
-              aria-label="Quantity"
-              className="flex h-[52px] items-center rounded-lg border border-line-strong md:h-[54px]"
-            >
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-11"
-                aria-label="Decrease quantity"
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
+          <div className="flex flex-col gap-3">
+            <p className="font-heading text-[22px] leading-[1.25] font-medium tracking-[-0.01em] md:text-[26px] md:leading-[1.2]">
+              {c.notes.join(', ')}
+            </p>
+            {c.description ? (
+              <p className="max-w-[60ch] leading-[1.65] text-ink-2">{c.description}</p>
+            ) : (
+              <p className="leading-[1.65] text-ash">[Two-sentence description from the roastery]</p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-7">
+            <div className="flex items-center justify-between gap-3 border-t pt-5">
+              <div className="flex flex-col gap-1">
+                <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono">
+                  <span className="text-[22px] md:text-2xl">{formatIDR(offer.price)}</span>
+                  {offer.compareAtPrice && (
+                    <>
+                      <span className="text-sm text-ash line-through md:text-[15px]">{formatIDR(offer.compareAtPrice)}</span>
+                      <span className="label text-cherry">−{discount}%</span>
+                    </>
+                  )}
+                </p>
+                {c.sizes.length === 1 && <span className="text-sm text-ink-2">{sizeLabel(size)} bag</span>}
+              </div>
+              <button
+                type="button"
+                aria-pressed={saved}
+                aria-label={saved ? 'Saved to wishlist' : 'Save to wishlist'}
+                onClick={toggleSaved}
+                className="flex size-11 flex-none items-center justify-center rounded-full text-ink-2 hover:text-ink aria-pressed:text-cherry"
               >
-                <Minus className="size-[18px]" strokeWidth={1.6} />
+                <Heart aria-hidden className={`size-[22px] ${saved ? 'fill-current' : ''}`} strokeWidth={1.6} />
+              </button>
+            </div>
+
+            {c.sizes.length > 1 && (
+              <Choice legend="Size">
+                <div className="flex flex-wrap gap-2">
+                  {c.sizes.map((s) => (
+                    <Radio key={s} name="size" checked={size === s} onChange={() => setSize(s)} disabled={c.offers[s]!.soldOut && !c.soldOut} pill>
+                      {sizeLabel(s)}
+                      {c.offers[s]!.soldOut && <span className="text-xs">(sold out)</span>}
+                    </Radio>
+                  ))}
+                </div>
+              </Choice>
+            )}
+
+            <Choice legend="Beans or ground">
+              <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-ink">
+                <Radio name="form" checked={grind === 'whole-bean'} onChange={() => setGrind('whole-bean')} segment>
+                  Whole bean
+                </Radio>
+                <Radio name="form" checked={grind !== 'whole-bean'} onChange={() => setGrind('medium')} segment>
+                  Ground
+                </Radio>
+              </div>
+              {grind !== 'whole-bean' && (
+                <div className="flex flex-col gap-2 pt-1" role="radiogroup" aria-label="Grind size">
+                  {GRINDS.map((g) => (
+                    <label
+                      key={g.id}
+                      className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border border-line-strong px-3.5 text-[15px] has-checked:border-ink has-checked:bg-sand has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+                    >
+                      <input
+                        type="radio"
+                        name="grind"
+                        className="sr-only"
+                        checked={grind === g.id}
+                        onChange={() => setGrind(g.id)}
+                      />
+                      {g.label}
+                      <span className="text-right text-[13px] text-ink-2">{g.hint}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              <p className="text-[13px] text-ash">
+                Whole bean stays fresh longest. We grind to order if you don’t have a grinder.
+              </p>
+            </Choice>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <div
+                role="group"
+                aria-label="Quantity"
+                className="flex h-[52px] items-center rounded-lg border border-line-strong md:h-[54px]"
+              >
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-11"
+                  aria-label="Decrease quantity"
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                >
+                  <Minus className="size-[18px]" strokeWidth={1.6} />
+                </Button>
+                <span aria-live="polite" className="min-w-6 text-center font-mono text-[15px]">
+                  {qty}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-11 aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
+                  aria-label={qty >= MAX_QTY ? `${MAX_QTY} is the most per order` : 'Increase quantity'}
+                  aria-disabled={qty >= MAX_QTY || undefined}
+                  onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
+                >
+                  <Plus className="size-[18px]" strokeWidth={1.6} />
+                </Button>
+              </div>
+              <Button ref={mainAdd} className="h-[52px] flex-[1_1_160px] text-base md:h-[54px]" disabled={offer.soldOut} onClick={addToCart}>
+                {offer.soldOut ? 'Sold out' : 'Add to cart'}
               </Button>
-              <span aria-live="polite" className="min-w-6 text-center font-mono text-[15px]">
-                {qty}
-              </span>
               <Button
-                variant="ghost"
-                size="icon"
-                className="size-11 aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
-                aria-label={qty >= MAX_QTY ? `${MAX_QTY} is the most per order` : 'Increase quantity'}
-                aria-disabled={qty >= MAX_QTY || undefined}
-                onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
+                variant="outline"
+                className="h-[52px] flex-[1_1_100%] border-ink bg-transparent text-base md:h-[54px] md:flex-[1_1_140px]"
+                disabled={offer.soldOut}
+                onClick={() => {
+                  add({ slug: c.slug, size, grind, qty })
+                  navigate('/checkout')
+                }}
               >
-                <Plus className="size-[18px]" strokeWidth={1.6} />
+                Buy now
               </Button>
             </div>
-            <Button ref={mainAdd} className="h-[52px] flex-[1_1_160px] text-base md:h-[54px]" disabled={offer.soldOut} onClick={addToCart}>
-              {offer.soldOut ? 'Sold out' : 'Add to cart'}
-            </Button>
-            <Button
-              variant="outline"
-              className="h-[52px] flex-[1_1_100%] border-ink bg-transparent text-base md:h-[54px] md:flex-[1_1_140px]"
-              disabled={offer.soldOut}
-              onClick={() => {
-                add({ slug: c.slug, size, grind, qty })
-                navigate('/checkout')
-              }}
-            >
-              Buy now
-            </Button>
           </div>
 
           <section aria-labelledby="ships" className="flex flex-col gap-3 rounded-lg border bg-paper p-4 md:p-5">
@@ -441,14 +451,11 @@ function LotCard({ coffee: c }: { coffee: Coffee }) {
   ]
 
   return (
-    <section aria-labelledby="lot" className="flex flex-col border-y-2 border-ink pt-4 pb-1">
-      <div className="flex items-baseline justify-between gap-4 pb-4">
-        <h2 id="lot" className={h2}>
-          Coffee details
-        </h2>
-        <span className="label text-cherry">Lot card</span>
-      </div>
-      <dl>
+    <section aria-labelledby="lot" className="flex flex-col gap-4">
+      <h2 id="lot" className={`${h2} mb-2`}>
+        Coffee details
+      </h2>
+      <dl className="border-b">
         {rows.map(([term, value]) => (
           <div
             key={term}
@@ -465,24 +472,33 @@ function LotCard({ coffee: c }: { coffee: Coffee }) {
 
 function FlavourProfile({ coffee: c }: { coffee: Coffee }) {
   const families = FLAVORS.filter((f) => c.flavorFamilies.includes(f.family))
+  const unscored = PROFILE_AXES.every(([k]) => c.profile[k] === undefined)
   return (
     <div className="flex flex-col gap-4">
       <h2 className={`${h2} mb-2`}>How it drinks</h2>
       <p className="font-heading text-[22px] leading-snug font-medium">{c.notes.join(', ')}</p>
-      <ul className="grid grid-cols-2 gap-2 pb-2">
+      <ul className="flex flex-wrap gap-2 pb-2">
         {families.map((f) => (
           <li key={f.family}>
             <Link
               to={`/shop?flavor=${f.family}`}
-              className={`flex min-h-22 flex-col justify-between gap-2 rounded-lg p-3.5 text-ink transition-transform duration-160 ease-out hover:-translate-y-0.5 ${f.bg}`}
+              aria-label={`More ${f.label.toLowerCase()} coffees`}
+              className={`group inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-ink ${f.bg}`}
             >
-              <b className="font-heading text-[17px] leading-tight font-semibold">{f.label}</b>
-              <span className="text-xs leading-snug text-ink-2">More like this</span>
+              {f.label}
+              <ArrowRight
+                aria-hidden
+                className="size-4 transition-transform duration-160 ease-out group-hover:translate-x-0.5"
+                strokeWidth={1.8}
+              />
             </Link>
           </li>
         ))}
       </ul>
-      {PROFILE_AXES.map(([k, axis, lo, hi]) => {
+      {unscored && (
+        <p className="border-t pt-3 text-xs text-ash">[Acidity, sweetness and body from the roastery’s cupping notes]</p>
+      )}
+      {!unscored && PROFILE_AXES.map(([k, axis, lo, hi]) => {
         const v = c.profile[k]
         return (
           <div key={k} className="flex flex-col gap-2">
@@ -506,16 +522,13 @@ function FlavourProfile({ coffee: c }: { coffee: Coffee }) {
           </div>
         )
       })}
-      {PROFILE_AXES.some(([k]) => c.profile[k] === undefined) && (
-        <span className="text-xs text-ash">[Values set per coffee from the roastery’s cupping notes]</span>
-      )}
     </div>
   )
 }
 
 function Recipe({ coffee: c }: { coffee: Coffee }) {
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-4">
       <h2 className={`${h2} mb-2`}>Our recipe</h2>
       <Tabs defaultValue="V60" className="gap-4">
         <TabsList className="h-auto gap-1.5 bg-transparent p-0">
@@ -532,18 +545,21 @@ function Recipe({ coffee: c }: { coffee: Coffee }) {
         {RECIPE_METHODS.map((b) => {
           const r = c.recipes?.[b]
           return (
-            <TabsContent key={b} value={b} className="flex flex-col gap-3.5">
-              <dl className="grid grid-cols-2 border-b border-ink">
-                {RECIPE_FIELDS.map(([k, label]) => (
-                  <div key={k} className="flex flex-col gap-1 border-t py-3 odd:pr-3 even:border-l even:pl-4">
-                    <dt className="label">{label}</dt>
-                    <dd className={`font-mono text-lg font-medium tabular-nums ${r?.[k] ? 'text-ink' : 'text-ash'}`}>
-                      {r?.[k] ?? '[–]'}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              {!r && <span className="text-xs text-ash">[{b} recipe for this coffee from the roastery]</span>}
+            <TabsContent key={b} value={b} className="flex flex-col gap-4">
+              {r ? (
+                <dl className="grid grid-cols-2 border-b">
+                  {RECIPE_FIELDS.map(([k, label]) => (
+                    <div key={k} className="flex flex-col gap-1 border-t py-3 odd:pr-3 even:border-l even:pl-4">
+                      <dt className="label">{label}</dt>
+                      <dd className={`font-mono text-lg font-medium tabular-nums ${r[k] ? 'text-ink' : 'text-ash'}`}>
+                        {r[k] ?? '[–]'}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="border-t pt-3 text-xs text-ash">[{b} recipe for this coffee from the roastery]</p>
+              )}
               <Link to={`/learn/brew/${b.toLowerCase()}`} className="hit self-start text-[15px] font-medium text-cherry">
                 View the full {b} guide
               </Link>
