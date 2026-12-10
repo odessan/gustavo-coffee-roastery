@@ -1,4 +1,4 @@
-import { AlertCircle, CreditCard, Lock } from 'lucide-react'
+import { AlertCircle, CreditCard, Info, Lock } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { cancelUnpaidOrder, getCoffees, getCustomer, getSavedAddresses, payOrder, placeOrder } from '@/api'
@@ -12,6 +12,7 @@ import { formatIDR } from '@/lib/format'
 import { itemLabel } from '@/lib/options'
 import { shippingCharge, useShippingQuote } from '@/lib/shipping'
 import { openSnap } from '@/lib/snap'
+import { cn } from '@/lib/utils'
 import type { Coffee, Customer, SavedAddress, ShippingArea } from '@/types'
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
@@ -47,6 +48,7 @@ export function CheckoutPage() {
   const contact = useContact()
   const { lines, count, setOpen } = useCart()
   const [params, setParams] = useSearchParams()
+  const payment = params.get('payment')
   const [coffees, setCoffees] = useState<Coffee[]>()
   const [customer, setCustomer] = useState<Customer>()
   const [address, setAddress] = useState<SavedAddress>()
@@ -151,7 +153,7 @@ export function CheckoutPage() {
       await cancelUnpaidOrder(order.id).catch(() => undefined)
       busy.current = false
       setPlacing(false)
-      navigate('/checkout?payment=failed')
+      navigate(`/checkout?payment=${result}`)
     } catch (err) {
       if (placed) await cancelUnpaidOrder(placed).catch(() => undefined)
       setError(err instanceof Error ? err.message : 'Check your connection and try again.')
@@ -190,13 +192,22 @@ export function CheckoutPage() {
     <div className={`${wrap} pt-8 pb-14 md:pt-[clamp(40px,5vw,80px)] md:pb-[clamp(96px,10vw,160px)]`}>
       <h1 className="text-[36px] leading-none tracking-[-0.03em] md:text-[clamp(40px,4.4vw,64px)]">Check out</h1>
 
-      {params.get('payment') === 'failed' && (
-        <div role="alert" className="mt-6 flex max-w-[640px] gap-4 rounded-lg border border-destructive/40 bg-paper p-4 md:mt-8 md:p-5">
-          <AlertCircle aria-hidden className="mt-0.5 size-[22px] flex-none text-destructive" strokeWidth={1.6} />
+      {(payment === 'failed' || payment === 'closed') && (
+        <div
+          role={payment === 'failed' ? 'alert' : 'status'}
+          className={cn('mt-6 flex max-w-[640px] gap-4 rounded-lg border bg-paper p-4 md:mt-8 md:p-5', payment === 'failed' && 'border-destructive/40')}
+        >
+          {payment === 'failed' ? (
+            <AlertCircle aria-hidden className="mt-0.5 size-[22px] flex-none text-destructive" strokeWidth={1.6} />
+          ) : (
+            <Info aria-hidden className="mt-0.5 size-[22px] flex-none text-ink-2" strokeWidth={1.6} />
+          )}
           <div className="flex flex-col gap-1">
-            <p className="font-semibold">Payment didn’t go through</p>
+            <p className="font-semibold">{payment === 'failed' ? 'Payment didn’t go through' : 'Payment not finished'}</p>
             <p className="text-[15px] leading-[1.55] text-ink-2">
-              You haven’t been charged. Your cart is saved: try again or pick another payment method.
+              {payment === 'failed'
+                ? 'You haven’t been charged. Your cart is saved: try again or pick another payment method.'
+                : 'You closed the payment window, so nothing was charged. Your cart and details are saved: press Pay when you’re ready.'}
             </p>
             <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
               Need help? WhatsApp us
