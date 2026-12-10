@@ -13,7 +13,7 @@ export const brewGuides: BrewGuide[] = [
       { label: 'Water', value: '[water]' },
       { label: 'Ratio', value: '[ratio]' },
       { label: 'Temperature', value: '[temp]' },
-      { label: 'Grind', value: '[grind]', note: '[grind reference]' },
+      { label: 'Grind', value: 'Medium', note: 'Sedang on the grind guide below' },
       { label: 'Total time', value: '[time]' },
     ],
     equipment: ['V60 dripper (02)', 'Paper filter', 'Burr grinder', 'Scale with timer', 'Gooseneck kettle', 'Server or mug'],

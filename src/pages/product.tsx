@@ -368,9 +368,13 @@ function Gallery({ coffee: c }: { coffee: Coffee }) {
     <PhotoPlaceholder key="bag" className="size-full rounded-none md:rounded-lg">
       [Photo: the bag]
     </PhotoPlaceholder>,
-    <PhotoPlaceholder key="beans" className="size-full rounded-none md:rounded-lg">
-      [Photo: roasted beans, macro]
-    </PhotoPlaceholder>,
+    <span key="beans" className="grain block size-full md:rounded-lg">
+      <img
+        src="/images/roastery-cooling-tray.webp"
+        alt="Fresh roasted beans in the roaster's cooling tray"
+        className="photo absolute inset-0 size-full object-cover"
+      />
+    </span>,
   ]
 
   return (

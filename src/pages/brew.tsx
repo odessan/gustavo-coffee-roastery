@@ -116,6 +116,20 @@ function Guide({ guide: g, name, coffees }: { guide: BrewGuide; name: string; co
             </div>
           ))}
         </dl>
+        <figure className="flex max-w-[420px] flex-col gap-2">
+          <img
+            src="/images/grind-size-guide.webp"
+            alt="Gustavo's grind size guide, in Indonesian"
+            width={700}
+            height={700}
+            loading="lazy"
+            className="w-full rounded-lg"
+          />
+          <figcaption className="text-[13px] leading-[1.6] text-ink-2">
+            Fine (halus): espresso, moka pot, tubruk, Vietnamese drip. Medium (sedang): pour over, like V60, Kalita or
+            Origami. Coarse (kasar): French press, cupping, cold drip, cold brew.
+          </figcaption>
+        </figure>
       </section>
 
       <section

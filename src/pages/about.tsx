@@ -94,8 +94,20 @@ export function AboutPage() {
           </p>
         </div>
         <div className="grid grid-cols-2 auto-rows-[107px] gap-1.5 md:grid-cols-4 md:auto-rows-[220px] md:gap-2.5">
-          <PhotoPlaceholder className="row-span-2 md:col-span-2">[Photo: the roaster]</PhotoPlaceholder>
-          <PhotoPlaceholder className="md:col-span-2">[Green coffee]</PhotoPlaceholder>
+          <span className="grain row-span-2 rounded-lg md:col-span-2">
+            <img
+              src="/images/roastery-cooling-tray.webp"
+              alt="Fresh roasted beans in the roaster's cooling tray"
+              className="photo absolute inset-0 size-full object-cover"
+            />
+          </span>
+          <span className="grain rounded-lg md:col-span-2">
+            <img
+              src="/images/roastery-green-beans.webp"
+              alt="Green coffee going into the roaster"
+              className="photo absolute inset-0 size-full object-cover"
+            />
+          </span>
           <PhotoPlaceholder>[Cupping table]</PhotoPlaceholder>
           <PhotoPlaceholder className="hidden md:flex">[Packing]</PhotoPlaceholder>
         </div>
