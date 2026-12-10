@@ -1,16 +1,18 @@
 import { CreditCard, Lock } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { getCoffees, getCustomer, getSavedAddresses } from '@/api'
 import { Field } from '@/components/common/field'
+import { AreaPicker, CourierOptions } from '@/components/order/shipping'
 import { Ph } from '@/components/common/ph'
 import { PlanSummary } from '@/components/subscription/plan-summary'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { formatIDR } from '@/lib/format'
 import { sizeLabel } from '@/lib/options'
+import { shippingCharge, useShippingQuote } from '@/lib/shipping'
 import { deliveryDates, formatDay, frequencyLabel, nextShipDay, planFromParams, planPrice, planToParams } from '@/lib/subscription'
-import type { Coffee, Customer, SavedAddress } from '@/types'
+import type { Coffee, Customer, SavedAddress, ShippingArea } from '@/types'
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 const h2 = 'font-heading text-[22px] leading-tight font-semibold tracking-[-0.015em] md:text-2xl'
@@ -21,13 +23,19 @@ export function SubscribeCheckoutPage() {
   const [coffees, setCoffees] = useState<Coffee[]>()
   const [customer, setCustomer] = useState<Customer>()
   const [address, setAddress] = useState<SavedAddress>()
+  const [area, setArea] = useState<ShippingArea>()
+  const fields = useRef<HTMLDivElement>(null)
   useEffect(() => {
     Promise.all([getCoffees(), getCustomer(), getSavedAddresses()]).then(([c, who, saved]) => {
       setCustomer(who)
       setAddress(saved[0])
+      setArea((a) => a ?? saved[0]?.area)
       setCoffees(c)
     })
   }, [])
+  const chooser = plan.coffee === 'roasters-choice'
+  const lines = plan.coffee && !chooser ? [{ slug: plan.coffee, size: plan.size, grind: plan.grind, qty: plan.qty }] : []
+  const { quote, error: quoteError, option, setOption } = useShippingQuote(area, lines)
 
   if (!coffees)
     return (
@@ -68,6 +76,16 @@ export function SubscribeCheckoutPage() {
   const price = planPrice(plan, coffee)
   const rhythm = frequencyLabel(plan.every).toLowerCase()
   const edit = `/subscribe/build?${planToParams(plan)}`
+  const chosen = quote?.options.find((o) => o.id === option)
+  const shipping = chosen && shippingCharge(chosen.cost, quote)
+
+  const pickArea = (a: ShippingArea) => {
+    setArea(a)
+    for (const [name, value] of [['city', a.city], ['postal', a.postal]]) {
+      const input = fields.current?.querySelector<HTMLInputElement>(`[name="${name}"]`)
+      if (value && input) input.value = value
+    }
+  }
 
   const submit = (
     <div className="flex flex-col gap-3">
@@ -108,7 +126,9 @@ export function SubscribeCheckoutPage() {
               </div>
               <div className="flex items-baseline justify-between gap-4">
                 <dt className="label">Shipping</dt>
-                <dd className="text-right text-ash">[Rate after your address]</dd>
+                <dd className={`text-right ${shipping === undefined ? 'text-ash' : ''}`}>
+                  {shipping === undefined ? 'After your area' : `${formatIDR(shipping)} per delivery`}
+                </dd>
               </div>
               <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-line pt-3.5 text-[15px]">
                 <dt className="font-sans font-semibold">Due today</dt>
@@ -147,11 +167,12 @@ export function SubscribeCheckoutPage() {
               </h2>
               <p className="text-[15px] text-ink-2">Where every bag goes. You can change it before any delivery.</p>
             </div>
-            <div className="grid gap-3.5 md:grid-cols-2">
+            <div ref={fields} className="grid gap-3.5 md:grid-cols-2">
               <Field label="Full name" name="name" autoComplete="name" defaultValue={address?.name ?? customer?.name} required />
               <Field label="Phone (WhatsApp)" name="phone" type="tel" autoComplete="tel" inputMode="tel" defaultValue={address?.phone} required />
               <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={customer?.email} required className="md:col-span-2" />
               <Field label="Street address" name="address" autoComplete="street-address" defaultValue={address?.street} required className="md:col-span-2" />
+              <AreaPicker area={area} onPick={pickArea} onClear={() => setArea(undefined)} />
               <Field label="City" name="city" autoComplete="address-level2" defaultValue={address?.city} required />
               <Field label="Postal code" name="postal" autoComplete="postal-code" inputMode="numeric" defaultValue={address?.postal} required />
               <label className="flex flex-col gap-2.5 text-[13px] font-medium md:col-span-2">
@@ -159,7 +180,22 @@ export function SubscribeCheckoutPage() {
                 <Textarea name="note" rows={3} defaultValue={address?.note} className="border-line-strong bg-paper px-3.5 py-3 text-base font-normal md:text-base" />
               </label>
             </div>
-            <p className="text-[13px] text-ash">JNE or Sentral Cargo, anywhere in Indonesia.</p>
+          </section>
+
+          <section aria-labelledby="courier-title" className="flex flex-col gap-5">
+            <h2 id="courier-title" className={h2}>
+              Courier
+            </h2>
+            <p className="-mt-2 text-[15px] leading-[1.55] text-ink-2">
+              JNE or Sentral Cargo, anywhere in Indonesia. Prices are for one delivery of your plan today.
+            </p>
+            {chooser ? (
+              <p className="rounded-lg border border-dashed border-line-strong bg-band p-5 text-[15px] text-ink-2">
+                <Ph text="Roaster's choice changes coffee each time, so shipping is quoted per delivery [to confirm]." />
+              </p>
+            ) : (
+              <CourierOptions area={area} quote={quote} error={quoteError} option={option} onPick={setOption} />
+            )}
           </section>
 
           <section aria-labelledby="payment-title" className="flex flex-col gap-5">

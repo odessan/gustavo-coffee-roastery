@@ -1,17 +1,18 @@
-import { AlertCircle, CreditCard, Lock, TriangleAlert, Truck } from 'lucide-react'
+import { AlertCircle, CreditCard, Lock } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { cancelUnpaidOrder, getCoffees, getCustomer, getSavedAddresses, getShippingAreas, getShippingQuote, payOrder, placeOrder } from '@/api'
+import { cancelUnpaidOrder, getCoffees, getCustomer, getSavedAddresses, payOrder, placeOrder } from '@/api'
 import { useCart } from '@/cart/cart-context'
 import { Field } from '@/components/common/field'
-import { Input } from '@/components/ui/input'
+import { AreaPicker, CourierOptions } from '@/components/order/shipping'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useContact } from '@/lib/nav'
 import { formatIDR } from '@/lib/format'
 import { itemLabel } from '@/lib/options'
+import { shippingCharge, useShippingQuote } from '@/lib/shipping'
 import { openSnap } from '@/lib/snap'
-import type { Coffee, Customer, SavedAddress, ShippingArea, ShippingQuote } from '@/types'
+import type { Coffee, Customer, SavedAddress, ShippingArea } from '@/types'
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 const h2 = 'font-heading text-[22px] leading-tight font-semibold tracking-[-0.015em] md:text-2xl'
@@ -54,12 +55,9 @@ export function CheckoutPage() {
   const [invalid, setInvalid] = useState<Record<string, string>>({})
   const [draft] = useState(readDraft)
   const [area, setArea] = useState<ShippingArea | undefined>(draft.area)
-  const [quoted, setQuoted] = useState<{ key: string; quote?: ShippingQuote; error?: string }>({ key: '' })
-  const [option, setOption] = useState<string>()
   const busy = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
   const navigate = useNavigate()
-  const cartKey = JSON.stringify(lines)
   useEffect(() => {
     Promise.all([getCoffees(), getCustomer(), getSavedAddresses()]).then(([c, who, saved]) => {
       setCustomer(who)
@@ -68,25 +66,7 @@ export function CheckoutPage() {
       setCoffees(c)
     })
   }, [])
-  const quoteKey = area ? `${area.id}|${cartKey}` : ''
-  useEffect(() => {
-    if (!area) return
-    let live = true
-    const key = `${area.id}|${cartKey}`
-    getShippingQuote(area, JSON.parse(cartKey)).then(
-      (q) => {
-        if (!live) return
-        setQuoted({ key, quote: q })
-        setOption((o) => (q.options.some((x) => x.id === o) ? o : q.options.toSorted((a, b) => a.cost - b.cost)[0]?.id))
-      },
-      (e: Error) => live && setQuoted({ key, error: e.message }),
-    )
-    return () => {
-      live = false
-    }
-  }, [area, cartKey])
-  const quote = quoted.key === quoteKey ? quoted.quote : undefined
-  const quoteError = quoted.key === quoteKey ? quoted.error : undefined
+  const { quote, error: quoteError, option, setOption } = useShippingQuote(area, lines)
 
   if (!coffees)
     return (
@@ -120,8 +100,7 @@ export function CheckoutPage() {
   const subtotal = items.reduce((sum, { line, offer }) => sum + offer.price * line.qty, 0)
   const soldOut = items.some(({ offer }) => offer.soldOut)
   const chosen = quote?.options.find((o) => o.id === option)
-  const charge = (cost: number) => Math.max(0, cost - (quote?.off ?? 0))
-  const shipping = chosen && charge(chosen.cost)
+  const shipping = chosen && shippingCharge(chosen.cost, quote)
   const total = subtotal + (shipping ?? 0)
 
   const pickArea = (a: ShippingArea) => {
@@ -285,57 +264,7 @@ export function CheckoutPage() {
               Courier
             </h2>
             <p className="-mt-2 text-[15px] leading-[1.55] text-ink-2">Shipping Monday to Saturday: paid by 3 pm ships the same day. Orders from Rp 300.000 get Rp 15.000 off shipping.</p>
-            {!area ? (
-              <p className="flex items-center gap-3 rounded-lg border border-dashed border-line-strong bg-band p-5 text-[15px] text-ink-2">
-                <Truck aria-hidden className="size-5 flex-none text-crema" strokeWidth={1.6} />
-                Pick your area above to see couriers and prices.
-              </p>
-            ) : quoteError ? (
-              <p role="alert" className="flex gap-2.5 rounded-lg border border-destructive/40 bg-paper p-4 text-[15px]">
-                <AlertCircle aria-hidden className="mt-0.5 size-[18px] flex-none text-destructive" strokeWidth={1.6} />
-                {quoteError}
-              </p>
-            ) : !quote ? (
-              <p aria-live="polite" className="rounded-lg border border-line p-5 text-[15px] text-ash">
-                Checking couriers…
-              </p>
-            ) : !quote.options.length ? (
-              <p role="alert" className="rounded-lg border border-line p-5 text-[15px] text-ink-2">
-                No courier delivers to this area. Check the area, or{' '}
-                <a href={contact.wa} target="_blank" rel="noopener" className="text-cherry hover:text-ink">
-                  WhatsApp us
-                </a>
-                .
-              </p>
-            ) : (
-              <fieldset id="option-field" tabIndex={-1} aria-describedby={invalid.option ? 'option-error' : undefined} className="flex flex-col gap-2.5">
-                <legend className="sr-only">Delivery option</legend>
-                {quote.options.map((o) => (
-                  <label
-                    key={o.id}
-                    className="flex cursor-pointer items-center gap-3.5 rounded-lg border border-line-strong bg-paper p-4 has-checked:border-ink has-checked:ring-1 has-checked:ring-ink has-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
-                  >
-                    <input type="radio" name="option" checked={option === o.id} onChange={() => setOption(o.id)} className="size-5 flex-none accent-ink" />
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="font-medium">
-                        {o.name} {o.service}
-                      </span>
-                      {o.etd && <span className="text-[13px] text-ash">{arrives(o.etd)}</span>}
-                    </span>
-                    <span className="flex flex-col items-end font-mono text-sm tabular-nums">
-                      {formatIDR(charge(o.cost))}
-                      {charge(o.cost) < o.cost && <s className="text-[12px] text-ash">{formatIDR(o.cost)}</s>}
-                    </span>
-                  </label>
-                ))}
-                {invalid.option && (
-                  <span id="option-error" className="flex items-center gap-1.5 text-[13px] text-cherry">
-                    <TriangleAlert aria-hidden className="size-4 shrink-0" />
-                    {invalid.option}
-                  </span>
-                )}
-              </fieldset>
-            )}
+            <CourierOptions area={area} quote={quote} error={quoteError} option={option} onPick={setOption} invalid={invalid.option} />
           </section>
 
           <section aria-labelledby="payment-title" className="flex flex-col gap-5">
@@ -403,97 +332,6 @@ export function CheckoutPage() {
           <div className="hidden lg:block">{submit('pay-note-summary')}</div>
         </aside>
       </form>
-    </div>
-  )
-}
-
-function arrives(etd: string) {
-  const d = etd.replace(/\s*(days?|hari)\s*$/i, '')
-  return d === '0' ? 'Same day' : d === '1' ? 'About 1 day' : `About ${d} days`
-}
-
-function AreaPicker({ area, onPick, onClear, error }: { area?: ShippingArea; onPick: (a: ShippingArea) => void; onClear: () => void; error?: string }) {
-  const [q, setQ] = useState('')
-  const [result, setResult] = useState<{ term: string; list?: ShippingArea[]; error?: string }>({ term: '' })
-  const term = q.trim()
-  const found = result.term === term ? result.list : undefined
-  const failed = result.term === term ? result.error : undefined
-
-  useEffect(() => {
-    if (term.length < 3) return
-    let live = true
-    const t = setTimeout(() => {
-      getShippingAreas(term).then(
-        (list) => live && setResult({ term, list }),
-        (e: Error) => live && setResult({ term, error: e.message }),
-      )
-    }, 400)
-    return () => {
-      live = false
-      clearTimeout(t)
-    }
-  }, [term])
-
-  if (area)
-    return (
-      <div className="flex flex-col gap-2.5 text-[13px] font-medium md:col-span-2">
-        <span id="area-label">Area</span>
-        <div className="flex items-center justify-between gap-3 rounded-md border border-line-strong bg-paper px-3.5 py-2.5">
-          <span aria-labelledby="area-label" className="text-[15px] font-normal">
-            {area.label}
-          </span>
-          <button
-            type="button"
-            id="area-field"
-            onClick={() => {
-              onClear()
-              setQ('')
-            }}
-            className="hit flex-none text-[15px] text-cherry hover:text-ink"
-          >
-            Change
-          </button>
-        </div>
-      </div>
-    )
-
-  return (
-    <div className="flex flex-col gap-2.5 md:col-span-2">
-      <label className="flex flex-col gap-2.5 text-[13px] font-medium">
-        Area for shipping
-        <Input
-          id="area-field"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Kelurahan, kecamatan or postal code"
-          autoComplete="off"
-          aria-invalid={error ? true : undefined}
-          aria-describedby="area-help"
-          className="h-13 border-line-strong bg-paper px-3.5 text-base font-normal md:text-base"
-        />
-      </label>
-      <p id="area-help" aria-live="polite" className={`flex items-center gap-1.5 text-[13px] ${error || failed ? 'text-cherry' : 'text-ash'}`}>
-        {(error || failed) && <TriangleAlert aria-hidden className="size-4 shrink-0" />}
-        {failed ??
-          (term.length < 3
-            ? (error ?? 'Type at least 3 letters, then pick your area from the list.')
-            : !found
-              ? 'Searching…'
-              : found.length
-                ? `${found.length} ${found.length === 1 ? 'area' : 'areas'} found. Pick yours.`
-                : 'No area found. Try your kecamatan or postal code.')}
-      </p>
-      {!!found?.length && (
-        <ul aria-label="Areas" className="flex flex-col overflow-hidden rounded-md border border-line-strong bg-paper">
-          {found.map((a) => (
-            <li key={a.id} className="border-b border-line last:border-b-0">
-              <button type="button" onClick={() => onPick(a)} className="flex min-h-11 w-full items-center px-3.5 py-2.5 text-left text-[15px] hover:bg-band focus-visible:bg-band">
-                {a.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   )
 }
