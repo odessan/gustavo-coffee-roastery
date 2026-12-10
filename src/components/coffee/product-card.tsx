@@ -23,12 +23,6 @@ export function ProductCard({ coffee }: { coffee: Coffee }) {
   const off = offer.compareAtPrice ? Math.round((1 - offer.price / offer.compareAtPrice) * 100) : 0
   const index = lines.findIndex((l) => l.slug === coffee.slug && l.size === size && l.grind === 'whole-bean')
   const qty = index === -1 ? 0 : lines[index].qty
-  const roast = ROASTS.findIndex((r) => r.toLowerCase() === coffee.roast.toLowerCase())
-  const lot = [
-    ['Process', coffee.process],
-    ['Variety', coffee.variety],
-    ['Altitude', coffee.altitude],
-  ].filter(([, v]) => v)
 
   const tilt = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches || !label.current) return
@@ -93,27 +87,7 @@ export function ProductCard({ coffee }: { coffee: Coffee }) {
           {coffee.region}, {coffee.country}
         </p>
 
-        <dl className="mt-3.5 hidden grid-cols-[auto_1fr] gap-x-3.5 gap-y-1 font-mono text-[12px] leading-normal @[300px]:grid">
-          {roast !== -1 && (
-            <>
-              <dt className="text-ash">Roast</dt>
-              <dd className="flex items-center gap-2 text-ink">
-                <span aria-hidden="true" className="flex gap-[3px]">
-                  {ROASTS.map((r, i) => (
-                    <i key={r} className={cn('h-1 w-3 rounded-full', i <= roast ? 'bg-ink' : 'bg-line')} />
-                  ))}
-                </span>
-                {coffee.roast}
-              </dd>
-            </>
-          )}
-          {lot.map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt className="text-ash">{k}</dt>
-              <dd className="text-ink">{v}</dd>
-            </div>
-          ))}
-        </dl>
+        <LotList coffee={coffee} className="mt-3.5 hidden @[300px]:grid" />
 
         {coffee.sizes.length > 1 && (
           <>
@@ -164,7 +138,7 @@ export function ProductCard({ coffee }: { coffee: Coffee }) {
                 add({ slug: coffee.slug, size, grind: 'whole-bean', qty: 1 })
                 setOpen(true)
               }}
-              className="relative z-10 flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-[14px] bg-linear-135 from-peach to-blush text-sm font-semibold text-espresso shadow-[0_8px_20px_-8px_var(--blush)] transition-transform active:scale-95 motion-reduce:transition-none @[300px]:h-12 @[300px]:w-auto @[300px]:px-5"
+              className={`relative z-10 flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-[14px] text-sm ${PEACH_BUTTON} @[300px]:h-12 @[300px]:w-auto @[300px]:px-5`}
             >
               <Plus className="size-[18px]" strokeWidth={2} />
               <span className="hidden @[300px]:inline">Add</span>
@@ -195,5 +169,40 @@ export function ProductCard({ coffee }: { coffee: Coffee }) {
         </div>
       </div>
     </article>
+  )
+}
+
+export const PEACH_BUTTON =
+  'bg-linear-135 from-peach to-blush font-semibold text-espresso shadow-[0_8px_20px_-8px_var(--blush)] transition-transform active:scale-95 motion-reduce:transition-none'
+
+export function LotList({ coffee, className }: { coffee: Coffee; className?: string }) {
+  const roast = ROASTS.findIndex((r) => r.toLowerCase() === coffee.roast.toLowerCase())
+  const lot = [
+    ['Process', coffee.process],
+    ['Variety', coffee.variety],
+    ['Altitude', coffee.altitude],
+  ].filter(([, v]) => v)
+  return (
+    <dl className={cn('grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-1 font-mono text-[12px] leading-normal', className)}>
+      {roast !== -1 && (
+        <>
+          <dt className="text-ash">Roast</dt>
+          <dd className="flex items-center gap-2 text-ink">
+            <span aria-hidden="true" className="flex gap-[3px]">
+              {ROASTS.map((r, i) => (
+                <i key={r} className={cn('h-1 w-3 rounded-full', i <= roast ? 'bg-ink' : 'bg-line')} />
+              ))}
+            </span>
+            {coffee.roast}
+          </dd>
+        </>
+      )}
+      {lot.map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="text-ash">{k}</dt>
+          <dd className="text-ink">{v}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
