@@ -95,6 +95,7 @@ public/images/          logo, coffee label images, roastery photos, textures
 | `/order/track` | Guest order tracking by order number + email or phone (server lookup, rate-limited) |
 | `/learn/brew/:method` | Brewing guide |
 | `/journal`, `/journal/:slug` | Journal |
+| `/events`, `/events/:slug` | Events: upcoming and past, posted in the admin (menu links show once one is live) |
 | `/about`, `/expertise` | Our story, our expertise |
 | `/wholesale` | Wholesale and inquiry form |
 | `/account` | Customer account: sign-up, sign-in, orders, wishlist, saved address (through the API) |

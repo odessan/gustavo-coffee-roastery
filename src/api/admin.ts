@@ -6,7 +6,7 @@ import { sampleStock, sampleStockMoves } from '@/data/mock/admin-stock'
 import { coffees } from '@/data/mock/coffees'
 import { ApiError, http } from '@/api/http'
 import { ADMIN_FLOW } from '@/lib/admin'
-import type { AdminCategory, AdminInquiry, AdminOrder, AdminOrderStatus, AdminProduct, AdminSession, CoffeeSeed, Size, StockEntry, StoreSettings } from '@/types'
+import type { AdminCategory, AdminEvent, AdminInquiry, AdminOrder, AdminOrderStatus, AdminProduct, AdminSession, CoffeeSeed, Size, StockEntry, StoreSettings } from '@/types'
 
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
 
@@ -189,6 +189,22 @@ export { defaultSettings }
 
 export async function getWholesaleInquiries(): Promise<AdminInquiry[]> {
   return api('/wholesale')
+}
+
+export async function getAdminEvents(): Promise<AdminEvent[]> {
+  return api('/events')
+}
+
+export async function saveAdminEvent(event: AdminEvent): Promise<AdminEvent> {
+  return event.slug ? api(`/events/${encodeURIComponent(event.slug)}`, 'PUT', { event }) : api('/events', 'POST', { event })
+}
+
+export async function deleteAdminEvent(slug: string): Promise<void> {
+  await api(`/events/${encodeURIComponent(slug)}`, 'DELETE')
+}
+
+export async function uploadEventPhoto(image: string): Promise<{ id: string }> {
+  return api('/event-photos', 'POST', { image })
 }
 
 export async function getSettings(): Promise<StoreSettings> {

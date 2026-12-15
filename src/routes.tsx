@@ -41,6 +41,12 @@ export const router = createBrowserRouter([
           { path: 'about', lazy: page(() => import('@/pages/about'), 'AboutPage'), handle: nav({ section: 'about', title: 'Our story' }) },
           { path: 'expertise', lazy: page(() => import('@/pages/expertise'), 'ExpertisePage'), handle: nav({ section: 'about', title: 'Our expertise' }) },
           { path: 'wholesale', lazy: page(() => import('@/pages/wholesale'), 'WholesalePage'), handle: nav({ section: 'wholesale', title: 'Wholesale' }) },
+          { path: 'events', lazy: page(() => import('@/pages/events'), 'EventsPage'), handle: nav({ section: 'events', title: 'Events' }) },
+          {
+            path: 'events/:slug',
+            lazy: page(() => import('@/pages/events'), 'EventPage'),
+            handle: nav({ section: 'events', deep: { label: 'Events', parent: '/events', action: 'share' } }),
+          },
           { path: 'account', lazy: page(() => import('@/pages/account'), 'AccountPage'), handle: nav({ section: 'account', title: 'Account' }) },
           {
             path: 'help/:topic',

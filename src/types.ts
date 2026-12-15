@@ -107,6 +107,29 @@ export interface BrewGuide {
   next?: { method: string; name: string; text: string; image: string; alt: string }
 }
 
+export interface EventPhoto {
+  id: string
+  alt?: string
+}
+
+export interface ShopEvent {
+  slug: string
+  title: string
+  startsOn: string
+  endsOn?: string
+  time?: string
+  place: string
+  mapUrl?: string
+  summary: string
+  body?: string
+  cover?: EventPhoto
+  photos: EventPhoto[]
+}
+
+export interface AdminEvent extends ShopEvent {
+  status: 'live' | 'draft'
+}
+
 export interface WholesaleInquiry {
   name: string
   company: string
@@ -319,7 +342,7 @@ export interface ShippingZone {
   days: string
 }
 
-export type StoreContact = Pick<StoreSettings, 'name' | 'email' | 'whatsapp' | 'days'>
+export type StoreContact = Pick<StoreSettings, 'name' | 'email' | 'whatsapp' | 'days'> & { hasEvents?: boolean }
 
 export interface StoreSettings {
   name: string

@@ -1,6 +1,7 @@
 import { admins, sessions } from './admin.ts';
 import { shippingCache } from './cache.ts';
 import { customerSessions, customers } from './customer.ts';
+import { eventPhotos, events } from './event.ts';
 import { inquiries } from './inquiry.ts';
 import { limits } from './limit.ts';
 import { counters, orderNumber, orders } from './order.ts';
@@ -21,6 +22,8 @@ export async function ensureIndexes() {
     customerSessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     orders.createIndex({ account: 1 }),
     inquiries.createIndex({ at: -1 }),
+    events.createIndex({ slug: 1 }, { unique: true }),
+    eventPhotos.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     resets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     limits.createIndex({ until: 1 }, { expireAfterSeconds: 0 }),
     shippingCache.createIndex({ until: 1 }, { expireAfterSeconds: 0 }),

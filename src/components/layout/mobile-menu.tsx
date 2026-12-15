@@ -69,10 +69,12 @@ export function MobileMenu({ triggerClass }: { triggerClass: string }) {
       ? { ...s, links: [...s.links.slice(0, 2), ...categories, ...s.links.slice(2)] }
       : s.id === 'support'
         ? { ...s, links: [...s.links, { to: contact.wa, label: 'WhatsApp us' }] }
-        : s,
+        : s.id === 'about' && contact.hasEvents
+          ? { ...s, links: [...s.links, { to: '/events', label: 'Events' }] }
+          : s,
   )
   const { pathname, search } = useLocation()
-  const current = SECTIONS.some((s) => s.id === section) ? section : 'shop'
+  const current = section === 'events' ? 'about' : SECTIONS.some((s) => s.id === section) ? section : 'shop'
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

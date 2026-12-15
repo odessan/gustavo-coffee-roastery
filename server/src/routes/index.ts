@@ -6,6 +6,7 @@ import { account } from './account.ts';
 import { adminAuth } from './admin-auth.ts';
 import { catalog } from './catalog.ts';
 import { checkout } from './checkout.ts';
+import { events } from './events.ts';
 import { orders } from './orders.ts';
 import { payments } from './payments.ts';
 import { settings } from './settings.ts';
@@ -20,5 +21,5 @@ api.get('/health', (_req, res) => {
 api.use(adminAuth);
 api.use('/admin', requireAdmin);
 api.use('/account', requireCustomer);
-api.use(account, checkout, payments, catalog, orders, settings, wholesale);
+api.use(account, checkout, payments, catalog, orders, settings, wholesale, events);
 api.use(notFound);

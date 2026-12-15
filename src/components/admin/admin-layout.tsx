@@ -14,6 +14,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Bean,
+  CalendarDays,
   ChevronRight,
   ChevronsUpDown,
   Handshake,
@@ -159,6 +160,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
   {
     label: 'Store',
     items: [
+      { to: '/events', label: 'Events', icon: CalendarDays },
       { to: '/settings', label: 'Settings', icon: SlidersHorizontal },
     ],
   },
@@ -301,11 +303,12 @@ function TabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: () => void })
   )
 }
 
-const MORE_PATHS = ['/categories', '/wholesale', '/settings']
+const MORE_PATHS = ['/categories', '/wholesale', '/events', '/settings']
 
 const moreLinks: Item[] = [
   { to: '/categories', label: 'Categories', icon: Tag },
   { to: '/wholesale', label: 'Wholesale', icon: Handshake },
+  { to: '/events', label: 'Events', icon: CalendarDays },
   { to: '/settings', label: 'Settings', icon: SlidersHorizontal },
 ]
 

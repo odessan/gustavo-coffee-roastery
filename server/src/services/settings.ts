@@ -1,5 +1,6 @@
 import { defaultSettings } from '@/api/admin';
 import type { StoreContact, StoreSettings } from '@/types';
+import { events } from '../models/event.ts';
 import { lists } from '../models/list.ts';
 
 export async function getSettings() {
@@ -12,6 +13,6 @@ export async function saveSettings(next: StoreSettings) {
 }
 
 export async function getContact(): Promise<StoreContact> {
-  const { name, email, whatsapp, days } = await getSettings();
-  return { name, email, whatsapp, days };
+  const [{ name, email, whatsapp, days }, live] = await Promise.all([getSettings(), events.findOne({ status: 'live' }, { projection: { _id: 1 } })]);
+  return { name, email, whatsapp, days, hasEvents: !!live };
 }

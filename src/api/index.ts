@@ -17,6 +17,7 @@ import type {
   TrackedOrder,
   RelatedCoffee,
   SavedAddress,
+  ShopEvent,
   SearchResults,
   StoreContact,
   ShippingArea,
@@ -33,6 +34,8 @@ const shopGet = <T>(path: string) =>
     markServerDown()
     return new Promise(() => {})
   })
+
+export const getEvents = () => shopGet<ShopEvent[]>('/api/events')
 
 export const getContact = () => shopGet<StoreContact>('/api/store')
 

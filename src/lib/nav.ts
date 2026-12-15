@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type RefObject } from 'react'
 import { useLocation, useMatches, useNavigate, useNavigationType } from 'react-router'
 import { getContact, getShopCategories } from '@/api'
+import { serverStatus } from '@/api/http'
 import { CONTACT, waUrl } from '@/lib/contact'
 import type { StoreContact } from '@/types'
 
-export type Section = 'home' | 'shop' | 'subscribe' | 'search' | 'learn' | 'about' | 'wholesale' | 'account' | 'support'
+export type Section = 'home' | 'shop' | 'subscribe' | 'search' | 'learn' | 'about' | 'wholesale' | 'events' | 'account' | 'support'
 
 export interface NavHandle {
   section?: Section
@@ -174,6 +175,8 @@ export function useSheetHistory(open: boolean, setOpen: (open: boolean) => void)
 
   return { onOpenChange, onClickCapture, onOpenAutoFocus, onCloseAutoFocus, close }
 }
+
+export const useServerDown = () => useSyncExternalStore(serverStatus.subscribe, serverStatus.isDown)
 
 export function useShopCategoryLinks() {
   const [links, setLinks] = useState<{ to: string; label: string }[]>([])

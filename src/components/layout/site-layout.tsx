@@ -1,13 +1,12 @@
 import { ArrowLeft, BookOpen, Heart, Home, Search, Share, ShoppingBag, User, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { serverStatus } from '@/api/http'
 import { useCart } from '@/cart/cart-context'
 import { CartDrawer } from '@/components/layout/cart-drawer'
 import { MobileMenu } from '@/components/layout/mobile-menu'
 import { Button } from '@/components/ui/button'
-import { useBack, useContact, useNav, usePageFocus, useScrollCatchUp, useShopCategoryLinks, type Section } from '@/lib/nav'
+import { useBack, useContact, useNav, usePageFocus, useScrollCatchUp, useServerDown, useShopCategoryLinks, type Section } from '@/lib/nav'
 
 const NAV: { to: string; label: string; section: Section }[] = [
   { to: '/shop', label: 'Shop', section: 'shop' },
@@ -16,6 +15,8 @@ const NAV: { to: string; label: string; section: Section }[] = [
   { to: '/about', label: 'About', section: 'about' },
   { to: '/wholesale', label: 'Wholesale', section: 'wholesale' },
 ]
+
+const EVENTS = { to: '/events', label: 'Events', section: 'events' as const }
 
 const TABS: { to: string; label: string; icon: LucideIcon; section: Section }[] = [
   { to: '/', label: 'Home', icon: Home, section: 'home' },
@@ -89,8 +90,11 @@ export function SiteLayout() {
   const back = useBack(deep?.parent ?? '/')
   useScrollCatchUp()
   const categories = useShopCategoryLinks()
-  const serverDown = useSyncExternalStore(serverStatus.subscribe, serverStatus.isDown)
-  const footer = FOOTER.map((g, i) => (i === 0 ? { ...g, links: [g.links[0], ...categories, ...g.links.slice(1)] } : g))
+  const serverDown = useServerDown()
+  const nav = contact.hasEvents ? [...NAV, EVENTS] : NAV
+  const footer = FOOTER.map((g, i) =>
+    i === 0 ? { ...g, links: [g.links[0], ...categories, ...g.links.slice(1)] } : g.title === 'Gustavo' && contact.hasEvents ? { ...g, links: [...g.links, EVENTS] } : g,
+  )
   const main = useRef<HTMLElement>(null)
   usePageFocus(main)
   const overHero = pathname === '/' || pathname === '/wholesale'
@@ -166,7 +170,7 @@ export function SiteLayout() {
             {deep && <span className="label text-ink md:hidden">{deep.label}</span>}
 
             <nav aria-label="Primary" className="hidden gap-5 md:flex lg:gap-7">
-              {NAV.map((n) => (
+              {nav.map((n) => (
                 <Link
                   key={n.to}
                   to={n.to}

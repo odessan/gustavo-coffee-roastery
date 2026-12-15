@@ -6,6 +6,7 @@ const page =
   async () => ({ Component: (await load())[name] as React.ComponentType })
 
 const admin = (title: string, deep?: boolean) => ({ title, deep })
+const eventForm = page(() => import('@/pages/admin/event'), 'EventFormPage')
 const productForm = page(() => import('@/pages/admin/product'), 'ProductFormPage')
 
 export const adminRouter = createBrowserRouter([
@@ -35,6 +36,9 @@ export const adminRouter = createBrowserRouter([
           { path: 'products/:slug', lazy: productForm, handle: admin('Edit coffee', true) },
           { path: 'inventory', lazy: page(() => import('@/pages/admin/inventory'), 'InventoryPage'), handle: admin('Inventory') },
           { path: 'categories', lazy: page(() => import('@/pages/admin/categories'), 'CategoriesPage'), handle: admin('Categories') },
+          { path: 'events', lazy: page(() => import('@/pages/admin/events'), 'AdminEventsPage'), handle: admin('Events') },
+          { path: 'events/new', lazy: eventForm, handle: admin('Add event', true) },
+          { path: 'events/:slug', lazy: eventForm, handle: admin('Edit event', true) },
           { path: 'wholesale', lazy: page(() => import('@/pages/admin/wholesale'), 'WholesaleInquiriesPage'), handle: admin('Wholesale') },
           { path: 'settings', lazy: page(() => import('@/pages/admin/settings'), 'SettingsPage'), handle: admin('Settings') },
           {
