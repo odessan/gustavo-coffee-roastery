@@ -4,10 +4,12 @@ import { Link } from 'react-router'
 import { getCoffees, sendWholesaleInquiry } from '@/api'
 import { Field } from '@/components/common/field'
 import { LeaveGuard } from '@/components/common/leave-guard'
+import { Ph } from '@/components/common/ph'
 import { PhotoHero, heroPill, heroPillIcon } from '@/components/common/photo-hero'
 import { PhotoPlaceholder } from '@/components/common/photo-placeholder'
 import { Textarea } from '@/components/ui/textarea'
 import { useContact } from '@/lib/nav'
+import { PREVIEW } from '@/lib/preview'
 import type { Coffee, WholesaleInquiry } from '@/types'
 
 
@@ -74,15 +76,15 @@ export function WholesalePage() {
             <h2 className={h2}>Current lots for partners</h2>
           </div>
           <p className="order-last max-w-[46ch] text-[13px] leading-[1.7] text-ink-2 md:order-none md:text-[15px]">
-            Wholesale pricing by volume, shared after a quick call. [Confirm which lots are available wholesale.]
+            <Ph text="Wholesale pricing by volume, shared after a quick call. [Confirm which lots are available wholesale.]" />
           </p>
         </div>
         <ul className="-mx-6 flex gap-3 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-[repeat(auto-fit,minmax(240px,1fr))] md:gap-7 md:overflow-visible md:px-0">
-          <li className="flex w-50 flex-none flex-col gap-3 md:w-auto">
+          {PREVIEW && <li className="flex w-50 flex-none flex-col gap-3 md:w-auto">
             <PhotoPlaceholder className="aspect-square">[House espresso]</PhotoPlaceholder>
             <b className="md:font-heading md:text-xl md:font-semibold">[Espresso blend]</b>
             <span className="text-[13px] text-ink-2 md:text-[15px]">For milk drinks</span>
-          </li>
+          </li>}
           {lots.map(({ coffee: c, use }) => (
             <li key={c.slug} className="w-50 flex-none md:w-auto">
               <Link to={`/coffee/${c.slug}`} className="group flex flex-col gap-3">
@@ -95,7 +97,7 @@ export function WholesalePage() {
         </ul>
       </section>
 
-      <section className={`${wrap} flex flex-col gap-5 pt-18 md:pt-[clamp(56px,6vw,96px)]`}>
+      {PREVIEW && <section className={`${wrap} flex flex-col gap-5 pt-18 md:pt-[clamp(56px,6vw,96px)]`}>
         <h2 className="label">
           Our partners<span className="hidden md:inline"> (shown with permission)</span>
         </h2>
@@ -107,7 +109,7 @@ export function WholesalePage() {
           ))}
         </div>
         <span className="text-xs text-ash md:hidden">Shown only with each partner's permission.</span>
-      </section>
+      </section>}
 
       <section id="inquiry" className={`${wrap} scroll-mt-20 pt-18 pb-14 md:pt-[clamp(56px,6vw,96px)] md:pb-[clamp(72px,7vw,112px)]`}>
         <div className="flex flex-col overflow-hidden rounded-lg border border-line bg-paper md:flex-row md:flex-wrap">
@@ -124,7 +126,7 @@ export function WholesalePage() {
               <ContactLink href={contact.wa} icon={<MessageCircle />} title="WhatsApp" detail={contact.whatsapp} />
               <ContactLink href={`mailto:${contact.email}`} icon={<Mail />} title="Email" detail={contact.email} />
               <span className="pt-1 text-xs text-ink/60 md:pt-1.5 md:text-[13px]">
-                Monday to Saturday, [typical reply time]
+                <Ph text="Monday to Saturday, [typical reply time]" />
               </span>
             </div>
           </aside>
@@ -190,7 +192,7 @@ function InquiryForm() {
             ? 'We’ll reply by email or WhatsApp, Monday to Saturday.'
             : 'We opened WhatsApp with your details filled in. Press send there and we’ll reply Monday to Saturday.'}
         </p>
-        <a href={sent.continueUrl} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start font-medium text-cherry">
+        <a href={sent.continueUrl} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start font-medium link">
           {sent.saved ? 'Rather talk now? Send it in WhatsApp' : 'WhatsApp didn’t open? Open it here'}
         </a>
       </div>
@@ -263,7 +265,7 @@ function Pills({ name, label, options, hideLabel }: { name: string; label: strin
         {options.map((o) => (
           <label key={o} className="cursor-pointer">
             <input type="radio" name={name} value={o} className="peer sr-only" />
-            <span className="flex h-11 items-center rounded-full border border-line-strong px-4 text-sm transition-colors duration-160 ease-out peer-checked:border-ink peer-checked:bg-ink peer-checked:text-stone peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink hover:border-ink">
+            <span className="flex h-11 items-center rounded-full border border-line-strong px-4 text-sm transition-colors duration-160 ease-out peer-checked:border-ink peer-checked:bg-ink/14 peer-checked:ring-1 peer-checked:ring-ink peer-checked:ring-inset peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink hover:border-ink">
               {o}
             </span>
           </label>

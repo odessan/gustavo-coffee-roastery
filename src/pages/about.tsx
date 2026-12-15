@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getCoffees } from '@/api'
+import { Ph } from '@/components/common/ph'
 import { PhotoPlaceholder } from '@/components/common/photo-placeholder'
+import { PREVIEW } from '@/lib/preview'
 import type { Coffee } from '@/types'
 
 
@@ -26,12 +28,12 @@ export function AboutPage() {
           A bridge between coffee and people.
         </h1>
       </section>
-      <figure className="pt-7 md:mx-auto md:max-w-[1360px] md:px-14 md:pt-[clamp(28px,3vw,48px)]">
+      {PREVIEW && <figure className="pt-7 md:mx-auto md:max-w-[1360px] md:px-14 md:pt-[clamp(28px,3vw,48px)]">
         <PhotoPlaceholder className="h-64 rounded-none border-x-0 md:aspect-[21/8] md:h-auto md:rounded-lg md:border-x">
           [Portrait: Albert Gustavo at the roaster]
         </PhotoPlaceholder>
         <figcaption className="label px-6 pt-2 md:px-0 md:pt-3">Albert Gustavo, founder</figcaption>
-      </figure>
+      </figure>}
 
       <section className={`${wrap} ${section}`}>
         <div className="md:grid md:grid-cols-[repeat(auto-fit,minmax(340px,1fr))] md:overflow-hidden md:rounded-lg md:bg-sand">
@@ -44,7 +46,7 @@ export function AboutPage() {
           </span>
           <div className="flex flex-col justify-between gap-8 md:p-[clamp(32px,4vw,64px)]">
             <div className="flex flex-col gap-6 md:gap-5">
-              <span className="label md:text-cherry">Who we are</span>
+              <span className="label">Who we are</span>
               <p className={`${lead} md:text-[clamp(24px,2.4vw,34px)] md:leading-[1.2] md:tracking-[-0.015em]`}>
                 Gustavo is a coffee roastery that sources, processes and roasts local and imported beans for coffee
                 shops and homes across Indonesia.
@@ -71,26 +73,26 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="pt-12 md:pt-[clamp(56px,6vw,96px)]">
-        <figure className="room flex flex-col items-center gap-5 px-6 pt-24 pb-20 text-center text-ink/90 [--lamp:var(--light-pink)] md:gap-7 md:px-14 md:pt-[clamp(120px,12vw,180px)] md:pb-[clamp(96px,10vw,150px)]">
+      {PREVIEW && <section className="pt-12 md:pt-[clamp(56px,6vw,96px)]">
+        <figure className="room flex flex-col items-center gap-5 px-6 pt-24 pb-20 text-center text-ink/90 [--lamp:var(--light-lamp)] md:gap-7 md:px-14 md:pt-[clamp(120px,12vw,180px)] md:pb-[clamp(96px,10vw,150px)]">
           <span aria-hidden className="h-px w-24 bg-cherry" />
           <blockquote className="max-w-[900px] font-heading text-[26px] leading-[1.25] font-medium text-balance text-ink md:text-[clamp(30px,3.4vw,48px)] md:leading-[1.15]">
             “[In Albert's own words: the moment he decided to start roasting. Two or three sentences.]”
           </blockquote>
           <figcaption className="label text-cherry">Why Gustavo exists, by Albert Gustavo, founder</figcaption>
         </figure>
-      </section>
+      </section>}
 
       <section className={`${wrap} flex flex-col gap-[22px] pt-12 md:gap-7 md:pt-[clamp(56px,6vw,96px)]`}>
         <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-6">
           <div className="flex flex-col gap-2.5 md:gap-3">
             <span className="label">Our roastery</span>
             <h2 className="text-[28px] leading-[1.1] tracking-[-0.015em] md:text-[clamp(28px,3vw,44px)] md:leading-[1.05] md:tracking-[-0.02em]">
-              [City], Indonesia
+              {PREVIEW ? '[City], Indonesia' : 'Where the coffee gets roasted'}
             </h2>
           </div>
           <p className="order-last text-[15px] leading-[1.65] text-ink-2 md:order-none">
-            Open Monday to Saturday. [Visiting hours / address, if the roastery welcomes visitors.]
+            <Ph text="Open Monday to Saturday. [Visiting hours / address, if the roastery welcomes visitors.]" />
           </p>
         </div>
         <div className="grid grid-cols-2 auto-rows-[107px] gap-1.5 md:grid-cols-4 md:auto-rows-[220px] md:gap-2.5">
@@ -101,7 +103,7 @@ export function AboutPage() {
               className="photo absolute inset-0 size-full object-cover"
             />
           </span>
-          <span className="grain rounded-lg md:col-span-2">
+          <span className={`grain rounded-lg md:col-span-2 ${PREVIEW ? '' : 'row-span-2'}`}>
             <img
               src="/images/roastery-green-beans.webp"
               alt="Green coffee going into the roaster"
@@ -116,14 +118,14 @@ export function AboutPage() {
       <section
         className={`${wrap} ${section} grid gap-5 pb-12 md:grid-cols-[repeat(auto-fit,minmax(320px,1fr))] md:items-end md:gap-[clamp(32px,5vw,96px)] md:pb-[clamp(72px,7vw,112px)]`}
       >
-        <div className="flex flex-col gap-5 md:gap-3">
+        {PREVIEW && <div className="flex flex-col gap-5 md:gap-3">
           <span className="label">What's next</span>
           <p className={`${body} text-ash`}>
             [One short paragraph on where Gustavo is heading: new origins, a tasting room, workshops, or whatever is
             genuinely planned.]
           </p>
-        </div>
-        <div className="flex flex-col gap-3 pt-3 md:flex-row md:flex-wrap md:justify-end md:pt-0">
+        </div>}
+        <div className={`flex flex-col gap-3 pt-3 md:flex-row md:flex-wrap md:pt-0 ${PREVIEW ? 'md:justify-end' : ''}`}>
           <Link to="/expertise" className={`${button} bg-primary text-primary-foreground transition-colors duration-160 ease-out hover:bg-primary/85`}>
             See how we work
           </Link>

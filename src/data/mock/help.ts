@@ -12,24 +12,28 @@ export const helpTopics: HelpTopic[] = [
         text: 'Orders are packed and shipped Monday to Saturday. Paid by 3 pm, your order usually ships the same day, and at the latest the next working day.',
       },
       { title: 'Where do you ship?', text: 'Anywhere in Indonesia.' },
-      { title: 'Couriers', text: 'JNE and Sentral Cargo, plus instant and same-day delivery [instant courier and the areas it covers]. [Delivery times by region].' },
+      { title: 'Couriers', text: 'JNE and Sentral Cargo, plus instant and same-day delivery where they run. [Instant courier and the areas it covers.] [Delivery times by region.]' },
       { title: 'Shipping costs', text: 'You see each courier’s rate for your address at checkout and pay it together with your coffee. Orders from Rp 300.000 get Rp 15.000 off shipping.' },
       {
         title: 'Tracking your order',
-        text: 'When your order ships, you get [tracking details by email or WhatsApp]. With an account, you can also follow it under Orders.',
-        link: { to: '/account', label: 'Go to your orders' },
+        text: 'Look it up any time with your order number and your email or phone. With an account, it’s also under Orders. [Tracking details by email or WhatsApp.]',
+        link: { to: '/order/track', label: 'Track your order' },
       },
     ],
   },
   {
     slug: 'returns',
     title: 'Returns',
-    intro: '[Returns policy to confirm with Gustavo].',
+    intro: 'Something wrong with your order? Message us before you send anything back. [Returns policy to confirm with Gustavo.]',
     layout: 'sections',
     items: [
       {
         title: 'Damaged or wrong order',
         text: 'Message us on WhatsApp [within how many days] with your order number and a photo of the bag. [What Gustavo offers: replacement or refund].',
+      },
+      {
+        title: 'Cancelling, returning or a refund',
+        text: 'Message us on WhatsApp with your order number, as early as you can, and we’ll tell you what’s possible.',
       },
       { title: 'Changed your mind?', text: '[Whether unopened bags can be returned, and within how long].' },
       { title: 'Cancelling an order', text: '[Until when an order can be cancelled, e.g. before roasting].' },

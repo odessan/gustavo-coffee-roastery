@@ -16,6 +16,7 @@ import {
   signOut,
   verifyEmail,
 } from '@/api'
+import { toast } from 'sonner'
 import { useCart } from '@/cart/cart-context'
 import { ProductCard } from '@/components/coffee/product-card'
 import { Field } from '@/components/common/field'
@@ -26,13 +27,14 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useContact } from '@/lib/nav'
 import { formatIDR } from '@/lib/format'
 import { ORDER_STEPS, orderStatusLabel, sizeLabel } from '@/lib/options'
+import { PREVIEW } from '@/lib/preview'
 import type { Coffee, Customer, PlacedOrder, SavedAddress } from '@/types'
 
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 
 const TAB =
-  'flex h-11 flex-none items-center rounded-full border border-line-strong px-3.5 text-sm hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-stone md:h-12 md:rounded-lg md:border-0 md:text-base md:hover:bg-sand md:aria-[current=page]:bg-sand md:aria-[current=page]:font-semibold md:aria-[current=page]:text-ink'
+  'flex h-11 flex-none items-center rounded-full border border-line-strong px-3.5 text-sm hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink/14 aria-[current=page]:ring-1 aria-[current=page]:ring-ink aria-[current=page]:ring-inset md:h-12 md:rounded-lg md:border-0 md:text-base md:hover:bg-sand md:aria-[current=page]:bg-sand md:aria-[current=page]:font-semibold md:aria-[current=page]:text-ink'
 
 const TABS = [
   { id: 'orders', short: 'Orders', long: 'Orders' },
@@ -201,7 +203,7 @@ function SignIn({ onSignedIn, resetToken, onReset }: { onSignedIn: (c: Customer)
             <div className="flex flex-col gap-1">
               <p className="font-semibold">{FAILED[mode]}</p>
               <p className="text-[15px] leading-[1.55] text-ink-2">{failed}</p>
-              <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
+              <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium link">
                 Still stuck? WhatsApp us
               </a>
             </div>
@@ -339,7 +341,7 @@ function ConfirmBanner({ email }: { email: string }) {
             type="button"
             onClick={resend}
             aria-disabled={state === 'sending'}
-            className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink aria-disabled:opacity-60"
+            className="flex min-h-11 items-center self-start text-[15px] font-medium link aria-disabled:opacity-60"
           >
             {state === 'sending' ? 'Sending…' : 'Send a new link'}
           </button>
@@ -393,7 +395,7 @@ function Dashboard({ customer, onSignOut }: { customer: Customer; onSignOut: () 
                   <span className="md:hidden">{t.short}</span>
                   <span className="hidden md:inline">{t.long}</span>
                 </Link>
-                {i === 0 && (
+                {PREVIEW && i === 0 && (
                   <Link to="/subscribe/manage" className={TAB}>
                     Subscriptions
                   </Link>
@@ -458,7 +460,12 @@ function Wishlist() {
           <ProductCard coffee={c} />
           <button
             type="button"
-            onClick={() => setSaved(c.slug, false).then(() => setSavedList((list) => list?.filter((x) => x.slug !== c.slug)))}
+            onClick={() =>
+              setSaved(c.slug, false).then(
+                () => setSavedList((list) => list?.filter((x) => x.slug !== c.slug)),
+                () => toast(`${c.name} is still saved`, { description: 'We couldn’t reach the store. Try again.' }),
+              )
+            }
             className="flex min-h-11 items-center self-start text-sm text-ink-2 underline underline-offset-4 hover:text-ink"
           >
             Remove<span className="sr-only"> {c.name}</span>
@@ -544,7 +551,7 @@ function Orders() {
             >
               Try again
             </Button>
-            <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center text-[15px] font-medium text-cherry hover:text-ink">
+            <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center text-[15px] font-medium link">
               Still stuck? WhatsApp us
             </a>
           </div>
@@ -573,7 +580,7 @@ function Orders() {
     )
 
   const details = (id: string) => (
-    <Link to={`?order=${id}`} aria-describedby={`order-${id}`} className="flex min-h-11 items-center gap-1 font-medium text-cherry hover:text-ink">
+    <Link to={`?order=${id}`} aria-describedby={`order-${id}`} className="flex min-h-11 items-center gap-1 font-medium link">
       Details
     </Link>
   )
@@ -616,7 +623,7 @@ function Orders() {
                   o.lines.forEach(({ slug, size, grind, qty }) => add({ slug, size, grind, qty }))
                   setOpen(true)
                 }}
-                className="flex min-h-11 items-center gap-1 font-medium text-cherry hover:text-ink"
+                className="flex min-h-11 items-center gap-1 font-medium link"
               >
                 Buy again
               </button>
@@ -633,7 +640,7 @@ function Orders() {
             <ol aria-label="Order progress" className="grid grid-cols-4 gap-1 md:gap-1.5">
               {STEPS.map((s, i) => (
                 <li key={s} aria-current={i === step ? 'step' : undefined} className="flex flex-col gap-2.5 md:gap-2">
-                  <span className={`h-1 rounded-full ${i < step ? 'bg-ink' : i === step ? 'bg-cherry' : 'bg-line'}`} />
+                  <span className={`h-1 rounded-full ${i < step ? 'bg-ink/45' : i === step ? 'bg-cherry' : 'bg-line'}`} />
                   <span className={`text-[11px] md:text-[13px] ${i === step ? 'font-semibold' : i > step ? 'text-ash' : ''}`}>
                     {orderStatusLabel(s)}
                     {i < step && <span className="sr-only">, done</span>}
@@ -657,7 +664,7 @@ function AccountOrder({ id }: { id: string }) {
   const back = (
     <Link
       to="/account?tab=orders"
-      className="-ml-1 flex min-h-11 items-center gap-1.5 self-start px-1 text-[15px] font-medium text-cherry hover:text-ink"
+      className="-ml-1 flex min-h-11 items-center gap-1.5 self-start px-1 text-[15px] font-medium link"
     >
       <ArrowLeft aria-hidden className="size-4" strokeWidth={1.8} />
       All orders

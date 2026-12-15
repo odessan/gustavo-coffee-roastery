@@ -36,7 +36,7 @@ export function OrderThanksPage() {
           We can't find order <span className="font-mono text-ink">{id}</span>. Check the number, or send it to us on WhatsApp.
         </p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center font-medium text-cherry hover:text-ink">
+          <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center font-medium link">
             WhatsApp us
           </a>
           <Link to="/shop" className="flex min-h-11 items-center text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink">
@@ -77,14 +77,14 @@ export function OrderThanksPage() {
         <div className="flex flex-col gap-4 text-[15px] leading-[1.6] text-ink-2 md:text-base">
           <p>
             Signed in? See its progress under{' '}
-            <Link to="/account?tab=orders" className="text-cherry hover:text-ink">
+            <Link to="/account?tab=orders" className="link">
               Your orders
             </Link>
             .
           </p>
           <p>
             Checked out as a guest?{' '}
-            <Link to="/order/track" className="text-cherry hover:text-ink">
+            <Link to="/order/track" className="link">
               Track your order
             </Link>{' '}
             with order number <span className="font-mono text-ink">{order.id}</span> and your email or phone. The emails we send link
@@ -120,7 +120,7 @@ function PaymentState({ order, linkKey, onChange }: { order: PlacedOrder; linkKe
       <p className={text}>
         <span className="font-semibold text-ink">This order is cancelled.</span> The payment didn’t go through or ran out of time, so you
         haven’t been charged.{' '}
-        <Link to="/checkout" className="text-cherry hover:text-ink">
+        <Link to="/checkout" className="link">
           Back to checkout
         </Link>
       </p>

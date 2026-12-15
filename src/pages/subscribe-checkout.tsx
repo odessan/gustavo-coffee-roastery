@@ -114,7 +114,7 @@ export function SubscribeCheckoutPage() {
             first={first}
             plain
             action={
-              <Link to={edit} className="hit text-[15px] font-medium text-cherry hover:text-ink">
+              <Link to={edit} className="hit text-[15px] font-medium link">
                 Change plan
               </Link>
             }

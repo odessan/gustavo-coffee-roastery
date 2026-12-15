@@ -7,7 +7,7 @@
     "start": "tsx --env-file-if-exists=.env.local src/server.ts",
     "seed": "tsx src/scripts/seed.ts",
     "typecheck": "tsc -p .",
-    "test": "tsx --env-file-if-exists=.env.local --test src/tests/events.test.ts src/tests/api.test.ts",
+    "test": "tsx --env-file-if-exists=.env.local --test src/tests/options.test.ts src/tests/events.test.ts src/tests/api.test.ts",
     "add-admin": "tsx src/scripts/add-admin.ts"
   },
   "dependencies": {

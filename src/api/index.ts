@@ -44,7 +44,7 @@ function toCoffee(p: AdminProduct, categories: AdminCategory[]): Coffee | undefi
   const category = categories.find((c) => c.id === p.category)
   if (p.status !== 'live' || !sizes.length || !category) return undefined
   const offers = Object.fromEntries(
-    sizes.map((s) => [s, { price: p.sizes[s].price!, compareAtPrice: p.sizes[s].oldPrice, soldOut: (p.sizes[s].stock ?? 1) <= 0 }]),
+    sizes.map((s) => [s, { price: p.sizes[s].price!, compareAtPrice: p.sizes[s].oldPrice, soldOut: (p.sizes[s].stock ?? 1) <= 0, stock: p.sizes[s].stock }]),
   ) as Coffee['offers']
   const priceSize = offers[p.listed] ? p.listed : sizes[0]
   const listed = offers[priceSize]!
@@ -101,7 +101,7 @@ function loadCatalogue(): Promise<Catalogue> {
 
 const shopCategories = ({ coffees, categories }: Catalogue): ShopCategory[] =>
   categories
-    .filter((c) => c.show && coffees.some((coffee) => coffee.category === c.slug))
+    .filter((c) => c.show && coffees.some((coffee) => coffee.category === c.slug) && coffees.some((coffee) => coffee.category !== c.slug))
     .map((c) => ({ slug: c.slug, name: c.name, label: c.pill || c.name, description: c.description }))
 
 export const peekCoffees = () => catalogue?.value?.coffees

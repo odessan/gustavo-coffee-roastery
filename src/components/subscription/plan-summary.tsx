@@ -26,7 +26,7 @@ export function PlanStage({
   if (handoff?.label && plan.coffee && plan.coffee !== ROASTERS_CHOICE)
     return <LabelStage src={handoff.label} alt="" families={handoff.families ?? []} className={rounded} />
   return (
-    <div className="stage relative grid aspect-square w-full place-items-center overflow-hidden rounded-lg">
+    <div className="stage relative grid aspect-square w-full place-items-center place-content-center overflow-hidden rounded-lg">
       {plan.coffee === ROASTERS_CHOICE ? (
         <BlankLotCard className="aspect-[4/5] w-[46%]" caption={compact ? undefined : 'This delivery’s coffee'} />
       ) : (

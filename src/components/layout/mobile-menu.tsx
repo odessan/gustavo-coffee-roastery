@@ -15,8 +15,6 @@ const SECTIONS: { id: Section; title: string; links: { to: string; label: string
     links: [
       { to: '/shop', label: 'All coffee' },
       { to: '/shop?category=new', label: 'New releases' },
-      { to: '/subscribe', label: 'Subscriptions' },
-      { to: '/subscribe/manage', label: 'Manage subscription' },
     ],
   },
   {
@@ -25,7 +23,6 @@ const SECTIONS: { id: Section; title: string; links: { to: string; label: string
     links: [
       { to: '/learn/brew/v60', label: 'Brewing guides' },
       { to: '/find', label: 'Find your coffee' },
-      { to: '/journal', label: 'Journal' },
     ],
   },
   {
@@ -125,7 +122,7 @@ export function MobileMenu({ triggerClass }: { triggerClass: string }) {
             className="mb-5 flex h-12 flex-none items-center gap-2.5 rounded-lg border border-line-strong bg-paper px-3.5 text-[15px] text-ash"
           >
             <Search aria-hidden className="size-[18px]" strokeWidth={1.6} />
-            Search coffee, guides, stories
+            Search coffee and guides
           </Link>
 
           <Accordion type="single" collapsible defaultValue={current} className="border-b border-line">

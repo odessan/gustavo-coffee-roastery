@@ -49,7 +49,7 @@ export function OrderTrackPage() {
             <button
               type="button"
               onClick={() => setOrder(null)}
-              className="-ml-1 flex min-h-11 items-center gap-1.5 self-start px-1 text-[15px] font-medium text-cherry hover:text-ink"
+              className="-ml-1 flex min-h-11 items-center gap-1.5 self-start px-1 text-[15px] font-medium link"
             >
               <ArrowLeft aria-hidden className="size-4" strokeWidth={1.8} />
               Track another order
@@ -64,7 +64,7 @@ export function OrderTrackPage() {
             {order.status === 'cancelled' && (
               <p className="text-[15px] leading-[1.6] text-ink-2 md:text-[17px]">
                 The payment didn’t go through or ran out of time, so you haven’t been charged.{' '}
-                <Link to="/shop" className="text-cherry hover:text-ink">
+                <Link to="/shop" className="link">
                   Order again
                 </Link>
               </p>
@@ -95,7 +95,7 @@ export function OrderTrackPage() {
             <div className="flex flex-col gap-1">
               <p className="font-semibold">We can’t find that order</p>
               <p className="text-[15px] leading-[1.55] text-ink-2">{failed}</p>
-              <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
+              <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium link">
                 Still stuck? WhatsApp us
               </a>
             </div>

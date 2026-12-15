@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import type { FlavorFamily, FlavorProfile } from '@/types'
+import type { Coffee, FlavorFamily, FlavorProfile } from '@/types'
 
 export const PROFILE_AXES: [keyof FlavorProfile, string, string, string][] = [
   ['acidity', 'Acidity', 'Soft', 'Juicy'],
@@ -15,6 +15,11 @@ export const FLAVORS: { family: FlavorFamily; label: string; hint: string; bg: s
   { family: 'clean', label: 'Clean & elegant', hint: 'Light, crisp, sweet', bg: 'bg-flavor-clean' },
   { family: 'bold', label: 'Bold & comforting', hint: 'Full body, with milk', bg: 'bg-flavor-bold' },
 ]
+
+export function flavorsIn(coffees: Coffee[]) {
+  const stocked = FLAVORS.filter((f) => coffees.some((c) => !c.soldOut && c.flavorFamilies.includes(f.family)))
+  return stocked.length ? stocked : FLAVORS
+}
 
 export function spillFor(families: FlavorFamily[]): CSSProperties {
   const [a, b = a] = families

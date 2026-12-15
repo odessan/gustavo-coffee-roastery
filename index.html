@@ -10,13 +10,12 @@
     <script>
       ;(function () {
         var p = location.pathname, m = p.match(/^\/coffee\/([a-z0-9-]+)\/?$/)
-        var src = p === '/' ? '/images/roastery-kalita.webp' : m ? '/images/coffees/' + m[1] + '.webp' : null
-        var set = p === '/' ? '/images/roastery-kalita-640.webp 640w, /images/roastery-kalita.webp 1024w' : null
-        if (!src) return
-        var l = document.createElement('link')
-        l.rel = 'preload'; l.as = 'image'; l.href = src; l.setAttribute('fetchpriority', 'high')
-        if (set) { l.setAttribute('imagesrcset', set); l.setAttribute('imagesizes', '100vw') }
-        document.head.appendChild(l)
+        if (p !== '/' && !m) return
+        ;['/images/hero-bag.webp'].concat(m ? '/images/coffees/' + m[1] + '.webp' : []).forEach(function (src) {
+          var l = document.createElement('link')
+          l.rel = 'preload'; l.as = 'image'; l.href = src; l.setAttribute('fetchpriority', 'high')
+          document.head.appendChild(l)
+        })
       })()
     </script>
   </head>

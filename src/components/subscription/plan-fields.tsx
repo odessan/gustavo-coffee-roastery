@@ -89,8 +89,7 @@ export function PlanFields({
                   'Sold out'
                 ) : (
                   <>
-                    {c.sizes.length > 1 && <span className="font-sans text-xs text-ash">from </span>}
-                    {formatIDR(c.price)}
+                    {formatIDR(c.price)} <span className="text-xs text-ash">/ {sizeLabel(c.priceSize)}</span>
                   </>
                 )
               }
@@ -100,7 +99,7 @@ export function PlanFields({
             <button
               type="button"
               onClick={change}
-              className="absolute top-1/2 right-1.5 flex min-h-11 -translate-y-1/2 items-center px-2.5 text-[15px] font-medium text-cherry hover:text-ink"
+              className="absolute top-1/2 right-1.5 flex min-h-11 -translate-y-1/2 items-center px-2.5 text-[15px] font-medium link"
             >
               Change<span className="sr-only"> coffee</span>
               {onBrowse && <span className="sr-only">, opens the full list</span>}
@@ -234,7 +233,7 @@ export function BlankLotCard({ className = 'size-14', caption }: { className?: s
       className={`grid flex-none place-items-center rounded-sm border border-dashed border-line-strong bg-band ${className}`}
     >
       <span className={`flex w-[68%] flex-col justify-evenly ${caption ? 'h-[56%]' : 'h-[46%]'}`}>
-        {caption && <span className="label text-[10px] text-ink-2">{caption}</span>}
+        {caption && <span className="label text-[11px] text-ink-2">{caption}</span>}
         <span className="h-px w-full bg-ink/70" />
         <span className="h-px w-3/4 bg-line-strong" />
         <span className="h-px w-1/2 bg-line-strong" />

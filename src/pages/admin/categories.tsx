@@ -199,7 +199,7 @@ function Categories({ products, saved }: { products: AdminProduct[]; saved: Admi
         <li className={cn(shopPill, 'border border-dashed border-ash text-ink-2')}>New releases</li>
       </ol>
       <span className="text-[13px] text-ink-2">
-        “New releases” fills itself from coffees marked New. Hidden categories and categories with no live coffee don’t get a pill.
+        “New releases” fills itself from coffees marked New. Hidden categories, categories with no live coffee and a category that holds every coffee don’t get a pill.
       </span>
     </div>
   )

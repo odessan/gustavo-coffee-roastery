@@ -42,7 +42,7 @@ export function CourierOptions({
       ) : !quote.options.length ? (
         <p role="alert" className="rounded-lg border border-line p-5 text-[15px] text-ink-2">
           No courier delivers to this area. Check the area, or{' '}
-          <a href={contact.wa} target="_blank" rel="noopener" className="text-cherry hover:text-ink">
+          <a href={contact.wa} target="_blank" rel="noopener" className="link">
             WhatsApp us
           </a>
           .
@@ -69,7 +69,7 @@ export function CourierOptions({
             </label>
           ))}
           {invalid && (
-            <span id="option-error" className="flex items-center gap-1.5 text-[13px] text-cherry">
+            <span id="option-error" className="flex items-center gap-1.5 text-[13px] text-destructive">
               <TriangleAlert aria-hidden className="size-4 shrink-0" />
               {invalid}
             </span>
@@ -122,7 +122,7 @@ export function AreaPicker({ area, onPick, onClear, error }: { area?: ShippingAr
               onClear()
               setQ('')
             }}
-            className="hit flex-none text-[15px] text-cherry hover:text-ink"
+            className="hit flex-none text-[15px] link"
           >
             Change
           </button>
@@ -145,7 +145,7 @@ export function AreaPicker({ area, onPick, onClear, error }: { area?: ShippingAr
           className="h-13 border-line-strong bg-paper px-3.5 text-base font-normal md:text-base"
         />
       </label>
-      <p id="area-help" aria-live="polite" className={`flex items-center gap-1.5 text-[13px] ${error || failed ? 'text-cherry' : 'text-ash'}`}>
+      <p id="area-help" aria-live="polite" className={`flex items-center gap-1.5 text-[13px] ${error || failed ? 'text-destructive' : 'text-ash'}`}>
         {(error || failed) && <TriangleAlert aria-hidden className="size-4 shrink-0" />}
         {failed ??
           (term.length < 3

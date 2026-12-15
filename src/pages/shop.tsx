@@ -1,16 +1,19 @@
 import { Check, ChevronDown, SlidersHorizontal, X } from 'lucide-react'
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { getCoffees, getShopCategories, peekCoffees, peekShopCategories } from '@/api'
 import { ProductCard } from '@/components/coffee/product-card'
+import { LoadFailed } from '@/components/common/load-failed'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SheetGrabber } from '@/components/layout/sheet-grabber'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { FLAVORS } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
-import { useSheetHistory } from '@/lib/nav'
+import { useServerDown, useSheetHistory } from '@/lib/nav'
+import { comparePrice, compareSize, originOf, pricePerGram } from '@/lib/options'
 import { PROCESS_TERMS } from '@/lib/processes'
 import { useMedia } from '@/lib/use-media'
 import type { Coffee } from '@/types'
@@ -25,14 +28,11 @@ const PROCESSES = PROCESS_TERMS.map((t) => t.term)
 
 const SORTS = [
   { id: 'featured', label: 'Featured' },
-  { id: 'newest', label: 'Newest' },
-  { id: 'price-asc', label: 'Price: low → high' },
-  { id: 'price-desc', label: 'Price: high → low' },
+  { id: 'price-asc', label: 'Price: low to high' },
+  { id: 'price-desc', label: 'Price: high to low' },
 ]
 
 const MULTI = ['flavor', 'origin', 'process'] as const
-
-const originOf = (c: Coffee) => (c.country === 'Indonesia' ? c.region : c.country)
 
 function knownOnly(p: URLSearchParams, coffees: Coffee[], categories: ShopCategory[]) {
   const allowed: Record<string, string[]> = {
@@ -59,15 +59,14 @@ function applyFilters(coffees: Coffee[], p: URLSearchParams) {
       (!flavors.length || flavors.some((f) => c.flavorFamilies.includes(f as Coffee['flavorFamilies'][number]))) &&
       (!origins.length || origins.includes(originOf(c))) &&
       (!processes.length || processes.some((pr) => c.process.toLowerCase().includes(pr.toLowerCase()))) &&
-      c.price >= min &&
-      c.price <= max,
+      comparePrice(c) >= min &&
+      comparePrice(c) <= max,
   )
 
   const sort = p.get('sort')
-  if (sort === 'newest') shown.sort((a, b) => Number(b.isNew) - Number(a.isNew))
-  if (sort === 'price-asc') shown.sort((a, b) => a.price - b.price)
-  if (sort === 'price-desc') shown.sort((a, b) => b.price - a.price)
-  return shown
+  if (sort === 'price-asc') shown.sort((a, b) => pricePerGram(a) - pricePerGram(b))
+  if (sort === 'price-desc') shown.sort((a, b) => pricePerGram(b) - pricePerGram(a))
+  return shown.sort((a, b) => Number(a.soldOut) - Number(b.soldOut))
 }
 
 const pills = (all: Coffee[], shop: Awaited<ReturnType<typeof getShopCategories>>): ShopCategory[] => [
@@ -84,6 +83,12 @@ export function ShopPage() {
     return all && shop ? pills(all, shop) : [ALL]
   })
   const [params, setParams] = useSearchParams()
+  const down = useServerDown()
+  const results = useRef<HTMLHeadingElement>(null)
+  const thenFocusResults = (clear: () => void) => () => {
+    clear()
+    results.current?.focus({ preventScroll: true })
+  }
 
   useEffect(() => {
     Promise.all([getCoffees(), getShopCategories()]).then(([all, shop]) => {
@@ -163,7 +168,7 @@ export function ShopPage() {
   }
 
   const countFor = (p: URLSearchParams) => (key: string, value: string) => {
-    if (!coffees) return 0
+    if (!coffees) return 1
     const q = new URLSearchParams(p)
     q.delete(key)
     q.append(key, value)
@@ -182,28 +187,25 @@ export function ShopPage() {
   )
   const draftCount = draft && coffees ? applyFilters(coffees, draft).length : 0
 
+  const byPrice = ['min', 'max'].some((k) => params.has(k)) || !!params.get('sort')?.startsWith('price')
+  const sort = SORTS.find((s) => s.id === params.get('sort')) ?? SORTS[0]
   const sortSelect = (
-    <label className="flex items-center text-sm text-ash">
-      <span className="sr-only md:not-sr-only md:mr-1">Sort by</span>
-      <span className="relative">
-        <select
-          value={params.get('sort') ?? 'featured'}
-          onChange={(e) => setValue('sort', e.target.value === 'featured' ? '' : e.target.value)}
-          className="h-11 appearance-none rounded-lg bg-transparent pr-8 pl-2 text-[15px] font-medium text-ink hover:bg-sand"
-        >
-          {SORTS.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-ink"
-          strokeWidth={1.6}
-        />
-      </span>
-    </label>
+    <Select value={sort.id} onValueChange={(v) => setValue('sort', v === 'featured' ? '' : v)}>
+      <SelectTrigger
+        aria-label={`Sort by: ${sort.label}`}
+        className="gap-1.5 rounded-lg border-0 px-3 text-[15px] font-medium hover:bg-sand focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-ring data-[size=default]:h-11 data-[state=open]:bg-sand dark:bg-transparent dark:hover:bg-sand [&>svg]:text-ink [&>svg]:transition-transform [&>svg]:duration-150 data-[state=open]:[&>svg]:rotate-180"
+      >
+        <span className="font-normal text-ash">Sort by</span>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent position="popper" align="end" sideOffset={4} className="min-w-56 rounded-lg p-1 ring-line-strong">
+        {SORTS.map((s) => (
+          <SelectItem key={s.id} value={s.id} className="min-h-12 cursor-pointer rounded-md pr-10 focus:bg-ink/12 pl-3 text-[15px] data-[state=checked]:font-medium [&>span:first-child]:right-3 md:min-h-11">
+            {s.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 
   return (
@@ -218,6 +220,7 @@ export function ShopPage() {
         <h1 className="text-[40px] leading-[0.95] tracking-[-0.03em] md:text-[clamp(48px,5.6vw,80px)] md:tracking-[-0.035em]">
           {current.name}
         </h1>
+        {!coffees && !down && <Skeleton aria-hidden className="h-[45px] max-w-[52ch] bg-sand md:h-[58px]" />}
         {(current.id ? current.description : coffees) && (
           <p className="max-w-[52ch] text-[15px] leading-normal text-ink-2 md:text-[17px] md:leading-[1.7]">
             {current.id ? (
@@ -296,36 +299,40 @@ export function ShopPage() {
       <div className="lg:flex lg:items-start lg:gap-[clamp(28px,4vw,64px)]">
         <aside
           aria-label="Filters"
-          className="hidden w-[320px] shrink-0 flex-col pt-6 lg:sticky lg:-mx-1.5 lg:px-1.5 lg:top-[76px] lg:flex lg:max-h-[calc(100svh-76px)] lg:overflow-y-auto lg:pb-10 lg:[scrollbar-width:none]"
+          className="hidden w-[268px] shrink-0 flex-col pt-6 lg:sticky lg:-mx-1.5 lg:px-1.5 lg:top-[76px] lg:flex lg:max-h-[calc(100svh-76px)] lg:overflow-y-auto lg:[scrollbar-width:none] xl:w-[332px]"
         >
           <div className="flex items-center justify-between pb-2">
             <h2 className="text-[22px]">Filter</h2>
             {chips.length > 0 && (
               <button
                 type="button"
-                onClick={clearFilters}
+                onClick={thenFocusResults(clearFilters)}
                 className="min-h-11 text-sm text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink"
               >
                 Clear all
               </button>
             )}
           </div>
-          {panel}
+          <div className="pb-8">{panel}</div>
+          <div aria-hidden className="pointer-events-none sticky bottom-0 -mt-12 h-12 shrink-0 bg-linear-to-t from-stone to-transparent" />
         </aside>
 
-        <section aria-label="Coffees" className="flex min-w-0 flex-1 flex-col gap-6 px-6 pt-5 md:gap-8 md:px-14 lg:px-0 lg:pt-6">
+        <section aria-labelledby="coffees-title" className="flex min-w-0 flex-1 flex-col gap-6 px-6 pt-5 md:gap-8 md:px-14 lg:px-0 lg:pt-6">
+          <h2 id="coffees-title" ref={results} tabIndex={-1} className="sr-only">
+            Coffees
+          </h2>
           <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="label mr-1" aria-live="polite">
-                {shown ? `${shown.length} ${shown.length === 1 ? 'coffee' : 'coffees'}` : 'Loading coffees'}
+                {shown ? `${shown.length} ${shown.length === 1 ? 'coffee' : 'coffees'}` : down ? 'Not loaded' : 'Loading coffees'}
               </span>
               {chips.map((c) => (
                 <button
                   key={c.label}
                   type="button"
-                  onClick={c.clear}
+                  onClick={thenFocusResults(c.clear)}
                   aria-label={`Remove filter: ${c.label}`}
-                  className="flex h-9 items-center gap-1.5 rounded-full border border-line-strong pr-2.5 pl-3 text-[13px] hover:border-ink"
+                  className="flex h-11 items-center gap-1.5 rounded-full border border-line-strong pr-3 pl-3.5 text-sm hover:border-ink"
                 >
                   {c.label}
                   <X aria-hidden className="size-3.5 text-ash" />
@@ -334,8 +341,8 @@ export function ShopPage() {
               {chips.length > 1 && (
                 <button
                   type="button"
-                  onClick={clearFilters}
-                  className="h-9 px-2 text-[13px] text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink lg:hidden"
+                  onClick={thenFocusResults(clearFilters)}
+                  className="h-11 px-2 text-sm text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink lg:hidden"
                 >
                   Clear all
                 </button>
@@ -344,19 +351,23 @@ export function ShopPage() {
             <div className="hidden lg:block">{sortSelect}</div>
           </div>
 
-          {!shown ? (
+          {!shown && down ? (
+            <LoadFailed what="our coffees" />
+          ) : !shown ? (
             <div aria-busy="true" aria-label="Loading coffees" className={GRID}>
               {Array.from({ length: 6 }, (_, i) => (
-                <div key={i} className="flex flex-col overflow-hidden rounded-xl border border-line bg-paper">
-                  <Skeleton className="aspect-[4/3] rounded-none bg-sand" />
-                  <div className="flex flex-col gap-2.5 p-3 md:p-5">
-                    <Skeleton className="h-2.5 w-1/2 bg-sand" />
-                    <Skeleton className="h-4 w-4/5 bg-sand md:h-5" />
-                    <Skeleton className="h-6 w-full bg-sand" />
-                  </div>
-                  <div className="flex items-center justify-between border-t border-line p-3 md:px-5 md:py-4">
-                    <Skeleton className="h-3.5 w-1/2 bg-sand" />
-                    <Skeleton className="size-11 rounded-lg bg-sand" />
+                <div key={i} className="pt-[26%]">
+                  <div className="flex flex-col overflow-hidden rounded-xl border border-line bg-paper">
+                    <Skeleton className="aspect-square rounded-none bg-sand md:aspect-[5/4]" />
+                    <div className="flex flex-col gap-2.5 p-3 md:p-5">
+                      <Skeleton className="h-2.5 w-1/2 bg-sand" />
+                      <Skeleton className="h-4 w-4/5 bg-sand md:h-5" />
+                      <Skeleton className="h-6 w-full bg-sand" />
+                    </div>
+                    <div className="flex flex-col gap-3 p-3 md:flex-row md:items-center md:justify-between md:px-5 md:pb-5">
+                      <Skeleton className="h-4 w-2/3 bg-sand md:w-1/2" />
+                      <Skeleton className="h-11 w-full rounded-lg bg-sand md:w-24" />
+                    </div>
                   </div>
                 </div>
               ))}
@@ -364,7 +375,7 @@ export function ShopPage() {
           ) : shown.length ? (
             <div className={GRID}>
               {shown.map((c) => (
-                <ProductCard key={c.slug} coffee={c} />
+                <ProductCard key={`${c.slug}-${byPrice}`} coffee={c} size={byPrice ? compareSize(c) : undefined} />
               ))}
             </div>
           ) : (
@@ -381,11 +392,11 @@ export function ShopPage() {
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
                 {(chips.length > 0 || current.id) && (
-                  <Button className="h-12 px-5 text-[15px]" onClick={clearFilters}>
+                  <Button className="h-12 px-5 text-[15px]" onClick={thenFocusResults(clearFilters)}>
                     {chips.length ? 'Clear filters' : 'See all coffees'}
                   </Button>
                 )}
-                <Link to="/find" className="flex min-h-11 items-center font-medium text-cherry hover:underline">
+                <Link to="/find" className="flex min-h-11 items-center font-medium link">
                   Find your coffee
                 </Link>
               </div>
@@ -398,7 +409,7 @@ export function ShopPage() {
 }
 
 const GRID =
-  'grid grid-cols-2 gap-x-4 gap-y-11 md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] md:gap-x-7 md:gap-y-16'
+  'grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] lg:grid-cols-2 md:gap-x-7 md:gap-y-10'
 
 const LEGEND = 'mb-3.5 flex w-full items-baseline justify-between font-mono text-[11px] font-medium tracking-[0.08em] text-ink uppercase'
 
@@ -447,7 +458,7 @@ function FilterPanel({
                 aria-pressed={active}
                 disabled={none}
                 onClick={() => toggle('flavor', f.family)}
-                className={`flex min-h-12 items-center justify-between gap-1 rounded-lg px-2.5 py-2 text-left text-[13px] leading-tight font-medium whitespace-nowrap transition-opacity duration-150 ${
+                className={`flex min-h-12 items-center justify-between gap-1 rounded-lg px-2.5 py-2 text-left text-[13px] leading-tight font-medium whitespace-nowrap transition-opacity lg:max-xl:whitespace-normal duration-150 ${
                   none ? 'border border-dashed border-line-strong text-ash' : `text-ink ${f.bg}`
                 } ${
                   active ? 'outline-2 outline-offset-2 outline-cream focus-visible:outline-ring' : 'hover:opacity-90'
@@ -463,6 +474,7 @@ function FilterPanel({
 
       <Group title="Origin" picked={picked('origin')}>
         <div className="flex flex-wrap gap-2">
+          {!origins.length && Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-11 w-24 rounded-full bg-sand" />)}
           {origins.map((o) => {
             const n = count('origin', o)
             const active = on('origin', o)
@@ -473,7 +485,7 @@ function FilterPanel({
                 aria-pressed={active}
                 disabled={!n && !active}
                 onClick={() => toggle('origin', o)}
-                className="flex h-11 items-center rounded-full border border-line-strong px-3.5 text-sm hover:border-ink disabled:opacity-35 disabled:hover:border-line-strong aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-stone"
+                className="flex h-11 items-center rounded-full border border-line-strong px-3.5 text-sm hover:border-ink disabled:opacity-35 disabled:hover:border-line-strong aria-pressed:border-ink aria-pressed:bg-ink/14 aria-pressed:ring-1 aria-pressed:ring-ink aria-pressed:ring-inset"
               >
                 {o}
               </button>
@@ -483,7 +495,7 @@ function FilterPanel({
       </Group>
 
       <Group title="Process" picked={picked('process')}>
-        <div className="flex flex-col">
+        <div className="grid grid-cols-2 gap-x-3">
           {PROCESSES.map((pr) => {
             const n = count('process', pr)
             const active = on('process', pr)
@@ -541,6 +553,7 @@ function FilterPanel({
             </Fragment>
           ))}
         </div>
+        <p className="mt-2.5 text-[13px] text-ash">Compares 200 g bags.</p>
       </Group>
     </div>
   )

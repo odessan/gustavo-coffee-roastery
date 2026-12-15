@@ -4,12 +4,13 @@ import { Link } from 'react-router'
 import { getCoffees } from '@/api'
 import { Radio } from '@/components/common/choice'
 import { Ph } from '@/components/common/ph'
-import { LotList, PEACH_BUTTON } from '@/components/coffee/product-card'
+import { LotList, ADD_BUTTON } from '@/components/coffee/product-card'
 import { ChangePlate, ChoosePlate, RhythmPlate } from '@/components/subscription/diagrams'
 import { BlankLotCard } from '@/components/subscription/plan-fields'
 import { Button } from '@/components/ui/button'
 import { spillFor } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
+import { sizeLabel } from '@/lib/options'
 import { FREQUENCIES, ROASTERS_CHOICE, dayKey, deliveryDates, formatDay, nextShipDay } from '@/lib/subscription'
 import type { Coffee, Frequency } from '@/types'
 
@@ -55,6 +56,9 @@ export function SubscribePage() {
           <p className="max-w-[44ch] text-base leading-[1.55] text-ink-2 md:text-[19px] md:leading-[1.6]">
             Choose a coffee, or let Gustavo choose. Set the bag size, the grind and how often. Skip, pause or change it
             whenever you like.
+          </p>
+          <p className="self-start rounded-lg border border-line-strong px-3.5 py-2.5 text-[15px] leading-[1.5]">
+            Subscriptions aren’t open yet. You can try the steps; nothing is charged.
           </p>
           <fieldset className="flex flex-col gap-2.5">
             <legend className="label mb-2 text-ink">How often</legend>
@@ -153,8 +157,7 @@ export function SubscribePage() {
                 }
                 price={
                   <>
-                    <span className="font-sans text-[13px] text-ash">from </span>
-                    {formatIDR(c.price)}
+                    {formatIDR(c.price)} <span className="text-[13px] text-ash">/ {sizeLabel(c.priceSize)}</span>
                   </>
                 }
               />
@@ -164,7 +167,7 @@ export function SubscribePage() {
       </section>
 
       <section aria-labelledby="close" className={`${wrap} ${gap}`}>
-        <div className="pink-band flex flex-col gap-5 rounded-lg px-6 py-10 md:flex-row md:items-end md:justify-between md:gap-10 md:p-[clamp(32px,4.5vw,64px)]">
+        <div className="white-band flex flex-col gap-5 rounded-lg px-6 py-10 md:flex-row md:items-end md:justify-between md:gap-10 md:p-[clamp(32px,4.5vw,64px)]">
           <div className="flex flex-col gap-3">
             <h2 id="close" className="max-w-[16ch] text-[32px] leading-[1.02] tracking-[-0.03em] md:text-[clamp(36px,4vw,60px)]">
               Set it once. We keep the shelf full.
@@ -285,7 +288,11 @@ function Shelf({ coffees, every }: { coffees: Coffee[]; every: Frequency }) {
           {months
             .filter((m) => m.getTime() - first.getTime() > span * 0.16)
             .map((m) => (
-            <span key={dayKey(m)} className="label absolute -translate-x-1/2" style={{ left: at(m) }}>
+            <span
+              key={dayKey(m)}
+              className={`label absolute -translate-x-1/2 ${m.getTime() - first.getTime() < span * 0.32 ? 'max-md:hidden' : ''}`}
+              style={{ left: at(m) }}
+            >
               {m.toLocaleString('en-GB', { month: 'short' })}
             </span>
           ))}
@@ -314,25 +321,22 @@ function SubscribeCard({
   price: ReactNode
 }) {
   return (
-    <article className="group @container relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-paper transition-[border-color,box-shadow] duration-300 ease-out hover:border-cherry/50 hover:shadow-[0_28px_56px_-32px_var(--brand)] has-[:focus-visible]:border-cherry/50 motion-reduce:transition-none">
-      <div className="stage relative grid aspect-[4/3] place-items-center overflow-hidden" style={spillFor(coffee?.flavorFamilies ?? [])}>
+    <article className="group @container relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-paper transition-colors duration-300 ease-out hover:border-cherry/50 has-[:focus-visible]:border-cherry/50 motion-reduce:transition-none">
+      <div className="stage relative grid aspect-[4/3] place-items-center place-content-center overflow-hidden" style={spillFor(coffee?.flavorFamilies ?? [])}>
         {stage}
         {coffee?.soldOut && <span className={`${CHIP} absolute top-3 left-3 font-medium tracking-[0.1em] text-ink uppercase`}>Sold out</span>}
       </div>
       <div className="flex flex-1 flex-col p-5">
-        {coffee?.categoryName && <p className="font-mono text-[11px] tracking-[0.08em] text-cherry uppercase">{coffee.categoryName}</p>}
-        <h3 className="mt-1.5 text-[22px] leading-[1.15] tracking-[-0.02em] text-balance transition-colors duration-200 group-hover:text-cherry @[300px]:text-[24px]">
+        {coffee?.categoryName && <p className="font-mono text-[11px] tracking-[0.08em] text-ash uppercase">{coffee.categoryName}</p>}
+        <h3 className="mt-1.5 text-[22px] leading-[1.15] tracking-[-0.02em] text-balance decoration-1 underline-offset-4 group-hover:underline @[300px]:text-[24px]">
           {name}
         </h3>
         {blurb && <p className="mt-2 text-[15px] leading-snug text-ink-2">{blurb}</p>}
         {coffee && coffee.notes.length > 0 && (
-          <ul aria-label="Tasting notes" className="mt-2 text-[15px] leading-snug text-ink @[300px]:text-[17px]">
-            {coffee.notes.map((n) => (
-              <li key={n} className="inline not-last:after:mx-1.5 not-last:after:text-ash not-last:after:content-['·']">
-                {n}
-              </li>
-            ))}
-          </ul>
+          <p className="mt-2 text-[15px] leading-snug text-ink @[300px]:text-[17px]">
+            <span className="sr-only">Tastes like </span>
+            {coffee.notes.join(', ')}
+          </p>
         )}
         {coffee && (
           <>
@@ -356,7 +360,7 @@ function SubscribeCard({
                 if (img && coffee) img.style.viewTransitionName = 'coffee-label'
               }}
               aria-label={`Subscribe to ${name}`}
-              className={`flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-[14px] text-sm ${PEACH_BUTTON} after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring @[270px]:h-12 @[270px]:w-auto @[270px]:px-5`}
+              className={`flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-lg text-sm ${ADD_BUTTON} after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring @[270px]:h-12 @[270px]:w-auto @[270px]:px-5`}
             >
               <span className="hidden @[270px]:inline">Subscribe</span>
               <ArrowRight aria-hidden className="size-4 transition-transform duration-160 ease-out group-hover:translate-x-0.5" strokeWidth={1.8} />

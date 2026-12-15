@@ -6,7 +6,7 @@ import type { Coffee } from '@/types'
 
 
 const plate = 'relative aspect-[4/3] w-full overflow-hidden rounded-lg'
-const mini = 'font-mono text-[10px] tracking-[0.06em] text-ash uppercase'
+const mini = 'font-mono text-[11px] tracking-[0.06em] text-ash uppercase'
 
 export function ChoosePlate({ coffee }: { coffee?: Coffee }) {
   return (
@@ -23,7 +23,7 @@ export function ChoosePlate({ coffee }: { coffee?: Coffee }) {
 }
 
 export function RhythmPlate() {
-  const pill = 'flex h-6 items-center rounded-full border border-line px-2 font-mono text-[10px] text-ash'
+  const pill = 'flex h-6 items-center rounded-full border border-line px-2 font-mono text-[11px] text-ash'
   const on = 'border-ink-2/60 bg-sand text-ink'
   return (
     <div aria-hidden className={`${plate} flex flex-col justify-center gap-4 border bg-paper px-[7%]`}>
@@ -39,7 +39,7 @@ export function RhythmPlate() {
       </div>
       <div className="flex flex-col gap-1.5">
         <span className={mini}>Grind</span>
-        <div className="grid grid-cols-4 overflow-hidden rounded-md border border-line text-center font-mono text-[10px]">
+        <div className="grid grid-cols-4 overflow-hidden rounded-md border border-line text-center font-mono text-[11px]">
           {['Bean', 'Coarse', 'Medium', 'Fine'].map((g) => (
             <span key={g} className={`py-1 ${g === 'Medium' ? 'bg-sand text-ink' : 'text-ash'}`}>
               {g}
@@ -68,7 +68,7 @@ export function RhythmPlate() {
 
 export function ChangePlate({ swapTo }: { swapTo?: Coffee }) {
   const [a, b, c] = deliveryDates(nextShipDay(), 'biweekly', 3)
-  const chip = 'flex h-6 items-center gap-1.5 rounded-full px-2.5 font-mono text-[10px] tracking-[0.06em] uppercase'
+  const chip = 'flex h-6 items-center gap-1.5 rounded-full px-2.5 font-mono text-[11px] tracking-[0.06em] uppercase'
   return (
     <div aria-hidden className={`${plate} flex flex-col justify-center border bg-paper px-[7%]`}>
       <span className={`${mini} pb-2`}>Coming up</span>

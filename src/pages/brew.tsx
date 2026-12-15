@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useParams } from 'react-router'
 import { getBrewGuide, getCoffees } from '@/api'
 import { Ph } from '@/components/common/ph'
-import { BREW_METHODS, slugify } from '@/lib/brew'
+import { Button } from '@/components/ui/button'
+import { BREW_METHODS, METHOD_GRIND, slugify } from '@/lib/brew'
+import { PREVIEW, shown } from '@/lib/preview'
 import type { BrewGuide, Coffee } from '@/types'
 
 
@@ -29,15 +31,15 @@ export function BrewPage() {
   return (
     <>
       <nav
-        aria-label="Brewing guides"
+        aria-label="Brew methods"
         className={`${wrap} flex gap-2 overflow-x-auto border-b border-line py-3.5 [scrollbar-width:none] md:flex-wrap md:gap-2.5 md:py-6`}
       >
-        <span className="label mr-2 hidden self-center md:block">Brewing guides</span>
+        <span className="label mr-2 hidden self-center md:block">Brew methods</span>
         {BREW_METHODS.map((m) => (
           <NavLink
             key={m}
             to={`/learn/brew/${slugify(m)}`}
-            className="flex h-11 flex-none items-center rounded-full border border-line-strong px-3.5 text-sm whitespace-nowrap hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-stone md:px-[18px] md:text-[15px]"
+            className="flex h-11 flex-none items-center rounded-full border border-line-strong px-3.5 text-sm whitespace-nowrap hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink/14 aria-[current=page]:ring-1 aria-[current=page]:ring-ink aria-[current=page]:ring-inset md:px-[18px] md:text-[15px]"
           >
             {m}
           </NavLink>
@@ -48,23 +50,52 @@ export function BrewPage() {
         <Guide guide={guide} name={name ?? guide.method} coffees={coffees} />
       ) : (
         <section className={`${wrap} flex max-w-[720px] flex-col gap-4 py-16 md:py-24`}>
-          <span className="label">Brewing guide</span>
           <h1 className="text-[40px] leading-[1.02] tracking-[-0.025em] md:text-6xl">
-            {name ? `${name} guide` : 'Guide not found'}
+            {name ? `Grind for ${name}` : 'Guide not found'}
           </h1>
-          <p className="leading-[1.7] text-ink-2">
-            {name ? (
-              <Ph text={`[Guide to write: ${name} recipe, steps and tips from the roastery]`} />
-            ) : (
-              'We don’t have a guide for that method.'
-            )}
+          <p className="text-[17px] leading-[1.7] text-ink-2 md:text-lg">
+            {name
+              ? `Use a ${METHOD_GRIND[name].toLowerCase()} grind for ${name}. No grinder at home? Pick “Ground”, then “${METHOD_GRIND[name]}” on any coffee and we grind it to order.`
+              : 'We don’t have a guide for that method.'}
           </p>
-          <Link to="/learn/brew/v60" className="flex min-h-11 items-center font-medium text-cherry">
-            Start with the V60 guide
-          </Link>
+          {name && PREVIEW && (
+            <p className="text-ash">[Guide to write: {name} recipe, steps and tips from the roastery]</p>
+          )}
+          {name && (
+            <div className="py-2">
+              <GrindChart />
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Button asChild className="h-12 px-5 text-[15px]">
+              <Link to="/shop">Shop coffee</Link>
+            </Button>
+            <Link to="/learn/brew/v60" className="flex min-h-11 items-center font-medium link">
+              Read the V60 guide
+            </Link>
+          </div>
         </section>
       )}
     </>
+  )
+}
+
+function GrindChart() {
+  return (
+    <figure className="flex max-w-[420px] flex-col gap-2">
+      <img
+        src="/images/grind-size-guide.webp"
+        alt="Gustavo's grind size guide, in Indonesian"
+        width={700}
+        height={700}
+        loading="lazy"
+        className="w-full rounded-lg"
+      />
+      <figcaption className="text-[13px] leading-[1.6] text-ink-2">
+        Fine (halus): espresso, moka pot, tubruk, Vietnamese drip. Medium (sedang): pour over, like V60, Kalita or
+        Origami. Coarse (kasar): French press, cupping, cold drip, cold brew.
+      </figcaption>
+    </figure>
   )
 }
 
@@ -72,6 +103,7 @@ function Guide({ guide: g, name, coffees }: { guide: BrewGuide; name: string; co
   const shine = coffees
     .filter((c) => c.category === g.suits.category && c.flavorFamilies.some((f) => g.suits.flavors.includes(f)))
     .slice(0, 3)
+  const recipe = g.recipe.filter((r) => shown(r.value))
 
   return (
     <article className="pb-12 md:pb-[clamp(96px,10vw,160px)]">
@@ -91,15 +123,17 @@ function Guide({ guide: g, name, coffees }: { guide: BrewGuide; name: string; co
             Go to the steps
           </a>
         </div>
-        <div className="flex h-65 items-center justify-center border-y border-dashed border-line-strong bg-sand p-4 text-center font-mono text-[11px] tracking-[0.06em] text-ash uppercase md:aspect-[4/3] md:h-auto md:rounded-lg md:border">
-          {g.photo}
-        </div>
+        {PREVIEW && (
+          <div className="flex h-65 items-center justify-center border-y border-dashed border-line-strong bg-sand p-4 text-center font-mono text-[11px] tracking-[0.06em] text-ash uppercase md:aspect-[4/3] md:h-auto md:rounded-lg md:border">
+            {g.photo}
+          </div>
+        )}
       </section>
 
       <section className={`${wrap} flex flex-col gap-[22px] pt-10 md:gap-7 md:pt-[clamp(80px,9vw,144px)]`}>
-        <h2 className={h2}>The recipe</h2>
+        <h2 className={h2}>{recipe.length > 1 ? 'The recipe' : 'Grind size'}</h2>
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
-          {g.recipe.map((r) => (
+          {recipe.map((r) => (
             <div
               key={r.label}
               className="flex flex-col gap-1 rounded-lg border border-line bg-paper p-3.5 md:gap-1.5 md:p-5"
@@ -116,20 +150,7 @@ function Guide({ guide: g, name, coffees }: { guide: BrewGuide; name: string; co
             </div>
           ))}
         </dl>
-        <figure className="flex max-w-[420px] flex-col gap-2">
-          <img
-            src="/images/grind-size-guide.webp"
-            alt="Gustavo's grind size guide, in Indonesian"
-            width={700}
-            height={700}
-            loading="lazy"
-            className="w-full rounded-lg"
-          />
-          <figcaption className="text-[13px] leading-[1.6] text-ink-2">
-            Fine (halus): espresso, moka pot, tubruk, Vietnamese drip. Medium (sedang): pour over, like V60, Kalita or
-            Origami. Coarse (kasar): French press, cupping, cold drip, cold brew.
-          </figcaption>
-        </figure>
+        <GrindChart />
       </section>
 
       <section
@@ -156,7 +177,7 @@ function Guide({ guide: g, name, coffees }: { guide: BrewGuide; name: string; co
                 className="grid grid-cols-[56px_minmax(0,1fr)] gap-4 border-t border-line py-6 md:grid-cols-[72px_minmax(0,1fr)] md:gap-5 md:py-[26px]"
               >
                 <span className="pt-0.5 font-mono text-[13px] md:pt-[3px] md:text-sm">
-                  <Ph text={s.at} />
+                  {shown(s.at) ? <Ph text={s.at} /> : i + 1}
                 </span>
                 <div className="flex flex-col gap-1 md:gap-1.5">
                   <b className="font-semibold md:text-lg">
@@ -212,7 +233,7 @@ function Guide({ guide: g, name, coffees }: { guide: BrewGuide; name: string; co
         </section>
       )}
 
-      {g.next && (
+      {PREVIEW && g.next && (
         <section
           className={`${wrap} ${section} grid items-center gap-5 md:grid-cols-[repeat(auto-fit,minmax(340px,1fr))] md:gap-[clamp(32px,5vw,80px)]`}
         >
@@ -223,7 +244,7 @@ function Guide({ guide: g, name, coffees }: { guide: BrewGuide; name: string; co
             <span className="label">Next method</span>
             <h2 className={h2}>{g.next.name}</h2>
             <p className="text-[15px] leading-[1.7] text-ink-2 md:text-base">{g.next.text}</p>
-            <Link to={`/learn/brew/${g.next.method}`} className="flex min-h-11 items-center font-medium text-cherry">
+            <Link to={`/learn/brew/${g.next.method}`} className="flex min-h-11 items-center font-medium link">
               Read the guide
             </Link>
           </div>

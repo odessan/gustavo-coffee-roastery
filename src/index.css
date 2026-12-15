@@ -43,7 +43,6 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-brand: var(--brand);
-  --color-brand-deep: var(--brand-deep);
   --color-crema: var(--crema);
   --color-cream: var(--cream);
   --color-destructive: var(--destructive);
@@ -62,11 +61,7 @@
   --color-ink-2: var(--foreground-soft);
   --color-ink: var(--foreground);
   --color-roast: var(--band);
-  --color-peach: var(--peach);
-  --color-blush: var(--blush);
-  --color-espresso: var(--espresso);
   --color-cherry: var(--brand);
-  --color-cherry-deep: var(--brand-deep);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -104,12 +99,8 @@
   --secondary-foreground: var(--foreground);
   --accent: var(--muted);
   --accent-foreground: var(--foreground);
-  --brand: #ffa5cf;
-  --brand-deep: #6e1a45;
+  --brand: #fffaf2;
   --crema: var(--brand);
-  --peach: #fcd1c5;
-  --blush: #f9b8c4;
-  --espresso: #1a1412;
   --destructive: #ff6b6b;
   --success: #8fb08b;
   --warning: #e3b04b;
@@ -120,7 +111,7 @@
 
   --light-pool: color-mix(in oklab, var(--cream) 9%, transparent);
   --light-catch: color-mix(in oklab, var(--cream) 30%, transparent);
-  --light-pink: color-mix(in oklab, var(--brand) 14%, transparent);
+  --light-lamp: color-mix(in oklab, var(--brand) 14%, transparent);
   --shadow-contact: 0 24px 32px -18px rgb(0 0 0 / 0.95), 0 3px 8px rgb(0 0 0 / 0.55);
   --spill-fruity: color-mix(in oklab, var(--color-flavor-fruity) 50%, transparent);
   --spill-floral: color-mix(in oklab, var(--color-flavor-floral) 54%, transparent);
@@ -144,7 +135,6 @@
   --band: #1d1a17;
   --deep: #171512;
   --brand: #8c2a1b;
-  --brand-deep: #171512;
   --destructive: var(--brand);
   --primary: var(--foreground);
   --primary-foreground: var(--background);
@@ -215,8 +205,8 @@
     caret-color: var(--crema);
   }
   ::selection {
-    background: var(--brand-deep);
-    color: var(--foreground);
+    background: var(--brand);
+    color: var(--background);
   }
   body {
     @apply bg-background text-foreground;
@@ -286,10 +276,24 @@
       var(--band);
   }
 
-  .pink-band {
+  .white-band {
     --ring: var(--background);
     background: var(--brand);
     color: var(--background);
+  }
+  .white-band ::selection {
+    background: var(--background);
+    color: var(--brand);
+  }
+
+  .link {
+    color: var(--brand);
+    text-decoration: underline 1px var(--input);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 160ms ease-out;
+  }
+  .link:hover {
+    text-decoration-color: var(--brand);
   }
 
   .name-display {

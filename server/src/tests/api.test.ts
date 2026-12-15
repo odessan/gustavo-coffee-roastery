@@ -224,8 +224,9 @@ test('the public store contact follows Settings and shows nothing else', async (
     await call('/admin/settings', 'PUT', { settings: { ...saved, whatsapp: '0812 0000 0000' } })
     const { status, data } = await call<Record<string, unknown>>('/store')
     assert.equal(status, 200)
+    const { name, email, days, shipOffFrom, shipOff } = saved
     const hasEvents = (await call<unknown[]>('/events')).data.length > 0
-    assert.deepEqual(data, { name: saved.name, email: saved.email, whatsapp: '0812 0000 0000', days: saved.days, hasEvents })
+    assert.deepEqual(data, JSON.parse(JSON.stringify({ name, email, whatsapp: '0812 0000 0000', days, shipOffFrom, shipOff, hasEvents })))
   } finally {
     await call('/admin/settings', 'PUT', { settings: saved })
   }

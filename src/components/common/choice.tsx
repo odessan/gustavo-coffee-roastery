@@ -28,7 +28,7 @@ export function Radio({
 }) {
   return (
     <label
-      className={`flex cursor-pointer items-center justify-center gap-1.5 text-[15px] has-checked:bg-ink has-checked:text-stone has-disabled:cursor-not-allowed has-disabled:border-dashed has-disabled:text-ash has-focus-visible:outline-2 has-focus-visible:-outline-offset-4 has-focus-visible:outline-ring ${
+      className={`flex cursor-pointer items-center justify-center gap-1.5 text-[15px] has-checked:bg-ink/14 has-checked:ring-1 has-checked:ring-ink has-checked:ring-inset has-disabled:cursor-not-allowed has-disabled:border-dashed has-disabled:text-ash has-focus-visible:outline-2 has-focus-visible:-outline-offset-4 has-focus-visible:outline-ring ${
         pill
           ? 'h-11 rounded-full border border-line-strong px-[18px] text-sm hover:border-ink has-checked:border-ink has-disabled:hover:border-line-strong'
           : ''

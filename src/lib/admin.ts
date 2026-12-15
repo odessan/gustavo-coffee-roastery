@@ -1,4 +1,5 @@
 import type { ChangeEvent } from 'react'
+import { GRAMS } from '@/lib/options'
 import { cn } from '@/lib/utils'
 import type { AdminOrder, AdminOrderStatus, Grind, OrderShipping, Size } from '@/types'
 
@@ -86,7 +87,6 @@ export const actionBtn = (blocked: boolean) =>
 
 export const packLabel = (left: number) => (left ? `Tick ${plural(left, 'more line')} to mark packed` : 'Mark packed')
 
-const GRAMS: Record<Size, number> = { '100g': 100, '200g': 200, '500g': 500, '1kg': 1000 }
 const GRIND_ORDER: Grind[] = ['whole-bean', 'coarse', 'medium', 'fine']
 
 export interface RoastLine {

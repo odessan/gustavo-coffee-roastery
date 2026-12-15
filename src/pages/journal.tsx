@@ -13,7 +13,7 @@ const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 const read = 'mx-auto w-full max-w-[832px] px-6 md:px-14'
 const categoryName = (c: string) => c.replace(/-/g, ' ')
 const chip =
-  'flex h-11 flex-none items-center rounded-full border border-line-strong px-3.5 text-sm capitalize hover:border-ink aria-[current=true]:border-ink aria-[current=true]:bg-ink aria-[current=true]:text-stone md:px-[18px] md:text-[15px]'
+  'flex h-11 flex-none items-center rounded-full border border-line-strong px-3.5 text-sm capitalize hover:border-ink aria-[current=true]:border-ink aria-[current=true]:bg-ink/14 aria-[current=true]:ring-1 aria-[current=true]:ring-ink aria-[current=true]:ring-inset md:px-[18px] md:text-[15px]'
 
 export function JournalPage() {
   const [articles, setArticles] = useState<Article[]>()
@@ -80,7 +80,7 @@ export function ArticlePage() {
       <section className={`${read} flex flex-col gap-4 py-16 md:py-24`}>
         <span className="label">Journal</span>
         <h1 className="text-[40px] leading-[1.02] tracking-[-0.025em] md:text-6xl">Story not found</h1>
-        <Link to="/journal" className="flex min-h-11 items-center font-medium text-cherry">
+        <Link to="/journal" className="flex min-h-11 items-center font-medium link">
           See all stories
         </Link>
       </section>
@@ -99,7 +99,7 @@ export function ArticlePage() {
             Journal
           </Link>
           {' / '}
-          <Link to={`/journal?category=${a.category}`} className="hit text-cherry">
+          <Link to={`/journal?category=${a.category}`} className="hit link">
             {categoryName(a.category)}
           </Link>
         </nav>
@@ -140,7 +140,7 @@ export function ArticlePage() {
                   state={{ label: c.image, families: c.flavorFamilies }}
                   className="group flex flex-col gap-3"
                 >
-                  <span className="stage grid aspect-[5/6] place-items-center rounded-lg" style={spillFor(c.flavorFamilies)}>
+                  <span className="stage grid aspect-[5/6] place-items-center place-content-center rounded-lg" style={spillFor(c.flavorFamilies)}>
                     <img
                       src={c.image}
                       alt=""

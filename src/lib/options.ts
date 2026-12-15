@@ -1,6 +1,8 @@
-import type { Coffee, Grind, OrderStatus, Size } from '@/types'
+import type { CartLine, Coffee, Grind, OrderStatus, Size } from '@/types'
 
 export const MAX_QTY = 10
+
+export const GRAMS: Record<Size, number> = { '100g': 100, '200g': 200, '500g': 500, '1kg': 1000 }
 
 export const PARCEL_GRAMS: Record<Size, number> = { '100g': 150, '200g': 250, '500g': 550, '1kg': 1050 }
 
@@ -14,6 +16,23 @@ export const sizeLabel = (s: Size) => s.replace(/(\d)([a-z])/, '$1 $2')
 
 export const priceOf = (c: Coffee, s: Size) => c.offers[s]?.price ?? c.price
 export const firstInStock = (c: Coffee) => c.sizes.find((s) => !c.offers[s]?.soldOut) ?? c.sizes[0]
+export const startSize = (c: Coffee) => (c.offers[c.priceSize]?.soldOut ? firstInStock(c) : c.priceSize)
+export const compareSize = (c: Coffee): Size => (c.offers['200g'] && (c.soldOut || !c.offers['200g'].soldOut) ? '200g' : startSize(c))
+export const comparePrice = (c: Coffee) => priceOf(c, compareSize(c))
+export const pricePerGram = (c: Coffee) => comparePrice(c) / GRAMS[compareSize(c)]
+
+export const originOf = (c: Coffee) => (c.country === 'Indonesia' ? c.region.split(',').at(-1)!.trim() : c.country)
+
+export function cartLimit(lines: CartLine[], c: Coffee, size: Size, grind: Grind) {
+  const bags = lines.filter((l) => l.slug === c.slug && l.size === size)
+  const stock = c.offers[size]?.stock ?? Infinity
+  const inStock = Math.max(0, stock - bags.reduce((n, l) => n + l.qty, 0))
+  const perLine = MAX_QTY - (bags.find((l) => l.grind === grind)?.qty ?? 0)
+  return {
+    room: Math.max(0, Math.min(inStock, perLine)),
+    note: inStock < perLine || stock < MAX_QTY ? `Only ${stock} ${stock === 1 ? 'bag' : 'bags'} in stock` : `${MAX_QTY} bags is the most per order`,
+  }
+}
 export const grindLabel = (g: Grind) =>
   g === 'whole-bean' ? 'Whole bean' : `${GRINDS.find((x) => x.id === g)?.label} grind`
 export const itemLabel = (s: Size, g: Grind) => `${sizeLabel(s)}, ${grindLabel(g).toLowerCase()}`

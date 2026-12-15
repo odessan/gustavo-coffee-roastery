@@ -20,7 +20,7 @@ export function Empty({
       <span className="mb-1 flex size-14 items-center justify-center rounded-full bg-sand">
         <Icon className="size-[22px]" strokeWidth={1.6} aria-hidden />
       </span>
-      <h3 className="font-heading text-[22px] font-semibold">{title}</h3>
+      <h2 className="font-heading text-[22px] font-semibold">{title}</h2>
       <p className="max-w-[280px] text-sm leading-[1.55] text-ink-2">{children}</p>
       {action && (
         <Button asChild variant={outline ? 'outline' : 'default'} className="mt-1 h-12 px-5 text-[15px]">

@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { FLAVORS, spillFor } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { useSheetHistory } from '@/lib/nav'
+import { sizeLabel } from '@/lib/options'
 import { ROASTERS_CHOICE } from '@/lib/subscription'
 import { useMedia } from '@/lib/use-media'
 import type { Coffee, FlavorFamily } from '@/types'
@@ -212,7 +213,7 @@ function PickerBody({
                   aria-pressed={active}
                   disabled={!active && !originCount(o)}
                   onClick={() => setOrigins((l) => toggled(l, o))}
-                  className="flex h-11 flex-none items-center rounded-full border border-line-strong px-4 text-sm whitespace-nowrap transition-colors duration-160 ease-out hover:border-ink disabled:opacity-35 disabled:hover:border-line-strong aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-stone"
+                  className="flex h-11 flex-none items-center rounded-full border border-line-strong px-4 text-sm whitespace-nowrap transition-colors duration-160 ease-out hover:border-ink disabled:opacity-35 disabled:hover:border-line-strong aria-pressed:border-ink aria-pressed:bg-ink/14 aria-pressed:ring-1 aria-pressed:ring-ink aria-pressed:ring-inset"
                 >
                   {o}
                 </button>
@@ -225,7 +226,7 @@ function PickerBody({
               {filtering ? `${shown.length} of ${coffees.length} coffees` : `${coffees.length} coffees on the shelf`}
             </p>
             {filtering && (
-              <button type="button" onClick={reset} className="hit text-[14px] font-medium text-cherry hover:text-ink">
+              <button type="button" onClick={reset} className="hit text-[14px] font-medium link">
                 Clear all
               </button>
             )}
@@ -307,7 +308,7 @@ function CoffeeCard({ coffee: c, selected, onPick }: { coffee: Coffee; selected:
       className={`${card} ${cardState(selected)} disabled:cursor-not-allowed disabled:border-dashed disabled:border-line-strong disabled:hover:border-line-strong grid-cols-[96px_minmax(0,1fr)] items-start md:grid-cols-1 md:gap-y-4 md:p-3`}
     >
       <span
-        className="stage relative grid aspect-square place-items-center overflow-hidden rounded-md md:aspect-[5/4]"
+        className="stage relative grid aspect-square place-items-center place-content-center overflow-hidden rounded-md md:aspect-[5/4]"
         style={spillFor(c.flavorFamilies)}
       >
         <img
@@ -341,8 +342,8 @@ function CoffeeCard({ coffee: c, selected, onPick }: { coffee: Coffee; selected:
             <span className="font-sans text-sm text-ash">Sold out</span>
           ) : (
             <>
-              <span className="font-sans text-xs text-ash">from</span>
               {formatIDR(c.price)}
+              <span className="text-xs text-ash">/ {sizeLabel(c.priceSize)}</span>
               {c.compareAtPrice && <s className="text-[12px] text-ash">{formatIDR(c.compareAtPrice)}</s>}
             </>
           )}

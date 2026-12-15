@@ -25,24 +25,24 @@ export const brewGuides: BrewGuide[] = [
       },
       {
         at: 'Prep',
-        title: 'Add [dose] coffee',
+        title: 'Add the coffee [dose]',
         text: 'Grind just before brewing. Shake gently to level the bed, then tare the scale.',
       },
       {
         at: '[time]',
-        title: 'Bloom with [bloom water]',
+        title: 'Bloom [bloom water]',
         text: 'Wet all the grounds and swirl once. Fresh coffee will bubble as it releases gas.',
       },
-      { at: '[time]', title: 'Pour to [first pour]', text: 'Slow circles from the centre out, avoiding the paper walls.' },
+      { at: '[time]', title: 'First pour [to how many grams]', text: 'Slow circles from the centre out, avoiding the paper walls.' },
       {
         at: '[time]',
-        title: 'Pour to [total water]',
+        title: 'Second pour [to the total water]',
         text: 'Same slow circles. Finish with a gentle swirl so the bed drains flat.',
       },
       {
         at: '[time]',
         title: 'Drain and taste',
-        text: 'Done at [total time]. Let it cool a little: fruit notes open up as it does.',
+        text: 'Let it cool a little: fruit notes open up as it does. [Done at total time.]',
       },
     ],
     fixes: [

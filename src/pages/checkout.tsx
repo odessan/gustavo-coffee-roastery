@@ -170,7 +170,7 @@ export function CheckoutPage() {
             <AlertCircle aria-hidden className="mt-0.5 size-[18px] flex-none text-destructive" strokeWidth={1.6} />
             <span>
               <span className="font-semibold">Your order wasn’t placed.</span> {error}{' '}
-              <a href={contact.wa} target="_blank" rel="noopener" className="font-medium text-cherry hover:text-ink">
+              <a href={contact.wa} target="_blank" rel="noopener" className="font-medium link">
                 Need help? WhatsApp us
               </a>
             </span>
@@ -179,7 +179,7 @@ export function CheckoutPage() {
       </div>
       <Button type="submit" aria-disabled={placing || soldOut} className="h-13 gap-2 text-base aria-disabled:opacity-60" aria-describedby={note}>
         <Lock aria-hidden className="size-[18px]" strokeWidth={1.6} />
-        {placing ? 'Opening payment…' : `Pay ${formatIDR(total)}`}
+        {placing ? 'Opening payment…' : chosen ? `Pay ${formatIDR(total)}` : 'Choose delivery, then pay'}
       </Button>
       <p id={note} className="text-center text-[13px] leading-[1.5] text-ink-2">
         {soldOut ? 'Remove the sold-out coffee first. ' : ''}
@@ -209,7 +209,7 @@ export function CheckoutPage() {
                 ? 'You haven’t been charged. Your cart is saved: try again or pick another payment method.'
                 : 'You closed the payment window, so nothing was charged. Your cart and details are saved: press Pay when you’re ready.'}
             </p>
-            <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink">
+            <a href={contact.wa} target="_blank" rel="noopener" className="flex min-h-11 items-center self-start text-[15px] font-medium link">
               Need help? WhatsApp us
             </a>
           </div>
@@ -237,7 +237,7 @@ export function CheckoutPage() {
                 {!customer && (
                   <>
                     {' '}No account needed.{' '}
-                    <Link to="/account" className="text-cherry hover:text-ink">
+                    <Link to="/account" className="link">
                       Sign in
                     </Link>
                   </>
@@ -274,7 +274,7 @@ export function CheckoutPage() {
             <h2 id="courier-title" className={h2}>
               Courier
             </h2>
-            <p className="-mt-2 text-[15px] leading-[1.55] text-ink-2">Shipping Monday to Saturday: paid by 3 pm ships the same day. Orders from Rp 300.000 get Rp 15.000 off shipping.</p>
+            <p className="-mt-2 text-[15px] leading-[1.55] text-ink-2">Shipping Monday to Saturday: paid by 3 pm ships the same day.{!!contact.shipOff && contact.shipOffFrom !== undefined && ` Orders from ${formatIDR(contact.shipOffFrom)} get ${formatIDR(contact.shipOff)} off shipping.`}</p>
             <CourierOptions area={area} quote={quote} error={quoteError} option={option} onPick={setOption} invalid={invalid.option} />
           </section>
 
@@ -302,7 +302,7 @@ export function CheckoutPage() {
               <h2 id="order-title" className="font-heading text-xl font-semibold tracking-[-0.01em]">
                 Your order <span className="font-mono text-sm font-normal text-ash">({count})</span>
               </h2>
-              <button type="button" onClick={() => setOpen(true)} className="hit text-[15px] font-medium text-cherry hover:text-ink">
+              <button type="button" onClick={() => setOpen(true)} className="hit text-[15px] font-medium link">
                 Edit cart
               </button>
             </div>
@@ -315,7 +315,7 @@ export function CheckoutPage() {
                     <span className="text-[13px] text-ash">
                       {itemLabel(line.size, line.grind)}, qty {line.qty}
                     </span>
-                    {offer.soldOut && <span className="text-[13px] font-semibold text-cherry">Sold out. Remove it in your cart.</span>}
+                    {offer.soldOut && <span className="text-[13px] font-semibold text-destructive">Sold out. Remove it in your cart.</span>}
                   </div>
                   <span className="font-mono text-sm whitespace-nowrap tabular-nums">{formatIDR(offer.price * line.qty)}</span>
                 </li>

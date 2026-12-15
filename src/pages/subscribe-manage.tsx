@@ -54,7 +54,7 @@ export function SubscribeManagePage() {
         {!!subs?.length && (
           <Link
             to="/subscribe/build"
-            className="flex min-h-11 items-center self-start text-[15px] font-medium text-cherry hover:text-ink md:self-auto"
+            className="flex min-h-11 items-center self-start text-[15px] font-medium link md:self-auto"
           >
             Start another subscription
           </Link>
@@ -220,7 +220,7 @@ function SubscriptionCard({
                     type="button"
                     onClick={() => toggleSkip(d)}
                     aria-label={`${skipped ? 'Undo skip' : 'Skip'} delivery shipping ${formatDay(d, true)}`}
-                    className="flex min-h-11 min-w-16 items-center justify-end text-[15px] font-medium text-cherry hover:text-ink"
+                    className="flex min-h-11 min-w-16 items-center justify-end text-[15px] font-medium link"
                   >
                     {skipped ? 'Undo skip' : 'Skip'}
                   </button>

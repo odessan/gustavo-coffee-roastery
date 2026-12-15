@@ -9,7 +9,7 @@ import type { PlacedOrder, TrackedOrder } from '@/types'
 
 export const orderWrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 export const orderH2 = 'font-heading text-[22px] leading-tight font-semibold tracking-[-0.015em] md:text-2xl'
-const link = 'hit text-[15px] font-medium text-cherry hover:text-ink'
+const link = 'hit text-[15px] font-medium link'
 
 const placedOn = (iso: string) => {
   const d = new Date(iso)
@@ -53,7 +53,7 @@ export function OrderView({
             <ol className="flex flex-col border-t border-line">
               {steps.map((s, i) => (
                 <li key={s.status} aria-current={i === step ? 'step' : undefined} className="flex gap-3.5 border-b border-line py-3.5">
-                  <span aria-hidden className={`mt-2 size-2 flex-none rounded-full ${i < step ? 'bg-ink' : i === step ? 'bg-cherry' : 'bg-line-strong'}`} />
+                  <span aria-hidden className={`mt-2 size-2 flex-none rounded-full ${i < step ? 'bg-ink/45' : i === step ? 'bg-cherry' : 'bg-line-strong'}`} />
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <span className={`font-medium ${i > step ? 'text-ink-2' : ''}`}>
                       {s.label}
@@ -100,7 +100,7 @@ export function OrderView({
               </div>
               <div className="flex items-baseline justify-between gap-4">
                 <dt className="label">Shipping{order.courier && <span className="ml-1.5 font-sans text-[13px] tracking-normal text-ash normal-case">({order.courier})</span>}</dt>
-                <dd className={`text-right ${order.shipping === undefined ? 'text-ash' : ''}`}>{order.shipping === undefined ? '[Rate to confirm]' : formatIDR(order.shipping)}</dd>
+                <dd className={`text-right ${order.shipping === undefined ? 'text-ash' : ''}`}>{order.shipping === undefined ? 'To confirm' : formatIDR(order.shipping)}</dd>
               </div>
               <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-line pt-3.5 text-[15px]">
                 <dt className="font-sans font-semibold">Total</dt>

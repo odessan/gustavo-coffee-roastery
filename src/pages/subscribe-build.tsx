@@ -5,6 +5,7 @@ import { getCoffees } from '@/api'
 import { CoffeePicker } from '@/components/subscription/coffee-picker'
 import { PlanFields } from '@/components/subscription/plan-fields'
 import { FlavourChips, PlanStage, PlanSummary, type LabelHandoff } from '@/components/subscription/plan-summary'
+import { StickyBar } from '@/components/common/sticky-bar'
 import { Button } from '@/components/ui/button'
 import { formatIDR } from '@/lib/format'
 import { firstInStock } from '@/lib/options'
@@ -28,14 +29,6 @@ export function SubscribeBuildPage() {
   }, [])
 
   const mainBtn = useRef<HTMLButtonElement>(null)
-  const [mainVisible, setMainVisible] = useState(false)
-  useEffect(() => {
-    const el = mainBtn.current
-    if (!el) return
-    const io = new IntersectionObserver(([e]) => setMainVisible(e.isIntersecting))
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
 
   const coffee = coffees.find((c) => c.slug === plan.coffee)
   const inStock = coffee && firstInStock(coffee)
@@ -140,10 +133,7 @@ export function SubscribeBuildPage() {
         </div>
       </div>
 
-      <div
-        inert={mainVisible}
-        className={`sticky bottom-0 z-30 flex items-center gap-3 border-t bg-stone/95 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur transition-[translate,opacity] duration-200 ease-out md:hidden ${mainVisible ? 'pointer-events-none translate-y-full opacity-0' : ''}`}
-      >
+      <StickyBar button={mainBtn} className="md:hidden">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[13px] font-semibold">
             {planName(plan, coffee)}, {frequencyLabel(plan.every).toLowerCase()}
@@ -153,7 +143,7 @@ export function SubscribeBuildPage() {
         <Button className="h-[52px] flex-none px-5 text-base" onClick={review}>
           Review
         </Button>
-      </div>
+      </StickyBar>
     </div>
   )
 }

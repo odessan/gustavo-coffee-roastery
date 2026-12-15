@@ -5,13 +5,14 @@ import { getHelpTopics } from '@/api'
 import { Ph } from '@/components/common/ph'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { useContact } from '@/lib/nav'
+import { PREVIEW, shown } from '@/lib/preview'
 import { NotFoundPage } from '@/pages/not-found'
 import type { HelpTopic } from '@/types'
 
 
 const read = 'mx-auto w-full max-w-[832px] px-6 md:px-14'
 const chip =
-  'flex h-11 flex-none items-center rounded-full border border-line-strong px-3.5 text-sm hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-stone md:px-[18px] md:text-[15px]'
+  'flex h-11 flex-none items-center rounded-full border border-line-strong px-3.5 text-sm hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink/14 aria-[current=page]:ring-1 aria-[current=page]:ring-ink aria-[current=page]:ring-inset md:px-[18px] md:text-[15px]'
 
 export function HelpPage() {
   const contact = useContact()
@@ -24,6 +25,7 @@ export function HelpPage() {
   if (!topics) return null
   const t = topics.find((x) => x.slug === topic)
   if (!t) return <NotFoundPage />
+  const items = t.items.filter((i) => shown(i.text))
 
   return (
     <section className={`${read} flex flex-col gap-7 pt-10 pb-12 md:gap-10 md:pt-[clamp(56px,7vw,112px)] md:pb-[clamp(96px,10vw,160px)]`}>
@@ -33,7 +35,7 @@ export function HelpPage() {
         <p className="text-[17px] leading-[1.55] text-ink-2 md:text-lg">
           <Ph text={t.intro} />
         </p>
-        <p className="font-mono text-[11px] tracking-[0.02em] text-ash">Draft: grey answers are waiting on Gustavo</p>
+        {PREVIEW && <p className="font-mono text-[11px] tracking-[0.02em] text-ash">Draft: grey answers are waiting on Gustavo</p>}
       </div>
 
       <nav aria-label="Help topics" className="-mx-6 flex gap-2 overflow-x-auto px-6 [scrollbar-width:none] md:mx-0 md:px-0">
@@ -45,8 +47,12 @@ export function HelpPage() {
       </nav>
 
       {t.layout === 'faq' ? (
-        <Accordion type="multiple" className="border-b border-line">
-          {t.items.map((item) => (
+        <section aria-labelledby="questions">
+          <h2 id="questions" className="sr-only">
+            Questions
+          </h2>
+          <Accordion type="multiple" className="border-b border-line">
+          {items.map((item) => (
             <AccordionItem key={item.title} value={item.title} className="border-t border-line not-last:border-b-0">
               <AccordionTrigger className="min-h-16 items-center gap-4 rounded-none py-3 font-heading text-lg font-semibold hover:no-underline md:text-xl">
                 {item.title}
@@ -56,10 +62,11 @@ export function HelpPage() {
               </AccordionContent>
             </AccordionItem>
           ))}
-        </Accordion>
+          </Accordion>
+        </section>
       ) : (
         <div className="flex flex-col border-b border-line">
-          {t.items.map((item) => (
+          {items.map((item) => (
             <div key={item.title} className="flex flex-col gap-2 border-t border-line py-6 md:py-8">
               <h2 className="text-xl md:text-2xl">{item.title}</h2>
               <Answer item={item} />
@@ -93,7 +100,7 @@ function Answer({ item }: { item: HelpTopic['items'][number] }) {
         <Ph text={item.text} />
       </p>
       {item.link && (
-        <Link to={item.link.to} className="flex min-h-11 items-center self-start font-medium text-cherry hover:text-ink">
+        <Link to={item.link.to} className="flex min-h-11 items-center self-start font-medium link">
           {item.link.label}
         </Link>
       )}

@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
+import { PREVIEW } from '@/lib/preview'
 import { cn } from '@/lib/utils'
 
 export function PhotoPlaceholder({ className, children }: { className?: string; children: ReactNode }) {
+  if (!PREVIEW) return null
   return (
     <div
       className={cn(

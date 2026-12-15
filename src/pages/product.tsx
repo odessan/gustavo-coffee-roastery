@@ -3,20 +3,26 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { getCoffee, getRelatedCoffees, getWishlist, peekCoffee, setSaved } from '@/api'
-import { MAX_QTY, useCart } from '@/cart/cart-context'
+import { useCart } from '@/cart/cart-context'
 import { Choice, Radio } from '@/components/common/choice'
+import { LoadFailed } from '@/components/common/load-failed'
 import { Ph } from '@/components/common/ph'
 import { PhotoPlaceholder } from '@/components/common/photo-placeholder'
+import { StickyBar } from '@/components/common/sticky-bar'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { LabelStage } from '@/components/coffee/label-stage'
+import { BagStage, LabelStage } from '@/components/coffee/label-stage'
 import { ProductCard } from '@/components/coffee/product-card'
+import { SizePicker } from '@/components/coffee/size-picker'
 import { RECIPE_FIELDS, RECIPE_METHODS } from '@/lib/brew'
 import { FLAVORS, PROFILE_AXES } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
-import { GRINDS, firstInStock, itemLabel, sizeLabel } from '@/lib/options'
+import { useContact, useServerDown } from '@/lib/nav'
+import { GRINDS, cartLimit, itemLabel, sizeLabel, startSize } from '@/lib/options'
+import { PREVIEW } from '@/lib/preview'
 import { termsIn } from '@/lib/processes'
+import { cn } from '@/lib/utils'
 import type { Coffee, FlavorFamily, Grind, RelatedCoffee, Size } from '@/types'
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
@@ -36,18 +42,27 @@ export function ProductPage() {
   const [loaded, setLoaded] = useState<{ slug: string; coffee: Coffee | null }>()
   const [related, setRelated] = useState<RelatedCoffee[]>([])
   const coffee = loaded?.slug === slug ? loaded.coffee : peekCoffee(slug) || undefined
-  const handoff = useLocation().state as { label?: string; families?: FlavorFamily[] } | null
+  const handoff = useLocation().state as { label?: string; families?: FlavorFamily[]; size?: Size } | null
+  const down = useServerDown()
 
   useEffect(() => {
     getCoffee(slug).then((c) => setLoaded({ slug, coffee: c ?? null }))
     getRelatedCoffees(slug).then(setRelated)
   }, [slug])
 
+  if (coffee === undefined && down) {
+    return (
+      <div className={`${wrap} py-16 md:py-24`}>
+        <LoadFailed what="this coffee" />
+      </div>
+    )
+  }
+
   if (coffee === undefined) {
     return (
       <div aria-busy="true" aria-label="Loading coffee" className={`${layout} min-h-[150svh] pb-16`}>
         {handoff?.label ? (
-          <LabelStage src={handoff.label} alt="" families={handoff.families ?? []} />
+          <BagStage src={handoff.label} alt="" families={handoff.families ?? []} />
         ) : (
           <Skeleton className="aspect-square bg-sand md:rounded-lg" />
         )}
@@ -73,17 +88,17 @@ export function ProductPage() {
     )
   }
 
-  return <Product key={coffee.slug} coffee={coffee} related={related} />
+  return <Product key={coffee.slug} coffee={coffee} related={related} picked={handoff?.size} />
 }
 
-function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffee[] }) {
-  const { add, setOpen } = useCart()
+function Product({ coffee: c, related, picked }: { coffee: Coffee; related: RelatedCoffee[]; picked?: Size }) {
+  const { lines, add, setOpen } = useCart()
+  const contact = useContact()
   const navigate = useNavigate()
-  const [size, setSize] = useState<Size>(firstInStock(c))
+  const [size, setSize] = useState<Size>(() => (picked && c.offers[picked]?.soldOut === false ? picked : startSize(c)))
   const [grind, setGrind] = useState<Grind>('whole-bean')
-  const [qty, setQty] = useState(1)
+  const [wanted, setQty] = useState(1)
   const mainAdd = useRef<HTMLButtonElement>(null)
-  const [mainAddVisible, setMainAddVisible] = useState(false)
   const [saved, setSavedState] = useState(false)
   useEffect(() => {
     getWishlist().then((list) => setSavedState(list.includes(c.slug)))
@@ -97,25 +112,22 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
         action: now ? { label: 'View', onClick: () => navigate('/account?tab=wishlist') } : undefined,
         duration: 3000,
       })
-    })
-  useEffect(() => {
-    const el = mainAdd.current
-    if (!el) return
-    const io = new IntersectionObserver(([e]) => setMainAddVisible(e.isIntersecting))
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
+    }, () => toast(saved ? `${c.name} is still saved` : `${c.name} isn’t saved`, { description: 'We couldn’t reach the store. Try again.' }))
 
   const offer = c.offers[size]!
   const discount = offer.compareAtPrice && Math.round((1 - offer.price / offer.compareAtPrice) * 100)
   const summary = itemLabel(size, grind)
+  const { room, note } = cartLimit(lines, c, size, grind)
+  const qty = Math.min(wanted, Math.max(1, room))
+  const instead = related.find((r) => !r.coffee.soldOut)?.coffee
 
   const addToCart = () => {
-    if (offer.soldOut) return
-    const added = add({ slug: c.slug, size, grind, qty })
-    if (added === qty) return setOpen(true)
-    toast(added ? `Only ${added} added` : `Already ${MAX_QTY} in your cart`, {
-      description: `${c.name}, ${summary}. ${MAX_QTY} is the most per order.`,
+    if (room) {
+      add({ slug: c.slug, size, grind, qty })
+      return setOpen(true)
+    }
+    toast(note, {
+      description: `${c.name}, ${sizeLabel(size)}. All in your cart already.`,
       icon: <img src={c.image} alt="" className="size-12 rounded-lg object-cover" />,
       classNames: { icon: 'size-12! mr-1! shrink-0' },
       action: { label: 'View', onClick: () => setOpen(true) },
@@ -143,12 +155,9 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
             <p className="text-[15px] text-ink-2 md:text-base">
               {c.region}, {c.country}
               {(c.soldOut || c.isNew) && (
-                <>
-                  <span aria-hidden className="mx-2 text-ash">
-                    ·
-                  </span>
-                  <span className="text-cherry">{c.soldOut ? 'Sold out' : 'New release'}</span>
-                </>
+                <span className="ml-3 rounded-md bg-ink/12 px-2 py-1 text-[13px] font-medium text-ink">
+                  {c.soldOut ? 'Sold out' : 'New release'}
+                </span>
               )}
             </p>
           </div>
@@ -160,7 +169,7 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
             {c.description ? (
               <p className="max-w-[60ch] leading-[1.65] text-ink-2">{c.description}</p>
             ) : (
-              <p className="leading-[1.65] text-ash">[Two-sentence description from the roastery]</p>
+              PREVIEW && <p className="leading-[1.65] text-ash">[Two-sentence description from the roastery]</p>
             )}
           </div>
 
@@ -176,7 +185,7 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
                     </>
                   )}
                 </p>
-                {c.sizes.length === 1 && <span className="text-sm text-ink-2">{sizeLabel(size)} bag</span>}
+                {(c.sizes.length === 1 || c.soldOut) && <span className="text-sm text-ink-2">{sizeLabel(size)} bag{c.soldOut && ', sold out'}</span>}
               </div>
               <button
                 type="button"
@@ -189,105 +198,124 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
               </button>
             </div>
 
-            {c.sizes.length > 1 && (
-              <Choice legend="Size">
-                <div className="flex flex-wrap gap-2">
-                  {c.sizes.map((s) => (
-                    <Radio key={s} name="size" checked={size === s} onChange={() => setSize(s)} disabled={c.offers[s]!.soldOut && !c.soldOut} pill>
-                      {sizeLabel(s)}
-                      {c.offers[s]!.soldOut && <span className="text-xs">(sold out)</span>}
+            {c.soldOut ? (
+              <div className="flex flex-col items-start gap-4">
+                <p className="max-w-[44ch] leading-[1.65] text-ink-2">
+                  {instead ? `Every bag is gone. ${instead.name} is the closest we have in stock.` : 'Every bag is gone.'}
+                </p>
+                <div className="flex w-full flex-wrap gap-2">
+                  <Button asChild className="h-[52px] flex-[1_1_220px] px-5 text-base md:h-[54px]">
+                    <Link to={instead ? `/coffee/${instead.slug}` : '/shop'}>{instead ? `See ${instead.name}` : 'See all coffee'}</Link>
+                  </Button>
+                  <Button asChild variant="outline" className="h-[52px] flex-[1_1_220px] border-ink bg-transparent px-5 text-base md:h-[54px]">
+                    <a href={`${contact.wa}?text=${encodeURIComponent(`Hi Gustavo, will ${c.name} be back?`)}`} target="_blank" rel="noopener">
+                      Ask if it’s coming back
+                    </a>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {c.sizes.length > 1 && (
+                  <div className="@container flex flex-col gap-3">
+                    <span aria-hidden className="label text-ink">
+                      Bag size
+                    </span>
+                    <SizePicker coffee={c} size={size} onChange={setSize} tiles />
+                  </div>
+                )}
+
+                <Choice legend="Beans or ground">
+                  <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-ink">
+                    <Radio name="form" checked={grind === 'whole-bean'} onChange={() => setGrind('whole-bean')} segment>
+                      Whole bean
                     </Radio>
-                  ))}
-                </div>
-              </Choice>
-            )}
+                    <Radio name="form" checked={grind !== 'whole-bean'} onChange={() => setGrind('medium')} segment>
+                      Ground
+                    </Radio>
+                  </div>
+                  {grind !== 'whole-bean' && (
+                    <div className="flex flex-col gap-2 pt-1" role="radiogroup" aria-label="Grind size">
+                      {GRINDS.map((g) => (
+                        <label
+                          key={g.id}
+                          className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border border-line-strong px-3.5 text-[15px] has-checked:border-ink has-checked:bg-sand has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+                        >
+                          <input
+                            type="radio"
+                            name="grind"
+                            className="sr-only"
+                            checked={grind === g.id}
+                            onChange={() => setGrind(g.id)}
+                          />
+                          {g.label}
+                          <span className="text-right text-[13px] text-ink-2">{g.hint}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-[13px] text-ash">
+                    Whole bean stays fresh longest. We grind to order if you don’t have a grinder.
+                  </p>
+                </Choice>
 
-            <Choice legend="Beans or ground">
-              <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-ink">
-                <Radio name="form" checked={grind === 'whole-bean'} onChange={() => setGrind('whole-bean')} segment>
-                  Whole bean
-                </Radio>
-                <Radio name="form" checked={grind !== 'whole-bean'} onChange={() => setGrind('medium')} segment>
-                  Ground
-                </Radio>
-              </div>
-              {grind !== 'whole-bean' && (
-                <div className="flex flex-col gap-2 pt-1" role="radiogroup" aria-label="Grind size">
-                  {GRINDS.map((g) => (
-                    <label
-                      key={g.id}
-                      className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border border-line-strong px-3.5 text-[15px] has-checked:border-ink has-checked:bg-sand has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <div
+                    role="group"
+                    aria-label="Quantity"
+                    className="flex h-[52px] items-center rounded-lg border border-line-strong md:h-[54px]"
+                  >
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
+                      aria-label="Decrease quantity"
+                      aria-disabled={qty <= 1 || undefined}
+                      onClick={() => setQty(Math.max(1, qty - 1))}
                     >
-                      <input
-                        type="radio"
-                        name="grind"
-                        className="sr-only"
-                        checked={grind === g.id}
-                        onChange={() => setGrind(g.id)}
-                      />
-                      {g.label}
-                      <span className="text-right text-[13px] text-ink-2">{g.hint}</span>
-                    </label>
-                  ))}
+                      <Minus className="size-[18px]" strokeWidth={1.6} />
+                    </Button>
+                    <span aria-live="polite" className="min-w-6 text-center font-mono text-[15px]">
+                      {qty}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
+                      aria-label={qty >= room ? note : 'Increase quantity'}
+                      aria-disabled={qty >= room || undefined}
+                      onClick={() => qty < room && setQty(qty + 1)}
+                    >
+                      <Plus className="size-[18px]" strokeWidth={1.6} />
+                    </Button>
+                  </div>
+                  <Button ref={mainAdd} className="h-[52px] flex-[1_1_160px] text-base md:h-[54px]" onClick={addToCart}>
+                    Add to cart
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="h-[52px] flex-[1_1_100%] border-ink bg-transparent text-base md:h-[54px] md:flex-[1_1_140px]"
+                    onClick={() => {
+                      if (room) add({ slug: c.slug, size, grind, qty })
+                      navigate('/checkout')
+                    }}
+                  >
+                    Buy now
+                  </Button>
+                  <p role="status" className="basis-full text-[13px] text-ink-2 empty:hidden">
+                    {qty >= room && (room ? `${note}.` : `${note}. All in your cart already.`)}
+                  </p>
                 </div>
-              )}
-              <p className="text-[13px] text-ash">
-                Whole bean stays fresh longest. We grind to order if you don’t have a grinder.
-              </p>
-            </Choice>
-
-            <div className="flex flex-wrap gap-2 pt-1">
-              <div
-                role="group"
-                aria-label="Quantity"
-                className="flex h-[52px] items-center rounded-lg border border-line-strong md:h-[54px]"
-              >
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-11"
-                  aria-label="Decrease quantity"
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
-                >
-                  <Minus className="size-[18px]" strokeWidth={1.6} />
-                </Button>
-                <span aria-live="polite" className="min-w-6 text-center font-mono text-[15px]">
-                  {qty}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-11 aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
-                  aria-label={qty >= MAX_QTY ? `${MAX_QTY} is the most per order` : 'Increase quantity'}
-                  aria-disabled={qty >= MAX_QTY || undefined}
-                  onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
-                >
-                  <Plus className="size-[18px]" strokeWidth={1.6} />
-                </Button>
-              </div>
-              <Button ref={mainAdd} className="h-[52px] flex-[1_1_160px] text-base md:h-[54px]" disabled={offer.soldOut} onClick={addToCart}>
-                {offer.soldOut ? 'Sold out' : 'Add to cart'}
-              </Button>
-              <Button
-                variant="outline"
-                className="h-[52px] flex-[1_1_100%] border-ink bg-transparent text-base md:h-[54px] md:flex-[1_1_140px]"
-                disabled={offer.soldOut}
-                onClick={() => {
-                  add({ slug: c.slug, size, grind, qty })
-                  navigate('/checkout')
-                }}
-              >
-                Buy now
-              </Button>
-            </div>
+              </>
+            )}
           </div>
 
-          <section aria-labelledby="ships" className="flex flex-col gap-3 rounded-lg border bg-paper p-4 md:p-5">
+          {!c.soldOut && <section aria-labelledby="ships" className="flex flex-col gap-3 rounded-lg border bg-paper p-4 md:p-5">
             <h2 id="ships" className="label">
               When it ships
             </h2>
             <ul className="flex flex-col gap-2.5 text-[13px] text-ink-2 md:text-sm">
-              {SHIPPING.map(({ icon: Icon, text }) => (
+              {SHIPPING.filter((s) => PREVIEW || !s.text.includes('[confirm]')).map(({ icon: Icon, text }) => (
                 <li key={text} className="flex items-start gap-3">
                   <Icon aria-hidden className="mt-px size-[18px] flex-none text-crema" strokeWidth={1.6} />
                   <span>
@@ -296,45 +324,41 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
                 </li>
               ))}
             </ul>
-          </section>
+          </section>}
         </div>
       </section>
 
       <section
-        className={`${wrap} grid gap-18 pt-18 lg:grid-cols-3 lg:gap-[clamp(28px,4vw,56px)] md:pt-[clamp(80px,9vw,144px)]`}
+        className={`${wrap} grid gap-18 pt-18 lg:auto-cols-fr lg:grid-flow-col lg:gap-[clamp(28px,4vw,56px)] md:pt-[clamp(80px,9vw,144px)]`}
       >
         <LotCard coffee={c} />
         <FlavourProfile coffee={c} />
         <Recipe coffee={c} />
       </section>
 
-      <section
-        className={`${wrap} grid items-center gap-[22px] pt-18 md:grid-cols-2 md:gap-[clamp(28px,5vw,80px)] md:pt-[clamp(80px,9vw,144px)]`}
-      >
-        <PhotoPlaceholder className="h-60 md:aspect-[4/3] md:h-auto">
-          [Photo: {c.producer ?? 'producer'} / {c.region}]
-        </PhotoPlaceholder>
-        <div className="flex max-w-[560px] flex-col gap-4">
-          <h2 className={h2}>From {c.region}</h2>
-          <p className="leading-[1.65] text-ash">
-            [120 words from the roastery: who the producer is, the farm, how this lot reached Gustavo, why it was
-            chosen.]
-          </p>
-          <span className="label mt-3">How we roasted it</span>
-          <p className="leading-[1.65] text-ink-2">
-            {c.roast}. Every batch is logged in Cropster and checked against this coffee’s profile, so your bag matches
-            the last one.
-          </p>
-        </div>
-      </section>
+      {PREVIEW && (
+        <section
+          className={`${wrap} grid items-center gap-[22px] pt-18 md:grid-cols-2 md:gap-[clamp(28px,5vw,80px)] md:pt-[clamp(80px,9vw,144px)]`}
+        >
+          <PhotoPlaceholder className="h-60 md:aspect-[4/3] md:h-auto">
+            [Photo: {c.producer ?? 'producer'} / {c.region}]
+          </PhotoPlaceholder>
+          <div className="flex max-w-[560px] flex-col gap-4">
+            <h2 className={h2}>From {c.region}</h2>
+            <p className="leading-[1.65] text-ash">
+              [120 words from the roastery: who the producer is, the farm, how this lot reached Gustavo, why it was chosen.]
+            </p>
+          </div>
+        </section>
+      )}
 
-      <section id="reviews" className={`${wrap} flex scroll-mt-20 flex-col gap-5 pt-18 md:pt-[clamp(80px,9vw,144px)]`}>
+      {PREVIEW && <section id="reviews" className={`${wrap} flex scroll-mt-20 flex-col gap-5 pt-18 md:pt-[clamp(80px,9vw,144px)]`}>
         <span className="label">Reviews</span>
         <div className="flex flex-col gap-2 rounded-lg border border-dashed border-line-strong p-5 md:max-w-[560px]">
           <span className="font-heading text-lg font-semibold">No reviews yet</span>
           <span className="text-sm leading-normal text-ink-2">Reviews will show here once they open.</span>
         </div>
-      </section>
+      </section>}
 
       {related.length > 0 && (
         <section className="flex flex-col gap-6 pt-12 pb-10 md:mx-auto md:max-w-[1360px] md:gap-10 md:px-14 md:pt-[clamp(80px,9vw,144px)] md:pb-0">
@@ -350,18 +374,20 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
         </section>
       )}
 
-      <div
-        inert={mainAddVisible}
-        className={`sticky bottom-0 z-30 flex items-center gap-3 border-t bg-stone/95 px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur transition-[translate,opacity] duration-200 ease-out md:px-14 lg:hidden ${mainAddVisible ? 'pointer-events-none translate-y-full opacity-0' : ''}`}
-      >
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-[13px] font-semibold">{summary}</span>
-          <span className="font-mono text-[13px] text-ink-2">{formatIDR(offer.price)}</span>
-        </div>
-        <Button className="h-[52px] flex-1 text-base" disabled={offer.soldOut} onClick={addToCart}>
-          {offer.soldOut ? 'Sold out' : 'Add to cart'}
-        </Button>
-      </div>
+      {!c.soldOut && (
+        <StickyBar button={mainAdd} className="lg:hidden">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="truncate text-[13px] font-semibold">
+              {qty > 1 && `${qty} × `}
+              {summary}
+            </span>
+            <span className="font-mono text-[13px] text-ink-2">{formatIDR(offer.price * qty)}</span>
+          </div>
+          <Button className="h-[52px] flex-1 text-base" onClick={addToCart}>
+            Add to cart
+          </Button>
+        </StickyBar>
+      )}
     </div>
   )
 }
@@ -369,15 +395,14 @@ function Product({ coffee: c, related }: { coffee: Coffee; related: RelatedCoffe
 function Gallery({ coffee: c }: { coffee: Coffee }) {
   const [active, setActive] = useState(0)
   const slides = [
+    <BagStage key="bag" src={c.image} alt={`A bag of ${c.name}`} families={c.flavorFamilies} />,
     <LabelStage
       key="label"
+      closeUp
       src={c.image}
       alt={`${c.name} label: ${c.notes.join(', ')}; ${c.region}, ${c.country}`}
       families={c.flavorFamilies}
     />,
-    <PhotoPlaceholder key="bag" className="size-full rounded-none md:rounded-lg">
-      [Photo: the bag]
-    </PhotoPlaceholder>,
     <span key="beans" className="grain block size-full md:rounded-lg">
       <img
         src="/images/roastery-cooling-tray.webp"
@@ -411,10 +436,14 @@ function Gallery({ coffee: c }: { coffee: Coffee }) {
   )
 }
 
+const isUnscored = (c: Coffee) => PROFILE_AXES.every(([k]) => c.profile[k] === undefined)
+const recipesFor = (c: Coffee) => RECIPE_METHODS.filter((b) => PREVIEW || c.recipes?.[b])
+
 function LotCard({ coffee: c }: { coffee: Coffee }) {
   const [explain, setExplain] = useState(false)
   const terms = termsIn(c.process)
-  const missing = (v: string | undefined, label: string) => v ?? <span className="text-ash">[{label}]</span>
+  const alone = !PREVIEW && isUnscored(c) && !recipesFor(c).length
+  const missing = (v: string | undefined, label: string) => v ?? (PREVIEW && <span className="text-ash">[{label}]</span>)
 
   const rows: [string, ReactNode][] = [
     ['Country', c.country],
@@ -429,10 +458,10 @@ function LotCard({ coffee: c }: { coffee: Coffee }) {
           type="button"
           aria-expanded={explain}
           onClick={() => setExplain((e) => !e)}
-          className="hit inline-flex min-h-8 items-center gap-1.5 self-start border-b border-dotted border-ink text-left"
+          className="hit self-start text-left underline decoration-dotted underline-offset-[5px]"
         >
           {c.process}
-          <Info aria-hidden className="size-4 shrink-0" strokeWidth={1.6} />
+          <Info aria-hidden className="ml-1.5 inline size-4 align-[-3px]" strokeWidth={1.6} />
         </button>
         {explain && (
           <p className="rounded-lg bg-ink px-3.5 py-3 text-[13px] leading-[1.55] text-stone/90">
@@ -448,6 +477,28 @@ function LotCard({ coffee: c }: { coffee: Coffee }) {
     ['Harvest', missing(c.harvest, 'Harvest')],
     ['Roast', c.roast],
     ['Roasted on', missing(c.roastedOn, 'Batch date')],
+    [
+      'Flavour',
+      c.flavorFamilies.length > 0 && (
+        <span key="flavour" className="flex flex-wrap gap-2">
+          {FLAVORS.filter((f) => c.flavorFamilies.includes(f.family)).map((f) => (
+            <Link
+              key={f.family}
+              to={`/shop?flavor=${f.family}`}
+              aria-label={`More ${f.label.toLowerCase()} coffees`}
+              className={`group inline-flex h-11 items-center gap-1.5 rounded-full px-4 font-sans text-sm font-medium text-ink ${f.bg}`}
+            >
+              {f.label}
+              <ArrowRight
+                aria-hidden
+                className="size-4 transition-transform duration-160 ease-out group-hover:translate-x-0.5"
+                strokeWidth={1.8}
+              />
+            </Link>
+          ))}
+        </span>
+      ),
+    ],
   ]
 
   return (
@@ -455,8 +506,8 @@ function LotCard({ coffee: c }: { coffee: Coffee }) {
       <h2 id="lot" className={`${h2} mb-2`}>
         Coffee details
       </h2>
-      <dl className="border-b">
-        {rows.map(([term, value]) => (
+      <dl className={cn('border-b', alone && 'md:grid md:grid-cols-2 md:gap-x-[clamp(28px,4vw,72px)]')}>
+        {rows.filter(([, value]) => value).map(([term, value]) => (
           <div
             key={term}
             className="grid grid-cols-[104px_minmax(0,1fr)] items-baseline gap-3 border-t py-3 font-mono text-[13px] leading-[1.5] tabular-nums md:grid-cols-[112px_minmax(0,1fr)] md:text-sm"
@@ -466,39 +517,24 @@ function LotCard({ coffee: c }: { coffee: Coffee }) {
           </div>
         ))}
       </dl>
+      <p className="text-[13px] leading-[1.6] text-ink-2">
+        Every batch is logged in Cropster and checked against this coffee’s profile, so your bag matches the last one.
+      </p>
     </section>
   )
 }
 
 function FlavourProfile({ coffee: c }: { coffee: Coffee }) {
-  const families = FLAVORS.filter((f) => c.flavorFamilies.includes(f.family))
-  const unscored = PROFILE_AXES.every(([k]) => c.profile[k] === undefined)
+  const axes = PROFILE_AXES.filter(([k]) => PREVIEW || c.profile[k] !== undefined)
+  const unscored = isUnscored(c)
+  if (unscored && !PREVIEW) return null
   return (
     <div className="flex flex-col gap-4">
       <h2 className={`${h2} mb-2`}>How it drinks</h2>
-      <p className="font-heading text-[22px] leading-snug font-medium">{c.notes.join(', ')}</p>
-      <ul className="flex flex-wrap gap-2 pb-2">
-        {families.map((f) => (
-          <li key={f.family}>
-            <Link
-              to={`/shop?flavor=${f.family}`}
-              aria-label={`More ${f.label.toLowerCase()} coffees`}
-              className={`group inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-ink ${f.bg}`}
-            >
-              {f.label}
-              <ArrowRight
-                aria-hidden
-                className="size-4 transition-transform duration-160 ease-out group-hover:translate-x-0.5"
-                strokeWidth={1.8}
-              />
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {unscored && (
+      {PREVIEW && unscored && (
         <p className="border-t pt-3 text-xs text-ash">[Acidity, sweetness and body from the roastery’s cupping notes]</p>
       )}
-      {!unscored && PROFILE_AXES.map(([k, axis, lo, hi]) => {
+      {!unscored && axes.map(([k, axis, lo, hi]) => {
         const v = c.profile[k]
         return (
           <div key={k} className="flex flex-col gap-2">
@@ -527,28 +563,30 @@ function FlavourProfile({ coffee: c }: { coffee: Coffee }) {
 }
 
 function Recipe({ coffee: c }: { coffee: Coffee }) {
+  const methods = recipesFor(c)
+  if (!methods.length) return null
   return (
     <div className="flex flex-col gap-4">
       <h2 className={`${h2} mb-2`}>Our recipe</h2>
-      <Tabs defaultValue="V60" className="gap-4">
+      <Tabs defaultValue={methods[0]} className="gap-4">
         <TabsList className="h-auto gap-1.5 bg-transparent p-0">
-          {RECIPE_METHODS.map((b) => (
+          {methods.map((b) => (
             <TabsTrigger
               key={b}
               value={b}
-              className="h-11 flex-none rounded-full border border-line-strong px-3.5 text-sm data-[state=active]:border-ink data-[state=active]:bg-ink data-[state=active]:text-stone"
+              className="h-11 flex-none rounded-full border border-line-strong px-3.5 text-sm data-[state=active]:border-ink data-[state=active]:bg-ink/14 data-[state=active]:ring-1 data-[state=active]:ring-ink data-[state=active]:ring-inset"
             >
               {b}
             </TabsTrigger>
           ))}
         </TabsList>
-        {RECIPE_METHODS.map((b) => {
+        {methods.map((b) => {
           const r = c.recipes?.[b]
           return (
             <TabsContent key={b} value={b} className="flex flex-col gap-4">
               {r ? (
                 <dl className="grid grid-cols-2 border-b">
-                  {RECIPE_FIELDS.map(([k, label]) => (
+                  {RECIPE_FIELDS.filter(([k]) => PREVIEW || r[k]).map(([k, label]) => (
                     <div key={k} className="flex flex-col gap-1 border-t py-3 odd:pr-3 even:border-l even:pl-4">
                       <dt className="label">{label}</dt>
                       <dd className={`font-mono text-lg font-medium tabular-nums ${r[k] ? 'text-ink' : 'text-ash'}`}>
@@ -560,9 +598,11 @@ function Recipe({ coffee: c }: { coffee: Coffee }) {
               ) : (
                 <p className="border-t pt-3 text-xs text-ash">[{b} recipe for this coffee from the roastery]</p>
               )}
-              <Link to={`/learn/brew/${b.toLowerCase()}`} className="hit self-start text-[15px] font-medium text-cherry">
-                View the full {b} guide
-              </Link>
+              {b === 'V60' && (
+                <Link to="/learn/brew/v60" className="hit self-start text-[15px] font-medium link">
+                  Read the V60 guide
+                </Link>
+              )}
             </TabsContent>
           )
         })}

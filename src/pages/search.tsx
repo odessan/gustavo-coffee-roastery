@@ -2,10 +2,11 @@ import { Search, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { getCoffees, peekCoffees, searchAll, searchWords } from '@/api'
-import { BREW_METHODS, slugify } from '@/lib/brew'
+import { BREW_METHODS, METHOD_GRIND, slugify } from '@/lib/brew'
 import { FLAVORS } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { useBack } from '@/lib/nav'
+import { sizeLabel } from '@/lib/options'
 import { PROCESS_TERMS, termsIn } from '@/lib/processes'
 import type { Coffee, SearchResults } from '@/types'
 
@@ -239,7 +240,7 @@ export function SearchPage() {
                     img={c.image}
                     title={<Hl text={c.name} q={query} />}
                     sub={<Hl text={matchedField(c, query)} q={query} />}
-                    right={<span className="font-mono text-[13px] md:text-sm">{formatIDR(c.price)}</span>}
+                    right={<span className="font-mono text-[13px] md:text-sm">{formatIDR(c.price)} / {sizeLabel(c.priceSize)}</span>}
                   />
                 ))}
               </Group>
@@ -268,7 +269,7 @@ export function SearchPage() {
             <div className="empty:hidden md:flex-[1_1_280px] md:empty:block">
               <Group title="Brewing guides">
                 {guides.map((m) => (
-                  <Row key={m} to={`/learn/brew/${slugify(m)}`} title={<Hl text={m} q={query} />} sub="Brewing guide" />
+                  <Row key={m} to={`/learn/brew/${slugify(m)}`} title={<Hl text={m} q={query} />} sub={m === 'V60' ? 'Brewing guide' : `${METHOD_GRIND[m]} grind`} />
                 ))}
               </Group>
             </div>
@@ -302,7 +303,7 @@ export function SearchPage() {
           <h2 className="text-[22px] wrap-anywhere md:text-[28px]">No match for “{query}”</h2>
           <p className="text-[15px] leading-[1.6] text-ink-2">
             Nothing on the shelf or in the guides matches that right now. Try one of these, or{' '}
-            <Link to="/find" className="text-cherry">
+            <Link to="/find" className="link">
               find your coffee by taste
             </Link>
             .

@@ -2,20 +2,21 @@ import { ArrowRight, Minus, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { getCoffees, getRelatedCoffees, peekCoffees } from '@/api'
-import { MAX_QTY, useCart } from '@/cart/cart-context'
+import { useCart } from '@/cart/cart-context'
 import { SheetGrabber } from '@/components/layout/sheet-grabber'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
-import { FLAVORS } from '@/lib/flavors'
+import { flavorsIn } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
-import { useSheetHistory } from '@/lib/nav'
+import { useContact, useSheetHistory } from '@/lib/nav'
 import { useMedia } from '@/lib/use-media'
-import { firstInStock, itemLabel } from '@/lib/options'
+import { cartLimit, itemLabel, priceOf, sizeLabel, startSize } from '@/lib/options'
 import type { CartLine, Coffee, RelatedCoffee } from '@/types'
 
 
 export function CartDrawer() {
   const { lines, count, open, setOpen, add, setQty, remove, restore } = useCart()
+  const { shipOffFrom, shipOff } = useContact()
   const isDesktop = useMedia('(min-width: 768px)')
   const [coffees, setCoffees] = useState<Coffee[]>(() => peekCoffees() ?? [])
   const [removed, setRemoved] = useState<{ line: CartLine; index: number; name: string }>()
@@ -54,7 +55,7 @@ export function CartDrawer() {
   const items = lines.flatMap((line, index) => {
     const coffee = coffees.find((c) => c.slug === line.slug)
     const offer = coffee?.offers[line.size]
-    return coffee && offer ? [{ line, index, coffee, offer }] : []
+    return coffee && offer ? [{ line, index, coffee, offer, ...cartLimit(lines, coffee, line.size, line.grind) }] : []
   })
   const subtotal = items.reduce((sum, { line, offer }) => sum + offer.price * line.qty, 0)
   const soldOut = items.some(({ offer }) => offer.soldOut)
@@ -86,7 +87,7 @@ export function CartDrawer() {
         {removed && (
           <div role="status" className="flex items-center justify-between gap-3 border-b border-line bg-band px-6 py-1 text-[15px] md:px-8">
             <span className="min-w-0 truncate">Removed {removed.name}</span>
-            <button ref={undoRef} type="button" onClick={undo} className="hit flex min-h-11 flex-none items-center font-medium text-cherry hover:text-ink">
+            <button ref={undoRef} type="button" onClick={undo} className="hit flex min-h-11 flex-none items-center font-medium link">
               Undo
             </button>
           </div>
@@ -100,7 +101,7 @@ export function CartDrawer() {
                 Start with a flavour you like. We’ll show you the coffees that taste that way.
               </p>
               <ul className="mt-6 grid grid-cols-2 gap-2 md:mt-7">
-                {FLAVORS.map((f) => (
+                {flavorsIn(coffees).map((f) => (
                   <li key={f.family}>
                     <Link
                       to={{ pathname: '/shop', search: `flavor=${f.family}` }}
@@ -134,7 +135,7 @@ export function CartDrawer() {
           <>
             <div className="flex-1 overflow-y-auto px-6 md:px-8">
               <ul>
-                {items.map(({ line, index, coffee, offer }) => (
+                {items.map(({ line, index, coffee, offer, room, note }) => (
                   <li
                     key={lineKey(line)}
                     className="grid grid-cols-[72px_1fr] gap-x-4 border-b border-line py-5 md:grid-cols-[88px_1fr] md:gap-x-5 md:py-6"
@@ -160,7 +161,8 @@ export function CartDrawer() {
                       {line.qty > 1 && (
                         <span className="font-mono text-xs tabular-nums text-ash">{formatIDR(offer.price)} each</span>
                       )}
-                      {offer.soldOut && <span className="text-[13px] font-semibold text-cherry">Sold out. Remove it to check out.</span>}
+                      {offer.soldOut && <span className="text-[13px] font-semibold text-destructive">Sold out. Remove it to check out.</span>}
+                      {!offer.soldOut && !room && <span className="text-[13px] text-ink-2">{note}</span>}
                     </div>
                     <div
                       role="group"
@@ -192,9 +194,9 @@ export function CartDrawer() {
                         variant="ghost"
                         size="icon"
                         className="size-11 rounded-l-none hover:bg-sand aria-disabled:opacity-50 aria-disabled:hover:bg-transparent"
-                        aria-label={line.qty >= MAX_QTY ? `${MAX_QTY} is the most per order` : `Increase ${coffee.name}`}
-                        aria-disabled={line.qty >= MAX_QTY || offer.soldOut || undefined}
-                        onClick={() => line.qty < MAX_QTY && !offer.soldOut && setQty(index, line.qty + 1)}
+                        aria-label={room ? `Increase ${coffee.name}` : note}
+                        aria-disabled={!room || undefined}
+                        onClick={() => room > 0 && setQty(index, line.qty + 1)}
                       >
                         <Plus className="size-4" strokeWidth={1.6} />
                       </Button>
@@ -215,9 +217,9 @@ export function CartDrawer() {
                         <Link to={`/coffee/${c.slug}`} className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="truncate text-[15px] font-semibold">{c.name}</span>
                           <span className="truncate text-[13px] text-ink-2">{c.notes.join(', ')}</span>
-                          <span className="flex items-center gap-2 font-mono text-xs tabular-nums text-ash">
-                            {formatIDR(c.price)}
-                            <span className="text-[11px] tracking-[0.08em] text-cherry uppercase">{reason}</span>
+                          <span className="flex flex-wrap items-center gap-x-2 whitespace-nowrap font-mono text-xs tabular-nums text-ash">
+                            {formatIDR(priceOf(c, startSize(c)))} / {sizeLabel(startSize(c))}
+                            <span className="text-[11px] tracking-[0.08em] text-ink-2 uppercase">{reason}</span>
                           </span>
                         </Link>
                         <Button
@@ -225,7 +227,7 @@ export function CartDrawer() {
                           size="icon"
                           className="size-11 flex-none rounded-lg border-line-strong bg-transparent hover:border-crema hover:bg-crema hover:text-stone"
                           aria-label={`Add ${c.name} to cart`}
-                          onClick={() => add({ slug: c.slug, size: firstInStock(c), grind: 'whole-bean', qty: 1 })}
+                          onClick={() => add({ slug: c.slug, size: startSize(c), grind: 'whole-bean', qty: 1 })}
                         >
                           <Plus className="size-[18px]" strokeWidth={1.6} />
                         </Button>
@@ -245,6 +247,13 @@ export function CartDrawer() {
                 <span>Shipping</span>
                 <span>Calculated at checkout</span>
               </div>
+              {!!shipOff && shipOffFrom !== undefined && (
+                <p className="text-[13px] text-ink-2 md:text-sm">
+                  {subtotal >= shipOffFrom
+                    ? `You get ${formatIDR(shipOff)} off shipping at checkout.`
+                    : `Add ${formatIDR(shipOffFrom - subtotal)} more for ${formatIDR(shipOff)} off shipping.`}
+                </p>
+              )}
               {soldOut ? (
                 <Button disabled className="mt-2 h-13 justify-between px-5 text-base md:mt-3 md:h-14">
                   Remove sold-out coffee to check out

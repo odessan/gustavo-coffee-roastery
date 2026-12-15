@@ -11,6 +11,7 @@ export interface SizeOffer {
   price: number
   compareAtPrice?: number
   soldOut: boolean
+  stock?: number
 }
 
 export interface Coffee extends Omit<CoffeeSeed, 'category'> {
@@ -342,7 +343,7 @@ export interface ShippingZone {
   days: string
 }
 
-export type StoreContact = Pick<StoreSettings, 'name' | 'email' | 'whatsapp' | 'days'> & { hasEvents?: boolean }
+export type StoreContact = Pick<StoreSettings, 'name' | 'email' | 'whatsapp' | 'days' | 'shipOffFrom' | 'shipOff'> & { hasEvents?: boolean }
 
 export interface StoreSettings {
   name: string

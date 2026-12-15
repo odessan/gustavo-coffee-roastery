@@ -10,7 +10,6 @@ import { useBack, useContact, useNav, usePageFocus, useScrollCatchUp, useServerD
 
 const NAV: { to: string; label: string; section: Section }[] = [
   { to: '/shop', label: 'Shop', section: 'shop' },
-  { to: '/subscribe', label: 'Subscribe', section: 'subscribe' },
   { to: '/learn/brew/v60', label: 'Learn', section: 'learn' },
   { to: '/about', label: 'About', section: 'about' },
   { to: '/wholesale', label: 'Wholesale', section: 'wholesale' },
@@ -41,14 +40,12 @@ const FOOTER = [
     title: 'Shop',
     links: [
       { to: '/shop', label: 'All coffee' },
-      { to: '/subscribe', label: 'Subscriptions' },
     ],
   },
   {
     title: 'Learn',
     links: [
       { to: '/learn/brew/v60', label: 'Brewing guides' },
-      { to: '/journal', label: 'Journal' },
       { to: '/find', label: 'Find your coffee' },
     ],
   },
@@ -129,14 +126,14 @@ export function SiteLayout() {
         Skip to content
       </a>
       {serverDown ? (
-        <div role="alert" className="flex flex-wrap items-center justify-center gap-x-4 bg-cherry px-4 py-1.5 text-center text-sm text-paper">
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-x-4 bg-destructive px-4 py-1.5 text-center text-sm text-stone">
           <span>We can’t load our coffees right now. Check your connection, then try again.</span>
           <button type="button" onClick={() => location.reload()} className="min-h-11 font-semibold underline underline-offset-3">
             Try again
           </button>
         </div>
       ) : (
-        <p className="label border-b bg-deep py-2.5 text-center text-crema">Roasting &amp; shipping {contact.days}</p>
+        <p className="label border-b bg-deep py-2.5 text-center text-ink-2">Roasting &amp; shipping {contact.days}</p>
       )}
 
       <div className="relative flex flex-1 flex-col">
@@ -245,7 +242,7 @@ export function SiteLayout() {
               <img
                 src="/images/logo.webp"
                 alt="Gustavo Coffee Roastery"
-                className="logo h-[26px] w-fit md:h-[30px]"
+                className="logo h-[26px] w-auto self-start md:h-[30px]"
               />
               <p className="leading-[1.6]">
                 {contact.email}
@@ -259,7 +256,7 @@ export function SiteLayout() {
               <nav key={group.title} aria-label={group.title} className="flex flex-col gap-1 md:gap-3">
                 <span className="label text-ink/55">{group.title}</span>
                 {group.links.map((l) => (
-                  <Link key={l.label} to={l.to} className="flex min-h-11 items-center text-ink/90 hover:text-ink md:min-h-0">
+                  <Link key={l.label} to={l.to} className="flex min-h-11 items-center text-ink/90 hover:text-ink md:pointer-fine:min-h-0">
                     {l.label}
                   </Link>
                 ))}

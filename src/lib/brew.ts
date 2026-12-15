@@ -1,6 +1,16 @@
 import type { BrewMethod, BrewRecipe } from '@/types'
 
-export const BREW_METHODS = ['V60', 'Kalita', 'AeroPress', 'Espresso', 'French press', 'Moka pot', 'Cold brew', 'Drip machine']
+export const BREW_METHODS = ['V60', 'Kalita', 'Drip machine', 'Espresso', 'Moka pot', 'French press', 'Cold brew']
+
+export const METHOD_GRIND: Record<string, 'Coarse' | 'Medium' | 'Fine'> = {
+  V60: 'Medium',
+  Kalita: 'Medium',
+  Espresso: 'Fine',
+  'French press': 'Coarse',
+  'Moka pot': 'Fine',
+  'Cold brew': 'Coarse',
+  'Drip machine': 'Medium',
+}
 
 export const RECIPE_METHODS: BrewMethod[] = ['V60', 'Kalita', 'AeroPress']
 

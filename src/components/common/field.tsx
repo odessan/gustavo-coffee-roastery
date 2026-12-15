@@ -14,7 +14,7 @@ export function Field({ label, error, className, ...props }: { label: string; er
         {...props}
       />
       {error && (
-        <span id={id} className="flex items-center gap-1.5 font-normal text-cherry">
+        <span id={id} className="flex items-center gap-1.5 font-normal text-destructive">
           <TriangleAlert aria-hidden className="size-4 shrink-0" />
           {error}
         </span>
