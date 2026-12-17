@@ -196,8 +196,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
     ['slug', 'Web address', slugTaken, 'f-slug'],
     ['category', 'Category', !f.category, 'f-cat'],
     ['desc', 'Description', !f.description.trim(), 'f-desc'],
-    ['region', 'Region', !f.region.trim(), 'f-region'],
-    ['process', 'Processing method', !f.base, 'f-proc'],
+    ['process', 'Processing method', !f.base && (f.coferment || f.infused), 'f-proc'],
     ['roast', 'Roast level', !f.roast, 'f-roast'],
     ['notes', 'At least one tasting note', !f.notes.length, 'note-in'],
     ['fams', 'Flavour family', !f.flavorFamilies.length, 'f-fam'],
@@ -205,7 +204,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
     ['image', 'Main image: the label', !f.image, 'f-img'],
   ]
   const goesLive = (mode: Mode) => mode === 'publish' || (mode === 'save' && f.status === 'live')
-  const checks = (mode: Mode) => required.filter(([key, , bad]) => bad && (mode === 'publish' || key === 'name' || key === 'slug' || (key === 'price' && goesLive(mode))))
+  const checks = (mode: Mode) => required.filter(([key, , bad]) => bad && (mode === 'publish' || key === 'name' || key === 'slug' || key === 'process' || (key === 'price' && goesLive(mode))))
   const missing = tried ? checks(tried) : []
   const err = (key: string) => missing.some(([k]) => k === key)
 
@@ -356,10 +355,10 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
         <h2 id="s2" className="text-2xl">
           Origin
         </h2>
-        <p className="text-[13px] text-ash">Name the region, not only the country: Kerinci, Gedeo, Central Aceh.</p>
+        <p className="text-[13px] text-ash">Name the region, not only the country: Kerinci, Gedeo, Central Aceh. For a blend, leave these empty.</p>
       </div>
       <div className="grid gap-5 @min-[540px]:grid-cols-3">
-        <Fl label={<>Country{req}</>}>
+        <Fl label={<>Country{optional}</>}>
           <input type="text" list="countries" value={f.country} onChange={(e) => up({ country: e.target.value })} className={field} />
           <datalist id="countries">
             {COUNTRIES.map((c) => (
@@ -367,8 +366,8 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
             ))}
           </datalist>
         </Fl>
-        <Fl label={<>Region{req}</>} error={errorFor('region', 'Name the region.')}>
-          <input id="f-region" type="text" placeholder="e.g. Kerinci" value={f.region} onChange={(e) => up({ region: e.target.value })} className={field} {...invalid('region')} />
+        <Fl label={<>Region{optional}</>}>
+          <input id="f-region" type="text" placeholder="e.g. Kerinci" value={f.region} onChange={(e) => up({ region: e.target.value })} className={field} />
         </Fl>
         <Fl label={<>Altitude{optional}</>}>
           <input type="text" placeholder="[MASL]" value={f.altitude} onChange={(e) => up({ altitude: e.target.value })} className={field} />
@@ -395,16 +394,16 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
       </h2>
       <div className="flex flex-col gap-3">
         <span id="proc-l" className="text-sm font-semibold">
-          Processing method{req}
+          Processing method{optional}
         </span>
         <div id="f-proc" tabIndex={-1} role="group" aria-labelledby="proc-l" aria-describedby={err('process') ? 'e-process' : undefined} className="flex flex-wrap gap-2">
           {BASES.map((b) => (
-            <button key={b} type="button" aria-pressed={f.base === b} onClick={() => up({ base: b })} className={pillBtn}>
+            <button key={b} type="button" aria-pressed={f.base === b} onClick={() => up({ base: f.base === b ? '' : b })} className={pillBtn}>
               {b}
             </button>
           ))}
         </div>
-        {errorFor('process', 'Pick how it was processed.')}
+        {errorFor('process', 'Pick a method, or untick Co-ferment and Infused.')}
         <div role="group" aria-label="Extra steps" className="flex flex-wrap gap-x-4">
           {(
             [
@@ -420,7 +419,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
         </div>
         <div role="status" className="flex items-center gap-3 rounded-[4px] bg-stone px-4 py-3">
           <span className="text-sm text-ink-2">On the label</span>
-          <span className="font-mono text-sm font-medium">{process || '[Process]'}</span>
+          <span className="font-mono text-sm font-medium">{process || (f.coferment || f.infused ? '[Pick a method]' : 'Not shown')}</span>
         </div>
       </div>
       <div className="flex flex-col gap-3">
@@ -716,7 +715,7 @@ function ProductForm({ product, products }: { product?: AdminProduct; products: 
           <span className="flex aspect-square w-full items-center justify-center border-b border-dashed border-line-strong bg-sand font-mono text-[13px] text-ink-2">[Label image needed]</span>
         )}
         <div className="flex flex-col gap-1.5 p-4.5">
-          <span className="label">{[f.region, f.country].filter(Boolean).join(', ') || '[Origin]'}</span>
+          <span className="label">{[f.region, f.country].filter(Boolean).join(', ') || 'Origin: Not shown'}</span>
           <span className="font-heading text-2xl leading-[1.15] font-semibold tracking-tight">{f.name || 'New coffee'}</span>
           <span className="text-sm text-ink-2">{f.notes.join(', ') || '[Tasting notes]'}</span>
           <span className="text-[13px] text-ash">Process: {process || '[Process]'}</span>
