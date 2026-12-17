@@ -52,10 +52,10 @@ export function ProductCard({ coffee, size: shownSize }: { coffee: Coffee; size?
   }
 
   return (
-    <article className="group @container relative flex w-full min-w-0 flex-col pt-[26%]">
+    <article className="group @container relative flex w-full min-w-0 flex-col pt-[18%]">
       <div className="flex flex-1 flex-col rounded-xl border border-line bg-paper transition-colors duration-300 ease-out group-hover:border-cherry/50 group-has-[:focus-visible]:border-cherry/50 motion-reduce:transition-none">
         <div
-          className="stage relative aspect-square rounded-t-xl @[300px]:aspect-[5/4]"
+          className="stage relative aspect-[5/4] rounded-t-xl @[300px]:aspect-[3/2]"
           style={spillFor(coffee.flavorFamilies)}
           onPointerMove={tilt}
           onPointerLeave={() => bag.current && (bag.current.style.transform = '')}
@@ -65,7 +65,7 @@ export function ProductCard({ coffee, size: shownSize }: { coffee: Coffee; size?
             label={coffee.image}
             alt={`${coffee.name} coffee label`}
             style={{ viewTransitionName: travelling ? 'coffee-label' : 'none' }}
-            className="absolute bottom-[6%] left-[16%] w-[68%] drop-shadow-[0_14px_12px_rgb(0_0_0/0.65)] transition-transform duration-500 ease-out motion-reduce:transition-none @[300px]:left-[20%] @[300px]:w-[60%]"
+            className="absolute bottom-[6%] left-[23%] w-[54%] drop-shadow-[0_14px_12px_rgb(0_0_0/0.65)] transition-transform duration-500 ease-out motion-reduce:transition-none @[300px]:left-[27%] @[300px]:w-[46%]"
           />
           {(coffee.soldOut || coffee.isNew) && (
             <span

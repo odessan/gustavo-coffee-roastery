@@ -356,9 +356,9 @@ export function ShopPage() {
           ) : !shown ? (
             <div aria-busy="true" aria-label="Loading coffees" className={GRID}>
               {Array.from({ length: 6 }, (_, i) => (
-                <div key={i} className="pt-[26%]">
+                <div key={i} className="pt-[18%]">
                   <div className="flex flex-col overflow-hidden rounded-xl border border-line bg-paper">
-                    <Skeleton className="aspect-square rounded-none bg-sand md:aspect-[5/4]" />
+                    <Skeleton className="aspect-[5/4] rounded-none bg-sand md:aspect-[3/2]" />
                     <div className="flex flex-col gap-2.5 p-3 md:p-5">
                       <Skeleton className="h-2.5 w-1/2 bg-sand" />
                       <Skeleton className="h-4 w-4/5 bg-sand md:h-5" />
