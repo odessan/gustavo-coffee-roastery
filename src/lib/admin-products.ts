@@ -2,7 +2,7 @@ import type { AdminCategory, AdminProduct, ProductStatus, Size } from '@/types'
 
 export const SIZES: Size[] = ['100g', '200g', '500g', '1kg']
 
-export const BASES = ['Washed', 'Fullwashed', 'Natural', 'Classic natural', 'Honey', 'Anaerobic natural']
+export const BASES = ['Washed', 'Fullwashed', 'Natural', 'Classic natural', 'Honey', 'Anaerobic natural', 'Carbonic maceration natural', 'Carbonic maceration washed', 'Hermetically sealed natural']
 
 export const ROASTS = ['Light', 'Light to medium', 'Medium', 'Medium to dark', 'Dark']
 export const ROAST_SHORT = ['Light', 'Light–med', 'Medium', 'Med–dark', 'Dark']

@@ -13,7 +13,7 @@ import { ROASTERS_CHOICE } from '@/lib/subscription'
 import { useMedia } from '@/lib/use-media'
 import type { Coffee, FlavorFamily } from '@/types'
 
-const originOf = (c: Coffee) => (c.country === 'Indonesia' ? c.region : c.country)
+const originOf = (c: Coffee) => (c.country === 'Indonesia' ? c.region || c.country : c.country)
 
 const toggled = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
@@ -109,7 +109,7 @@ function PickerBody({
   const q = query.trim().toLowerCase()
   const filtering = !!(q || flavors.length || origins.length)
   const shown = coffees.filter((c) => matches(c, q, flavors, origins))
-  const allOrigins = [...new Set(coffees.map(originOf))]
+  const allOrigins = [...new Set(coffees.map(originOf).filter(Boolean))]
   const familiesOnShelf = FLAVORS.filter((f) => coffees.some((c) => c.flavorFamilies.includes(f.family)))
   const flavorCount = (f: FlavorFamily) => coffees.filter((c) => matches(c, q, [f], origins)).length
   const originCount = (o: string) => coffees.filter((c) => matches(c, q, flavors, [o])).length
@@ -327,7 +327,7 @@ function CoffeeCard({ coffee: c, selected, onPick }: { coffee: Coffee; selected:
           {selected && <span className="sr-only">, in your plan</span>}
         </span>
         <span className="label leading-snug text-ink-2">
-          {originOf(c)}, {c.process}
+          {[originOf(c), c.process].filter(Boolean).join(', ')}
         </span>
         <span className="text-[14px] leading-snug text-ink-2">{c.notes.join(', ')}</span>
         <span className="flex flex-wrap gap-1.5 pt-1">

@@ -19,7 +19,7 @@ import { RECIPE_FIELDS, RECIPE_METHODS } from '@/lib/brew'
 import { FLAVORS, PROFILE_AXES } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { useContact, useServerDown } from '@/lib/nav'
-import { GRINDS, cartLimit, itemLabel, sizeLabel, startSize } from '@/lib/options'
+import { GRINDS, cartLimit, itemLabel, placeOf, sizeLabel, startSize } from '@/lib/options'
 import { PREVIEW } from '@/lib/preview'
 import { termsIn } from '@/lib/processes'
 import { cn } from '@/lib/utils'
@@ -153,9 +153,9 @@ function Product({ coffee: c, related, picked }: { coffee: Coffee; related: Rela
             </nav>
             <h1 className="name-display">{c.name}</h1>
             <p className="text-[15px] text-ink-2 md:text-base">
-              {c.region}, {c.country}
+              {placeOf(c)}
               {(c.soldOut || c.isNew) && (
-                <span className="ml-3 rounded-md bg-ink/12 px-2 py-1 text-[13px] font-medium text-ink">
+                <span className={cn('rounded-md bg-ink/12 px-2 py-1 text-[13px] font-medium text-ink', placeOf(c) && 'ml-3')}>
                   {c.soldOut ? 'Sold out' : 'New release'}
                 </span>
               )}
@@ -336,7 +336,7 @@ function Product({ coffee: c, related, picked }: { coffee: Coffee; related: Rela
         <Recipe coffee={c} />
       </section>
 
-      {PREVIEW && (
+      {PREVIEW && c.region && (
         <section
           className={`${wrap} grid items-center gap-[22px] pt-18 md:grid-cols-2 md:gap-[clamp(28px,5vw,80px)] md:pt-[clamp(80px,9vw,144px)]`}
         >
@@ -400,7 +400,7 @@ function Gallery({ coffee: c }: { coffee: Coffee }) {
       key="label"
       closeUp
       src={c.image}
-      alt={`${c.name} label: ${c.notes.join(', ')}; ${c.region}, ${c.country}`}
+      alt={`${c.name} label: ${[c.notes.join(', '), placeOf(c)].filter(Boolean).join('; ')}`}
       families={c.flavorFamilies}
     />,
     <span key="beans" className="grain block size-full md:rounded-lg">
@@ -453,7 +453,7 @@ function LotCard({ coffee: c }: { coffee: Coffee }) {
     ['Variety', c.variety],
     [
       'Process',
-      <div key="process" className="flex flex-col gap-3">
+      c.process && <div key="process" className="flex flex-col gap-3">
         <button
           type="button"
           aria-expanded={explain}

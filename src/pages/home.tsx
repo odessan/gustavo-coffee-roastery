@@ -11,7 +11,7 @@ import { BREW_METHODS, METHOD_GRIND, slugify } from '@/lib/brew'
 import { flavorsIn, spillFor } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { useContact } from '@/lib/nav'
-import { originOf, sizeLabel, startSize } from '@/lib/options'
+import { originOf, placeOf, sizeLabel, startSize } from '@/lib/options'
 import { PREVIEW } from '@/lib/preview'
 import { cn } from '@/lib/utils'
 import type { Coffee } from '@/types'
@@ -154,7 +154,7 @@ function Hero({ coffees }: { coffees: Coffee[] }) {
           {c && (
             <dl className={cn(DETAILS, 'mt-5 border-b border-line lg:contents')}>
               <Fact side="right" term="Tastes like" value={c.notes.join(', ')} className="lg:row-start-1" />
-              <Fact side="left" term="Grown in" value={`${c.region}, ${c.country}`} className="lg:row-start-1" />
+              <Fact side="left" term="Grown in" value={placeOf(c)} className="lg:row-start-1" />
               <Fact side="right" term="Process" value={c.process} className="lg:row-start-2" />
               <Fact side="left" term="Altitude" value={c.altitude} className="lg:row-start-2" />
             </dl>
@@ -273,9 +273,12 @@ function BrewMethods() {
 function Origins({ coffees }: { coffees: Coffee[] }) {
   const regions = new Map<string, Coffee[]>()
   for (const c of [...coffees].sort((a, b) => Number(a.country !== 'Indonesia') - Number(b.country !== 'Indonesia'))) {
-    const key = c.country === 'Indonesia' ? c.region : `${c.region}, ${c.country}`
+    if (!c.country) continue
+    const key = c.country === 'Indonesia' ? c.region || c.country : placeOf(c)
     regions.set(key, [...(regions.get(key) ?? []), c])
   }
+
+  const guests = [...regions.values()].filter(([c]) => c.country !== 'Indonesia').length
 
   return (
     <section className="room text-ink">
@@ -306,10 +309,10 @@ function Origins({ coffees }: { coffees: Coffee[] }) {
               >
                 <span className="flex flex-col gap-1">
                   <span className="font-heading text-xl font-semibold md:text-[22px]">
-                    {list[0].country === 'Indonesia' ? region : `And one guest: ${region}`}
+                    {guests === 1 && list[0].country !== 'Indonesia' ? `And one guest: ${region}` : region}
                   </span>
                   <span className="text-sm text-ink/80">
-                    {list.map((c) => c.name).join(', ')}, {list[0].altitude}
+                    {[...list.map((c) => c.name), list.every((c) => c.altitude === list[0].altitude) && list[0].altitude].filter(Boolean).join(', ')}
                   </span>
                 </span>
               </Link>

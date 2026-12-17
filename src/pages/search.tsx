@@ -6,7 +6,7 @@ import { BREW_METHODS, METHOD_GRIND, slugify } from '@/lib/brew'
 import { FLAVORS } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { useBack } from '@/lib/nav'
-import { sizeLabel } from '@/lib/options'
+import { placeOf, sizeLabel } from '@/lib/options'
 import { PROCESS_TERMS, termsIn } from '@/lib/processes'
 import type { Coffee, SearchResults } from '@/types'
 
@@ -44,7 +44,7 @@ const PAGES = [
 
 const matchedField = (c: Coffee, q: string) => {
   const notes = c.notes.join(', ')
-  return [notes, `${c.region}, ${c.country}`, c.process, c.variety].find((f) => searchWords(q).some((w) => has(f, w))) ?? notes
+  return [notes, placeOf(c), c.process, c.variety].find((f) => searchWords(q).some((w) => has(f, w))) ?? notes
 }
 
 const has = (text: string, q: string) => searchWords(q).every((w) => text.toLowerCase().includes(w))

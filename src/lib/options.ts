@@ -21,7 +21,9 @@ export const compareSize = (c: Coffee): Size => (c.offers['200g'] && (c.soldOut 
 export const comparePrice = (c: Coffee) => priceOf(c, compareSize(c))
 export const pricePerGram = (c: Coffee) => comparePrice(c) / GRAMS[compareSize(c)]
 
-export const originOf = (c: Coffee) => (c.country === 'Indonesia' ? c.region.split(',').at(-1)!.trim() : c.country)
+export const placeOf = (c: Coffee) => [c.region, c.country].filter(Boolean).join(', ')
+
+export const originOf = (c: Coffee) => (c.country === 'Indonesia' ? c.region.split(',').at(-1)!.trim() || c.country : c.country)
 
 export function cartLimit(lines: CartLine[], c: Coffee, size: Size, grind: Grind) {
   const bags = lines.filter((l) => l.slug === c.slug && l.size === size)

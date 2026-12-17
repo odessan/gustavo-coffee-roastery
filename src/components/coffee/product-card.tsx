@@ -8,7 +8,7 @@ import { SizePicker } from '@/components/coffee/size-picker'
 import { ROASTS } from '@/lib/admin-products'
 import { spillFor } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
-import { cartLimit, sizeLabel, startSize } from '@/lib/options'
+import { cartLimit, placeOf, sizeLabel, startSize } from '@/lib/options'
 import { cn } from '@/lib/utils'
 import type { Coffee, Size } from '@/types'
 
@@ -96,7 +96,7 @@ export function ProductCard({ coffee, size: shownSize }: { coffee: Coffee; size?
             </p>
           )}
           <p className="mt-1 text-[13px] max-md:hidden text-ink-2">
-            {coffee.region}, {coffee.country}
+            {placeOf(coffee)}
           </p>
 
           <LotList coffee={coffee} className="mt-3.5 hidden @[300px]:grid" />

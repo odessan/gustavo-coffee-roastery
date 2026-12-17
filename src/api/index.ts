@@ -128,14 +128,14 @@ export async function getRelatedCoffees(slug: string, limit = 4): Promise<Relate
   if (!self) return []
   const distinctive = (c: Coffee) => termsIn(c.process).map((t) => t.term).filter((t) => t !== 'Natural')
   const rules: ((c: Coffee) => string | undefined)[] = [
-    (c) => (c.process === self.process ? 'Same process' : undefined),
+    (c) => (self.process && c.process === self.process ? 'Same process' : undefined),
     (c) => {
       const term = distinctive(self).find((t) => distinctive(c).includes(t))
       return term && `Also ${term.toLowerCase()}`
     },
     (c) => (c.flavorFamilies.some((f) => self.flavorFamilies.includes(f)) ? 'Similar flavour' : undefined),
-    (c) => (c.region === self.region ? `Also from ${c.region}` : undefined),
-    (c) => (c.country === self.country ? `Also from ${c.country}` : undefined),
+    (c) => (self.region && c.region === self.region ? `Also from ${c.region}` : undefined),
+    (c) => (self.country && c.country === self.country ? `Also from ${c.country}` : undefined),
   ]
   return coffees
     .filter((c) => c.slug !== slug)

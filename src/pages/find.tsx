@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { FLAVORS, flavorsIn } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { useContact } from '@/lib/nav'
-import { sizeLabel } from '@/lib/options'
+import { placeOf, sizeLabel } from '@/lib/options'
 import type { Coffee, FlavorFamily, RoastCategory } from '@/types'
 
 
@@ -154,7 +154,7 @@ export function FindPage() {
                   />
                   <div className="flex min-w-0 flex-col gap-1.5 md:gap-2">
                     <span className="label">
-                      {c.region}, {c.country}
+                      {placeOf(c)}
                     </span>
                     <span className="font-heading text-lg leading-tight font-semibold md:text-[21px]">{c.name}</span>
                     <span className="text-[13px] leading-[1.45] text-ink-2 md:text-[15px] md:leading-normal">

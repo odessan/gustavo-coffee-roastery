@@ -10,7 +10,7 @@ import { BlankLotCard } from '@/components/subscription/plan-fields'
 import { Button } from '@/components/ui/button'
 import { spillFor } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
-import { sizeLabel } from '@/lib/options'
+import { placeOf, sizeLabel } from '@/lib/options'
 import { FREQUENCIES, ROASTERS_CHOICE, dayKey, deliveryDates, formatDay, nextShipDay } from '@/lib/subscription'
 import type { Coffee, Frequency } from '@/types'
 
@@ -341,7 +341,7 @@ function SubscribeCard({
         {coffee && (
           <>
             <p className="mt-1 text-[13px] text-ink-2">
-              {coffee.region}, {coffee.country}
+              {placeOf(coffee)}
             </p>
             <LotList coffee={coffee} className="mt-3.5" />
           </>

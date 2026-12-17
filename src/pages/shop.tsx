@@ -38,7 +38,7 @@ function knownOnly(p: URLSearchParams, coffees: Coffee[], categories: ShopCatego
   const allowed: Record<string, string[]> = {
     category: categories.flatMap((c) => c.id ?? []),
     flavor: FLAVORS.map((f) => f.family),
-    origin: coffees.map(originOf),
+    origin: coffees.map(originOf).filter(Boolean),
     process: PROCESSES,
     sort: SORTS.map((s) => s.id),
   }
@@ -141,7 +141,7 @@ export function ShopPage() {
   const clearFilters = () => update((p) => ['category', 'min', 'max', ...MULTI].forEach((k) => p.delete(k)))
 
   const shown = coffees && applyFilters(coffees, params)
-  const origins = [...new Set((coffees ?? []).map(originOf))]
+  const origins = [...new Set((coffees ?? []).map(originOf).filter(Boolean))]
   const category = params.get('category')
   const current = categories.find((c) => c.id && c.id === category) ?? ALL
 
@@ -228,7 +228,7 @@ export function ShopPage() {
             ) : (
               <>
                 {coffees!.length} coffees, {coffees!.filter((c) => c.country === 'Indonesia').length} of them Indonesian.
-                Every one roasted light to medium<span className="hidden md:inline">, to keep its origin up front</span>.
+                Filter coffees are roasted light to medium<span className="hidden md:inline">, to keep their origin up front</span>.
               </>
             )}
           </p>
