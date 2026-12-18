@@ -13,9 +13,12 @@ import type {
   Coffee,
   Customer,
   HelpTopic,
+  OwnReview,
   PlacedOrder,
   TrackedOrder,
   RelatedCoffee,
+  Review,
+  ReviewInput,
   SavedAddress,
   ShopEvent,
   SearchResults,
@@ -270,6 +273,18 @@ export async function resendVerification(): Promise<void> {
 
 export async function getOrders(): Promise<PlacedOrder[]> {
   return orMissing<PlacedOrder[], PlacedOrder[]>('/api/account/orders', 401, [])
+}
+
+export async function getReviews(slug: string): Promise<Review[]> {
+  return http<Review[]>(`/api/reviews/${encodeURIComponent(slug)}`).catch(() => [])
+}
+
+export async function getMyReviews(): Promise<OwnReview[]> {
+  return http('/api/account/reviews')
+}
+
+export async function sendReview(review: ReviewInput): Promise<OwnReview> {
+  return http('/api/account/reviews', 'POST', review)
 }
 
 export async function getSavedAddresses(): Promise<SavedAddress[]> {

@@ -5,6 +5,7 @@ import { ensureIndexes } from '../models/index.ts';
 import { allCategories, lists } from '../models/list.ts';
 import { orders } from '../models/order.ts';
 import { allProducts, liveProducts, products } from '../models/product.ts';
+import { reviews } from '../models/review.ts';
 import { stock, stockHistory } from '../models/stock.ts';
 import { Problem } from '../utils/problem.ts';
 import { checkProduct } from '../validators/product.ts';
@@ -56,6 +57,7 @@ export async function updateProduct(slug: string, p: AdminProduct) {
   const old = await products.findOne({ slug });
   if (!old) throw new Problem('That coffee no longer exists. Reload the page.', 404);
   await products.replaceOne({ _id: old._id }, { ...p, position: old.position });
+  if (p.slug !== slug) await reviews.updateMany({ slug }, { $set: { slug: p.slug } });
   return allProducts();
 }
 

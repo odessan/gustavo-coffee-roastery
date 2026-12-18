@@ -148,6 +148,33 @@ export interface AdminInquiry extends WholesaleInquiry {
   at: string
 }
 
+export interface ReviewInput {
+  slug: string
+  rating: number
+  text: string
+}
+
+export interface OwnReview extends ReviewInput {
+  live: boolean
+}
+
+export interface Review {
+  id: string
+  name: string
+  rating: number
+  text: string
+  at: string
+}
+
+export type ReviewStatus = 'waiting' | 'live' | 'hidden'
+
+export interface AdminReview extends Review {
+  slug: string
+  coffee: string
+  order: string
+  status: ReviewStatus
+}
+
 export interface Customer {
   name: string
   email: string

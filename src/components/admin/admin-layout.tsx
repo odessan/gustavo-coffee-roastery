@@ -24,6 +24,7 @@ import {
   Package,
   ReceiptText,
   SlidersHorizontal,
+  Star,
   Store,
   Tag,
   X,
@@ -154,6 +155,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
     label: 'Sales',
     items: [
       { to: '/orders', label: 'Orders', icon: ReceiptText },
+      { to: '/reviews', label: 'Reviews', icon: Star },
       { to: '/wholesale', label: 'Wholesale', icon: Handshake },
     ],
   },
@@ -303,10 +305,11 @@ function TabBar({ moreOpen, onMore }: { moreOpen: boolean; onMore: () => void })
   )
 }
 
-const MORE_PATHS = ['/categories', '/wholesale', '/events', '/settings']
+const MORE_PATHS = ['/categories', '/reviews', '/wholesale', '/events', '/settings']
 
 const moreLinks: Item[] = [
   { to: '/categories', label: 'Categories', icon: Tag },
+  { to: '/reviews', label: 'Reviews', icon: Star },
   { to: '/wholesale', label: 'Wholesale', icon: Handshake },
   { to: '/events', label: 'Events', icon: CalendarDays },
   { to: '/settings', label: 'Settings', icon: SlidersHorizontal },

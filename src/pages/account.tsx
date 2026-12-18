@@ -20,6 +20,7 @@ import { toast } from 'sonner'
 import { useCart } from '@/cart/cart-context'
 import { ProductCard } from '@/components/coffee/product-card'
 import { Field } from '@/components/common/field'
+import { OrderReviews } from '@/components/order/order-reviews'
 import { OrderView } from '@/components/order/order-view'
 import { Empty } from '@/components/common/empty'
 import { Button } from '@/components/ui/button'
@@ -616,6 +617,11 @@ function Orders() {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <span className="mr-auto font-mono text-[15px]">{formatIDR(o.total)}</span>
               {details(o.id)}
+              {o.status === 'delivered' && (
+                <Link to={`?order=${o.id}#reviews`} aria-describedby={`order-${o.id}`} className="flex min-h-11 items-center font-medium link">
+                  Review
+                </Link>
+              )}
               <button
                 type="button"
                 aria-describedby={`order-${o.id}`}
@@ -695,6 +701,8 @@ function AccountOrder({ id }: { id: string }) {
           </h1>
         </header>
       }
-    />
+    >
+      {order.status === 'delivered' && <OrderReviews lines={order.lines} />}
+    </OrderView>
   )
 }

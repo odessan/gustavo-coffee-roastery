@@ -11,6 +11,7 @@ import { StickyBar } from '@/components/common/sticky-bar'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { CoffeeReviews } from '@/components/coffee/coffee-reviews'
 import { LabelStage } from '@/components/coffee/label-stage'
 import { ProductCard } from '@/components/coffee/product-card'
 import { SizePicker } from '@/components/coffee/size-picker'
@@ -335,13 +336,7 @@ function Product({ coffee: c, related, picked }: { coffee: Coffee; related: Rela
         <Recipe coffee={c} />
       </section>
 
-      {PREVIEW && <section id="reviews" className={`${wrap} flex scroll-mt-20 flex-col gap-5 pt-18 md:pt-[clamp(80px,9vw,144px)]`}>
-        <span className="label">Reviews</span>
-        <div className="flex flex-col gap-2 rounded-lg border border-dashed border-line-strong p-5 md:max-w-[560px]">
-          <span className="font-heading text-lg font-semibold">No reviews yet</span>
-          <span className="text-sm leading-normal text-ink-2">Reviews will show here once they open.</span>
-        </div>
-      </section>}
+      <CoffeeReviews slug={c.slug} className={`${wrap} flex scroll-mt-20 flex-col gap-6 pt-18 md:pt-[clamp(80px,9vw,144px)]`} />
 
       {related.length > 0 && (
         <section className="flex flex-col gap-6 pt-12 pb-10 md:mx-auto md:max-w-[1360px] md:gap-10 md:px-14 md:pt-[clamp(80px,9vw,144px)] md:pb-0">

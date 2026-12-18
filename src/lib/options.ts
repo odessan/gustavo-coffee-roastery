@@ -48,3 +48,5 @@ export const ORDER_STEPS: { status: OrderStatus; label: string; detail: string }
 
 export const orderStatusLabel = (s: OrderStatus) =>
   ORDER_STEPS.find((x) => x.status === s)?.label ?? (s === 'pending' ? 'Awaiting payment' : 'Cancelled')
+
+export const REVIEW_MAX = 600

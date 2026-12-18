@@ -39,6 +39,7 @@ export const adminRouter = createBrowserRouter([
           { path: 'events', lazy: page(() => import('@/pages/admin/events'), 'AdminEventsPage'), handle: admin('Events') },
           { path: 'events/new', lazy: eventForm, handle: admin('Add event', true) },
           { path: 'events/:slug', lazy: eventForm, handle: admin('Edit event', true) },
+          { path: 'reviews', lazy: page(() => import('@/pages/admin/reviews'), 'ReviewsPage'), handle: admin('Reviews') },
           { path: 'wholesale', lazy: page(() => import('@/pages/admin/wholesale'), 'WholesaleInquiriesPage'), handle: admin('Wholesale') },
           { path: 'settings', lazy: page(() => import('@/pages/admin/settings'), 'SettingsPage'), handle: admin('Settings') },
           {

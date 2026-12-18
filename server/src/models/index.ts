@@ -7,6 +7,7 @@ import { limits } from './limit.ts';
 import { counters, orderNumber, orders } from './order.ts';
 import { products } from './product.ts';
 import { resets } from './reset.ts';
+import { reviews } from './review.ts';
 import { stock } from './stock.ts';
 
 export async function ensureIndexes() {
@@ -24,6 +25,8 @@ export async function ensureIndexes() {
     inquiries.createIndex({ at: -1 }),
     events.createIndex({ slug: 1 }, { unique: true }),
     eventPhotos.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    reviews.createIndex({ account: 1, slug: 1 }, { unique: true }),
+    reviews.createIndex({ slug: 1, status: 1, at: -1 }),
     resets.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     limits.createIndex({ until: 1 }, { expireAfterSeconds: 0 }),
     shippingCache.createIndex({ until: 1 }, { expireAfterSeconds: 0 }),
