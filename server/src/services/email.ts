@@ -13,8 +13,8 @@ type Mail = { to: string; name?: string; subject: string; html: string; link: st
 const NOT_DELIVERABLE = /@(example\.(com|net|org)|[^@\s]+\.test)$/i;
 
 const C = { page: '#f3f1ec', card: '#fbfaf7', line: '#d9d4ca', ink: '#171512', ink2: '#4b463e', ash: '#6e685e', cherry: '#8c2a1b' };
-const SANS = "'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif";
-const HEADING = "'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif";
+const SANS = "'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif";
+const HEADING = "'Neue Haas Grotesk Display Pro', 'Helvetica Neue', Helvetica, Arial, sans-serif";
 
 export async function send(mail: Mail, fromName: string) {
   const key = process.env.BREVO_API_KEY;

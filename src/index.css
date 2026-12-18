@@ -2,6 +2,19 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@font-face {
+  font-family: "Neue Haas Grotesk Display";
+  src: url("./fonts/neue-haas-display-roman.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Neue Haas Grotesk Display";
+  src: url("./fonts/neue-haas-display-medium.woff2") format("woff2");
+  font-weight: 500 700;
+  font-display: swap;
+}
+
 @theme {
   --color-flavor-fruity: #f2c9b4;
   --color-flavor-floral: #dcd2ea;
@@ -10,9 +23,10 @@
   --color-flavor-clean: #cbdfd4;
   --color-flavor-bold: #e0d2bf;
 
-  --font-sans: "Instrument Sans", system-ui, sans-serif;
-  --font-heading: "Bricolage Grotesque Variable", "Instrument Sans", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-sans: "Barlow", system-ui, sans-serif;
+  --font-heading: "Neue Haas Grotesk Display", "Barlow", sans-serif;
+  --font-mono: "Barlow", system-ui, sans-serif;
+  --font-mono--font-feature-settings: "tnum";
 
   --shadow-panel: -12px 0 40px rgb(0 0 0 / 0.45);
 
@@ -219,6 +233,9 @@
   }
   h1, h2, h3 {
     @apply font-heading font-semibold tracking-tight;
+  }
+  h1, h2, h3, .font-heading {
+    word-spacing: 0.08em;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;

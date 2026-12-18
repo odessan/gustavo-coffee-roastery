@@ -16,7 +16,7 @@ Front end for the redesigned [gustavocoffeeroastery.com](https://gustavocoffeero
 | Components | [shadcn/ui](https://ui.shadcn.com) on [Radix UI](https://www.radix-ui.com) | Radix 1.7 |
 | Icons | [Lucide](https://lucide.dev) | 1.55 |
 | Toasts | [Sonner](https://sonner.emilkowal.ski) | 2.0 |
-| Fonts | [Fontsource](https://fontsource.org), self-hosted: Bricolage Grotesque, Instrument Sans, IBM Plex Mono | 5.3 |
+| Fonts | [Fontsource](https://fontsource.org), self-hosted: Barlow. Neue Haas Grotesk Display is served from `src/fonts/` and needs a web licence | 5.3 |
 | Linting | [Oxlint](https://oxc.rs/docs/guide/usage/linter) | 1.87 |
 
 Versions are the ones installed from `package-lock.json`.
