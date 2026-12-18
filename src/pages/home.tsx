@@ -10,7 +10,7 @@ import { OriginMap } from '@/components/common/origin-map'
 import { BREW_METHODS, METHOD_GRIND, slugify } from '@/lib/brew'
 import { flavorsIn } from '@/lib/flavors'
 import { useContact } from '@/lib/nav'
-import { originOf, placeOf } from '@/lib/options'
+import { originOf } from '@/lib/options'
 import { PREVIEW } from '@/lib/preview'
 import type { Coffee } from '@/types'
 
@@ -166,14 +166,10 @@ function BrewMethods() {
 }
 
 function Origins({ coffees }: { coffees: Coffee[] }) {
-  const regions = new Map<string, Coffee[]>()
-  for (const c of [...coffees].sort((a, b) => Number(a.country !== 'Indonesia') - Number(b.country !== 'Indonesia'))) {
-    if (!c.country) continue
-    const key = c.country === 'Indonesia' ? c.region || c.country : placeOf(c)
-    regions.set(key, [...(regions.get(key) ?? []), c])
-  }
-
-  const guests = [...regions.values()].filter(([c]) => c.country !== 'Indonesia').length
+  const places = (list: Coffee[]) => [...new Set(list.map(originOf))]
+  const regions = places(coffees.filter((c) => c.country === 'Indonesia' && c.region && !c.region.includes('&')))
+  const abroad = places(coffees.filter((c) => c.country && c.country !== 'Indonesia'))
+  const shopLink = (origin: string) => `/shop?origin=${encodeURIComponent(origin)}`
 
   return (
     <section className="room text-ink">
@@ -191,29 +187,37 @@ function Origins({ coffees }: { coffees: Coffee[] }) {
         <div className="-mx-2 md:mx-0">
           <OriginMap />
         </div>
-        <ol className="grid border-b border-ink/15 md:col-span-2 md:grid-cols-3 md:gap-x-10 md:border-b-0">
-          {[...regions].map(([region, list]) => (
-            <li key={region} className="border-t border-ink/15">
-              <Link
-                to={
-                  list.length === 1
-                    ? `/coffee/${list[0].slug}`
-                    : `/shop?origin=${encodeURIComponent(originOf(list[0]))}`
-                }
-                className="flex items-start justify-between gap-4 py-6 md:py-5"
-              >
-                <span className="flex flex-col gap-1">
-                  <span className="font-heading text-xl font-semibold md:text-[22px]">
-                    {guests === 1 && list[0].country !== 'Indonesia' ? `And one guest: ${region}` : region}
-                  </span>
-                  <span className="text-sm text-ink/80">
-                    {[...list.map((c) => c.name), list.every((c) => c.altitude === list[0].altitude) && list[0].altitude].filter(Boolean).join(', ')}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ol>
+        <div className="flex flex-col gap-5 md:col-span-2 md:gap-6">
+          <ul aria-label="Indonesian regions" className="flex flex-wrap gap-x-7 md:gap-x-9">
+            {regions.map((region) => (
+              <li key={region}>
+                <Link
+                  to={shopLink(region)}
+                  className="flex min-h-12 items-center font-heading text-2xl font-semibold tracking-[-0.02em] decoration-1 underline-offset-[6px] hover:underline md:min-h-14 md:text-[28px]"
+                >
+                  {region}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {abroad.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-5 text-ink/80">
+              <p id="origins-abroad">And from further away:</p>
+              <ul aria-labelledby="origins-abroad" className="flex flex-wrap gap-x-5">
+                {abroad.map((country) => (
+                  <li key={country}>
+                    <Link
+                      to={shopLink(country)}
+                      className="flex min-h-11 items-center text-ink decoration-1 underline-offset-[5px] hover:underline"
+                    >
+                      {country}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   )
