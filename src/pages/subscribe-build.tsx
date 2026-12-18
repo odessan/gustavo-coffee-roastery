@@ -59,7 +59,7 @@ export function SubscribeBuildPage() {
   return (
     <div className="pb-0 md:pb-[clamp(96px,10vw,160px)]">
       <div className={`${layout} pt-8 md:pt-[clamp(40px,5vw,80px)]`}>
-        <aside className="hidden flex-col gap-6 lg:sticky lg:top-28 lg:flex lg:max-w-[min(100%,calc(100svh-300px))]">
+        <aside className="hidden flex-col gap-6 lg:sticky lg:top-28 lg:flex lg:max-w-[min(100%,calc(var(--screen-h)-300px))]">
           <PlanStage plan={plan} coffee={coffee} handoff={handoff} />
           <div className="flex flex-col gap-3">
             <p className="font-heading text-2xl leading-tight font-semibold tracking-[-0.02em]">

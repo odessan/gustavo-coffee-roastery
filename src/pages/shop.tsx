@@ -296,10 +296,10 @@ export function ShopPage() {
         {sortSelect}
       </div>
 
-      <div className="lg:flex lg:items-start lg:gap-[clamp(28px,4vw,64px)]">
+      <div className="lg:flex lg:items-start lg:gap-[clamp(28px,4vw,64px)] xl:gap-10">
         <aside
           aria-label="Filters"
-          className="hidden w-[268px] shrink-0 flex-col pt-6 lg:sticky lg:-mx-1.5 lg:px-1.5 lg:top-[76px] lg:flex lg:max-h-[calc(100svh-76px)] lg:overflow-y-auto lg:[scrollbar-width:none] xl:w-[332px]"
+          className="hidden w-[268px] shrink-0 flex-col pt-6 lg:sticky lg:-mx-1.5 lg:px-1.5 lg:top-[76px] lg:flex lg:max-h-[calc(var(--screen-h)-76px)] lg:overflow-y-auto lg:[scrollbar-width:none]"
         >
           <div className="flex items-center justify-between pb-2">
             <h2 className="text-[22px]">Filter</h2>
@@ -409,7 +409,7 @@ export function ShopPage() {
 }
 
 const GRID =
-  'grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] lg:grid-cols-2 md:gap-x-7 md:gap-y-10'
+  'grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] lg:grid-cols-2 xl:grid-cols-3 md:gap-x-7 md:gap-y-10 xl:gap-x-5'
 
 const LEGEND = 'mb-3.5 flex w-full items-baseline justify-between font-mono text-[11px] font-medium tracking-[0.08em] text-ink uppercase'
 

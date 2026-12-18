@@ -72,7 +72,7 @@ export function CheckoutPage() {
 
   if (!coffees)
     return (
-      <section aria-busy="true" className={`${wrap} min-h-svh py-16`}>
+      <section aria-busy="true" className={`${wrap} min-h-(--screen-h) py-16`}>
         <h1 className="sr-only">Check out</h1>
       </section>
     )

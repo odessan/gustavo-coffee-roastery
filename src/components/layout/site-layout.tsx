@@ -109,7 +109,7 @@ export function SiteLayout() {
   }, [navigate])
 
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className="flex min-h-(--screen-h) flex-col">
       <ScrollRestoration storageKey={SCROLL_KEY} getKey={(l) => (l.key === 'default' ? l.pathname : l.key)} />
       <a
         href="#main"
