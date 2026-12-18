@@ -12,6 +12,28 @@ import type { EventPhoto, ShopEvent } from '@/types'
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 const read = 'mx-auto w-full max-w-[832px] px-6 md:px-14'
 
+const GALLERY: { year: number; photos: { src: string; alt: string; position?: string }[] }[] = [
+  {
+    year: 2026,
+    photos: [
+      { src: '2026-bags', alt: 'Gustavo coffee bags lined up on the event counter', position: 'object-bottom' },
+      { src: '2026-visitors', alt: 'Visitors tasting coffee at the Gustavo table' },
+      { src: '2026-shirt', alt: 'A team shirt with the number 10 and the Gustavo logo' },
+    ],
+  },
+  {
+    year: 2022,
+    photos: [
+      { src: '2022-team', alt: 'The Gustavo team at their booth' },
+      { src: '2022-espresso', alt: 'Two of the team at the espresso machine' },
+      { src: '2022-booth', alt: 'Team members serving coffee samples on a tray' },
+      { src: '2022-grinder', alt: 'A barista grinding coffee for a pour-over', position: 'object-top' },
+      { src: '2022-cups', alt: 'Stacks of Gustavo paper cups' },
+      { src: '2022-cup', alt: 'A hand holding up a Gustavo paper cup' },
+    ],
+  },
+]
+
 function useEvents() {
   const [events, setEvents] = useState<ShopEvent[]>()
   const down = useServerDown()
@@ -50,6 +72,25 @@ export function EventsPage() {
           <Cards events={past} />
         </section>
       )}
+      <section aria-labelledby="gallery" className="flex flex-col gap-5 md:gap-7">
+        <h2 id="gallery" className="text-2xl tracking-[-0.01em] md:text-[34px]">
+          Photos from our events
+        </h2>
+        {GALLERY.map((g) => (
+          <div key={g.year} className="flex flex-col gap-3 border-t border-line pt-4">
+            <h3 className="font-mono text-[15px] text-ink-2">{g.year}</h3>
+            <ul className="grid grid-cols-2 gap-1.5 md:grid-cols-3 md:gap-2.5">
+              {g.photos.map((p) => (
+                <li key={p.src} className="max-md:first:nth-last-[odd]:col-span-2">
+                  <span className="grain block aspect-[3/2] rounded-lg bg-sand">
+                    <img src={`/images/events/${p.src}.webp`} alt={p.alt} loading="lazy" className={cn('photo absolute inset-0 size-full object-cover', p.position)} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
     </div>
   )
 }

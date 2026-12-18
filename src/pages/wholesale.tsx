@@ -21,6 +21,11 @@ const LOTS = [
   { slug: 'sweet-iced-tea', use: 'Filter for iced menus' },
   { slug: 'abdul-aziz-thohari', use: 'Filter for a signature brew bar' },
 ]
+const PARTNERS = [
+  { name: 'The Code Specialty Coffee', logo: '/images/partners/the-code.webp', className: 'h-10 md:h-14' },
+  { name: 'Blackdrip', logo: '/images/partners/blackdrip.webp', className: 'h-14 md:h-20' },
+  { name: 'Gabriel’s', logo: '/images/partners/gabriels.webp', className: 'h-12 md:h-17' },
+]
 const BUSINESS_TYPES = ['Café', 'Restaurant', 'Hotel', 'Office', 'Retail', 'Barbershop', 'Padel venue', 'Other']
 const SETUPS = ['Espresso machine', 'Manual brew bar', 'Batch brewer', 'Starting from scratch']
 const VOLUMES = ['Under 10 kg', '10–30 kg', '30–60 kg', 'Over 60 kg', 'Not sure yet']
@@ -40,8 +45,8 @@ export function WholesalePage() {
     <>
       <PhotoHero
         image={{
-          src: 'https://images.unsplash.com/photo-1551462577-9aaf3ff5d927?auto=format&fit=crop&w=1920&q=75',
-          alt: 'A barista pouring steamed milk into a glass at an espresso machine',
+          src: '/images/wholesale-event-bar.webp',
+          alt: 'A Gustavo barista brewing coffee behind the bar at an event',
         }}
         kicker="Wholesale for cafés, hotels and offices"
         title="Coffee for your café, restaurant, hotel, or padel court."
@@ -97,19 +102,16 @@ export function WholesalePage() {
         </ul>
       </section>
 
-      {PREVIEW && <section className={`${wrap} flex flex-col gap-5 pt-18 md:pt-[clamp(56px,6vw,96px)]`}>
-        <h2 className="label">
-          Our partners<span className="hidden md:inline"> (shown with permission)</span>
-        </h2>
-        <div className="grid grid-cols-3 gap-1.5 md:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] md:gap-2.5">
-          {Array.from({ length: 6 }, (_, i) => (
-            <PhotoPlaceholder key={i} className={`h-16 p-3 text-[11px] md:h-22 ${i > 2 ? 'hidden md:flex' : ''}`}>
-              [Logo]
-            </PhotoPlaceholder>
+      <section className={`${wrap} flex flex-col gap-5 pt-18 md:pt-[clamp(56px,6vw,96px)]`}>
+        <h2 className="label">Our partners</h2>
+        <ul className="grid grid-cols-3 gap-1.5 md:gap-2.5">
+          {PARTNERS.map((p) => (
+            <li key={p.name} className="flex h-24 items-center justify-center rounded-lg border border-line bg-paper px-3 md:h-40">
+              <img src={p.logo} alt={p.name} loading="lazy" className={`${p.className} w-auto max-w-full object-contain`} />
+            </li>
           ))}
-        </div>
-        <span className="text-xs text-ash md:hidden">Shown only with each partner's permission.</span>
-      </section>}
+        </ul>
+      </section>
 
       <section id="inquiry" className={`${wrap} scroll-mt-20 pt-18 pb-14 md:pt-[clamp(56px,6vw,96px)] md:pb-[clamp(72px,7vw,112px)]`}>
         <div className="flex flex-col overflow-hidden rounded-lg border border-line bg-paper md:flex-row md:flex-wrap">

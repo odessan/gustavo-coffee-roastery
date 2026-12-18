@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getCoffees } from '@/api'
 import { Ph } from '@/components/common/ph'
-import { PhotoPlaceholder } from '@/components/common/photo-placeholder'
 import { PREVIEW } from '@/lib/preview'
 import type { Coffee } from '@/types'
 
@@ -28,19 +27,23 @@ export function AboutPage() {
           A bridge between coffee and people.
         </h1>
       </section>
-      {PREVIEW && <figure className="pt-7 md:mx-auto md:max-w-[1360px] md:px-14 md:pt-[clamp(28px,3vw,48px)]">
-        <PhotoPlaceholder className="h-64 rounded-none border-x-0 md:aspect-[21/8] md:h-auto md:rounded-lg md:border-x">
-          [Portrait: Albert Gustavo at the roaster]
-        </PhotoPlaceholder>
-        <figcaption className="label px-6 pt-2 md:px-0 md:pt-3">Albert Gustavo, founder</figcaption>
-      </figure>}
+      <div className="pt-7 md:mx-auto md:max-w-[1360px] md:px-14 md:pt-[clamp(28px,3vw,48px)]">
+        <span className="grain block h-64 md:aspect-[21/8] md:h-auto md:rounded-lg">
+          <img
+            src="/images/roastery-bags-tray.webp"
+            alt="Three bags of Gustavo coffee lying on roasted beans in the cooling tray"
+            fetchPriority="high"
+            className="photo absolute inset-0 size-full object-cover"
+          />
+        </span>
+      </div>
 
       <section className={`${wrap} ${section}`}>
         <div className="md:grid md:grid-cols-[repeat(auto-fit,minmax(340px,1fr))] md:overflow-hidden md:rounded-lg md:bg-sand">
           <span className="grain hidden min-h-105 rounded-none md:block">
             <img
-              src="/images/roastery-kalita.webp"
-              alt="Freshly ground coffee in a Kalita Wave dripper"
+              src="/images/roastery-brew-bar.webp"
+              alt="Two people tasting coffee at the roastery's brew bar"
               className="photo absolute inset-0 size-full object-cover"
             />
           </span>
@@ -98,20 +101,34 @@ export function AboutPage() {
         <div className="grid grid-cols-2 auto-rows-[107px] gap-1.5 md:grid-cols-4 md:auto-rows-[220px] md:gap-2.5">
           <span className="grain row-span-2 rounded-lg md:col-span-2">
             <img
-              src="/images/roastery-cooling-tray.webp"
-              alt="Fresh roasted beans in the roaster's cooling tray"
+              src="/images/roastery-roaster.webp"
+              alt="Freshly roasted beans dropping into the roaster's cooling tray"
               className="photo absolute inset-0 size-full object-cover"
             />
           </span>
-          <span className={`grain rounded-lg md:col-span-2 ${PREVIEW ? '' : 'row-span-2'}`}>
+          <span className="grain rounded-lg md:col-span-2">
             <img
-              src="/images/roastery-green-beans.webp"
-              alt="Green coffee going into the roaster"
+              src="/images/roastery-hopper.webp"
+              alt="Green coffee in the roaster's hopper"
               className="photo absolute inset-0 size-full object-cover"
             />
           </span>
-          <PhotoPlaceholder>[Cupping table]</PhotoPlaceholder>
-          <PhotoPlaceholder className="hidden md:flex">[Packing]</PhotoPlaceholder>
+          <span className="grain rounded-lg">
+            <img
+              src="/images/roastery-tasting.webp"
+              alt="Tasting a fresh cup at the espresso machine"
+              loading="lazy"
+              className="photo absolute inset-0 size-full object-cover object-[50%_60%]"
+            />
+          </span>
+          <span className="grain rounded-lg max-md:hidden">
+            <img
+              src="/images/roastery-sacks.webp"
+              alt="Jute sacks of green coffee"
+              loading="lazy"
+              className="photo absolute inset-0 size-full object-cover"
+            />
+          </span>
         </div>
       </section>
 

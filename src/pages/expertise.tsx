@@ -6,7 +6,7 @@ import { PREVIEW } from '@/lib/preview'
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 const body = 'text-[15px] leading-[1.7] text-ink-2 md:text-[17px] md:leading-[1.75]'
 
-type Step = { id: string; title: string; chip: string; text: string; todo?: string; extra?: ReactNode }
+type Step = { id: string; title: string; chip: string; text: string; todo?: string; extra?: ReactNode; photo?: { src: string; alt: string } }
 
 const STEPS: Step[] = [
   {
@@ -14,6 +14,7 @@ const STEPS: Step[] = [
     title: 'Sourcing',
     chip: 'Sourcing',
     text: 'Local and imported lots, mostly Indonesian: Kerinci, Bali, Central Aceh, Jambi and East Java today, with Ethiopia as a guest. We name the region, altitude, variety and process on every bag.',
+    photo: { src: '/images/roastery-sack-kenya.webp', alt: 'A jute sack of Kenyan specialty coffee' },
     todo: '[How lots are found: direct producer relationships, importers, competitions? Name partners only if they agree.]',
   },
   {
@@ -21,6 +22,7 @@ const STEPS: Step[] = [
     title: 'Green coffee',
     chip: 'Green coffee',
     text: 'Before a coffee is roasted for sale, we judge the raw beans.',
+    photo: { src: '/images/roastery-hopper.webp', alt: 'Green coffee in the roaster’s hopper' },
     todo: '[What Gustavo checks in a green sample, e.g. moisture, density, defects, sample roast.]',
   },
   {
@@ -28,6 +30,7 @@ const STEPS: Step[] = [
     title: 'Roasting',
     chip: 'Roasting',
     text: "On a professional roaster, with every batch logged in Cropster. Each coffee has a target profile; each new batch is checked against it, so your bag tastes like the last one. Filter coffees are roasted light to medium, to keep each origin's character up front.",
+    photo: { src: '/images/roastery-berto.webp', alt: 'The Berto roaster at the Gustavo roastery' },
     extra: <RoastCurve />,
   },
   {
@@ -35,7 +38,8 @@ const STEPS: Step[] = [
     title: 'Cupping',
     chip: 'Cupping',
     text: 'Tasting every coffee side by side, the same way each time, is how the tasting notes on our labels are written.',
-    todo: '[Cupping routine: how often, who cups, which form. Add a photo of the cupping table.]',
+    photo: { src: '/images/roastery-espresso.webp', alt: 'Stirring an espresso before tasting it' },
+    todo: '[Cupping routine: how often, who cups, which form.]',
   },
   {
     id: 'quality',
@@ -49,6 +53,7 @@ const STEPS: Step[] = [
     title: 'Brewing',
     chip: 'Brewing',
     text: 'Our brewing guides walk through every step, with fixes for sour or bitter cups. We start with the V60.',
+    photo: { src: '/images/roastery-pour.webp', alt: 'Holding a Gustavo cup at the brew bar' },
     todo: '[Recipes per coffee and guides for more methods, once the roastery sends them.]',
     extra: (
       <Link to="/learn/brew/v60" className="flex min-h-11 items-center self-start font-medium link">
@@ -107,6 +112,11 @@ export function ExpertisePage() {
             <div className="col-start-2 flex max-w-[640px] flex-col gap-3 md:row-span-2 md:row-start-1 md:gap-4">
               <p className={body}>{s.text}</p>
               {s.extra}
+              {s.photo && (
+                <span className="grain block aspect-[3/2] rounded-lg">
+                  <img src={s.photo.src} alt={s.photo.alt} loading="lazy" className="photo absolute inset-0 size-full object-cover" />
+                </span>
+              )}
               {PREVIEW && s.todo && (
                 <p className="rounded-lg bg-sand px-3 py-2.5 text-[13px] leading-normal text-ash md:px-3.5 md:py-3 md:text-sm">
                   {s.todo}
