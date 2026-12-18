@@ -2,18 +2,16 @@ import { ArrowRight } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { getCoffees, peekCoffees } from '@/api'
-import { CoffeeBag } from '@/components/coffee/coffee-bag'
+import { BagCarousel } from '@/components/coffee/bag-carousel'
+import { bagReady } from '@/lib/bags'
 import { ProductCard } from '@/components/coffee/product-card'
-import { PhotoPlaceholder } from '@/components/common/photo-placeholder'
 import { Button } from '@/components/ui/button'
 import { OriginMap } from '@/components/common/origin-map'
 import { BREW_METHODS, METHOD_GRIND, slugify } from '@/lib/brew'
-import { flavorsIn, spillFor } from '@/lib/flavors'
-import { formatIDR } from '@/lib/format'
+import { flavorsIn } from '@/lib/flavors'
 import { useContact } from '@/lib/nav'
-import { originOf, placeOf, sizeLabel, startSize } from '@/lib/options'
+import { originOf, placeOf } from '@/lib/options'
 import { PREVIEW } from '@/lib/preview'
-import { cn } from '@/lib/utils'
 import type { Coffee } from '@/types'
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
@@ -28,7 +26,7 @@ export function HomePage() {
   return (
     <>
       <Hero coffees={coffees} />
-      <div className="flex flex-col gap-26 pt-6 pb-16 md:gap-36 md:pt-12 md:pb-36">
+      <div className="flex flex-col gap-26 pt-18 pb-16 md:gap-36 md:pt-28 md:pb-36">
         <LatestReleases coffees={coffees.filter((c) => c.isNew)} />
         <div className="flex flex-col gap-26 [contain-intrinsic-size:auto_4000px] [content-visibility:auto] md:gap-36">
         <Moods coffees={coffees} />
@@ -64,130 +62,27 @@ function MoreLink({ to, children }: { to: string; children: ReactNode }) {
   )
 }
 
-const BEANS = 'absolute top-[400px] w-[360px] max-w-none md:top-[300px] md:w-[560px] lg:top-[30px] lg:w-[min(42vw,600px)] xl:top-[calc(394px+var(--bag)*0.824)] xl:w-[min(36vw,860px)] xl:-translate-y-1/2'
-
-const DETAILS = 'mx-auto w-full max-w-[440px]'
-
 function Hero({ coffees }: { coffees: Coffee[] }) {
-  const c = coffees.find((x) => x.isNew && !x.soldOut) ?? coffees.find((x) => !x.soldOut)
+  const ready = bagReady(coffees)
+  const fresh = ready.filter((c) => c.isNew)
 
   return (
-    <section className="relative overflow-hidden [--bag:clamp(260px,calc((100svh-430px)*0.607),380px)]">
-      <div className="pointer-events-none absolute inset-0 mask-[linear-gradient(90deg,transparent_3px,black_min(11%,140px),black_calc(100%-min(11%,140px)),transparent_calc(100%-3px))]">
-        <img
-          src="/images/hero-beans.webp"
-          alt=""
-          width={1100}
-          height={1100}
-          className={cn(BEANS, 'left-0 -translate-x-[58%] rotate-12 lg:-translate-x-[48%]')}
-        />
-        <img
-          src="/images/hero-beans.webp"
-          alt=""
-          width={1100}
-          height={1100}
-          className={cn(BEANS, 'right-0 translate-x-[58%] rotate-[205deg] lg:translate-x-[52%]')}
-        />
+    <section className={`${wrap} flex flex-col items-center pt-24 text-center md:pt-30 lg:pt-28`}>
+      <h1 className="max-w-[17ch] text-[clamp(34px,10.8vw,42px)] leading-[1.02] tracking-[-0.035em] text-balance md:max-w-[20ch] md:text-[clamp(52px,5vw,72px)] md:leading-[0.98]">
+        Specialty coffee, carefully sourced and roasted.
+      </h1>
+      <div className="mt-7 flex w-full flex-wrap items-center justify-center gap-3">
+        <Button asChild className="h-13 px-5 text-[15px] font-semibold max-[359px]:w-full md:px-6">
+          <Link to="/shop">Shop all coffee</Link>
+        </Button>
+        <Button asChild variant="outline" className="h-13 border-line-strong bg-stone px-5 text-[15px] max-[359px]:w-full md:px-6">
+          <Link to="/find">Find your coffee</Link>
+        </Button>
       </div>
-      <div
-        aria-hidden
-        className="light-up absolute inset-x-0 bottom-0 h-[640px] bg-[radial-gradient(ellipse_46%_46%_at_50%_42%,var(--light-pool),transparent_72%)] max-lg:hidden"
-      />
-
-      <div className={`${wrap} relative flex flex-col items-center pt-24 pb-12 text-center md:pt-30 lg:pt-28`}>
-        <h1 className="max-w-[17ch] text-[clamp(34px,10.8vw,42px)] leading-[1.02] tracking-[-0.035em] text-balance md:max-w-[20ch] md:text-[clamp(52px,5vw,72px)] md:leading-[0.98]">
-          Specialty coffee, carefully sourced and roasted.
-        </h1>
-        <div className="mt-7 flex w-full flex-wrap items-center justify-center gap-3">
-          <Button asChild className="h-13 px-5 text-[15px] font-semibold max-[359px]:w-full md:px-6">
-            <Link to="/shop">Shop all coffee</Link>
-          </Button>
-          <Button asChild variant="outline" className="h-13 border-line-strong bg-stone px-5 text-[15px] max-[359px]:w-full md:px-6">
-            <Link to="/find">Find your coffee</Link>
-          </Button>
-        </div>
-
-        <div className="mt-10 grid w-full lg:mt-9 lg:grid-cols-[1fr_var(--bag)_1fr] lg:grid-rows-[45fr_24fr_31fr_auto]">
-          <div className="group relative mx-auto w-[250px] md:w-[320px] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:w-full">
-            {c && (
-              <div
-                aria-hidden
-                style={spillFor(c.flavorFamilies)}
-                className="light-up absolute -inset-x-[45%] -bottom-[9%] h-[34%] bg-[radial-gradient(ellipse_38%_50%_at_34%_60%,var(--spill-a),transparent_72%),radial-gradient(ellipse_38%_50%_at_66%_60%,var(--spill-b),transparent_72%)]"
-              />
-            )}
-            <div className="relative transition-transform duration-280 ease-out group-has-[a:hover]:-translate-y-1.5 motion-reduce:transition-none">
-              <CoffeeBag
-                priority
-                label={c?.image}
-                alt={c && `${c.name} coffee label`}
-                labelClassName="light-up"
-                className="drop-shadow-[0_28px_28px_rgb(0_0_0/0.8)]"
-              />
-              {c && (
-                <Link
-                  to={`/coffee/${c.slug}`}
-                  state={{ label: c.image, families: c.flavorFamilies, size: startSize(c) }}
-                  aria-label={`See ${c.name}`}
-                  className="absolute inset-0 rounded-lg"
-                />
-              )}
-            </div>
-          </div>
-
-          <div className={cn(DETAILS, 'mt-10 flex min-h-8 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[15px] text-ink-2 lg:col-span-3 lg:row-start-4 lg:mt-9 lg:max-w-none lg:justify-center lg:gap-x-3')}>
-            {c && (
-              <>
-                <Link
-                  to={`/coffee/${c.slug}`}
-                  className="hit font-heading text-[22px] leading-tight font-semibold text-ink underline decoration-ink/40 decoration-1 underline-offset-[6px] hover:decoration-ink lg:text-lg"
-                >
-                  {c.name}
-                </Link>
-                <span className="tabular-nums">
-                  {formatIDR(c.offers[startSize(c)]?.price ?? c.price)} for {sizeLabel(startSize(c))}
-                </span>
-              </>
-            )}
-          </div>
-
-          {c && (
-            <dl className={cn(DETAILS, 'mt-5 border-b border-line lg:contents')}>
-              <Fact side="right" term="Tastes like" value={c.notes.join(', ')} className="lg:row-start-1" />
-              <Fact side="left" term="Grown in" value={placeOf(c)} className="lg:row-start-1" />
-              <Fact side="right" term="Process" value={c.process} className="lg:row-start-2" />
-              <Fact side="left" term="Altitude" value={c.altitude} className="lg:row-start-2" />
-            </dl>
-          )}
-        </div>
-
+      <div className="mt-6 w-screen overflow-x-clip md:mt-8 md:w-full">
+        <BagCarousel coffees={(fresh.length > 1 ? fresh : ready).slice(0, 6)} />
       </div>
     </section>
-  )
-}
-
-function Fact({ term, value, side, className }: { term: string; value: string; side: 'left' | 'right'; className: string }) {
-  if (!value) return null
-  const left = side === 'left'
-  return (
-    <div
-      className={cn(
-        'flex items-baseline justify-between gap-6 border-t border-line py-3.5 lg:relative lg:flex-col lg:justify-start lg:gap-1 lg:self-end lg:border-0 lg:pt-0 lg:pb-3',
-        left ? 'lg:col-start-1 lg:items-end lg:pr-14' : 'lg:col-start-3 lg:items-start lg:pl-14',
-        className,
-      )}
-    >
-      <dt className="shrink-0 text-sm text-ink-2">{term}</dt>
-      <dd className={cn('text-right font-heading text-base leading-snug font-semibold text-balance lg:text-[21px] xl:max-w-[calc(37vw-var(--bag)/2-78px)]', !left && 'lg:text-left')}>
-        {value}
-        <span
-          aria-hidden
-          className={cn('pointer-events-none absolute bottom-0 hidden h-px bg-ink/30 lg:block', left ? '-right-9 left-0' : 'right-0 -left-9')}
-        >
-          <span className={cn('absolute top-1/2 size-[7px] -translate-y-1/2 rounded-full bg-crema', left ? 'right-0' : 'left-0')} />
-        </span>
-      </dd>
-    </div>
   )
 }
 
@@ -199,7 +94,7 @@ function LatestReleases({ coffees }: { coffees: Coffee[] }) {
           <MoreLink to="/shop">View all</MoreLink>
         </SectionHead>
       </div>
-      <div className="flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 [scrollbar-width:none] md:grid md:grid-cols-2 md:gap-x-7 md:gap-y-14 md:overflow-visible md:px-0 lg:grid-cols-4">
+      <div className="-mt-3 flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 pt-3 [scrollbar-width:none] md:mt-0 md:grid md:pt-0 md:grid-cols-2 md:gap-x-7 md:gap-y-14 md:overflow-visible md:px-0 lg:grid-cols-4">
         {coffees.map((c) => (
           <div key={c.slug} className="flex w-[264px] shrink-0 snap-start md:w-auto md:nth-[n+5]:hidden">
             <ProductCard coffee={c} />
@@ -327,18 +222,14 @@ function Origins({ coffees }: { coffees: Coffee[] }) {
 function About() {
   return (
     <section className={`${wrap} grid items-center gap-7 md:grid-cols-2 md:gap-[clamp(28px,5vw,80px)]`}>
-      {PREVIEW ? (
-        <PhotoPlaceholder className="h-65 md:aspect-[5/4] md:h-auto">[Photo: Albert Gustavo at the roaster]</PhotoPlaceholder>
-      ) : (
-        <span className="grain block h-65 rounded-lg md:aspect-[5/4] md:h-auto">
-          <img
-            src="/images/roastery-green-beans.webp"
-            alt="Green coffee going into the roaster"
-            loading="lazy"
-            className="photo absolute inset-0 size-full object-cover"
-          />
-        </span>
-      )}
+      <span className="grain block h-65 rounded-lg md:aspect-[5/4] md:h-auto">
+        <img
+          src="/images/roastery-loading.webp"
+          alt="Loading green coffee into the roaster at the Gustavo roastery"
+          loading="lazy"
+          className="photo absolute inset-0 size-full object-cover object-[50%_40%]"
+        />
+      </span>
       <div className="flex max-w-[540px] flex-col gap-7 md:gap-5">
         <h2 className="label">About Gustavo</h2>
         <p className="font-heading text-[26px] leading-[1.2] font-medium tracking-[-0.01em] md:text-[clamp(26px,2.8vw,38px)] md:leading-[1.15] md:tracking-[-0.015em]">
