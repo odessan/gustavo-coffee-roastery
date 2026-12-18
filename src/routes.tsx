@@ -29,7 +29,7 @@ export const router = createBrowserRouter([
             lazy: page(() => import('@/pages/product'), 'ProductPage'),
             handle: nav({ section: 'shop', deep: { label: 'Shop', parent: '/shop', hideTabs: true } }),
           },
-          { path: 'find', lazy: page(() => import('@/pages/find'), 'FindPage'), handle: nav({ section: 'learn', title: 'Find your coffee' }) },
+          { path: 'find', lazy: page(() => import('@/pages/find'), 'FindPage'), handle: nav({ section: 'shop', title: 'Find your coffee' }) },
           { path: 'search', lazy: page(() => import('@/pages/search'), 'SearchPage'), handle: nav({ section: 'search', title: 'Search' }) },
           {
             path: 'learn/brew/:method',

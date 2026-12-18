@@ -1,27 +1,25 @@
 import { ArrowRight } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getCoffees } from '@/api'
+import { Bag } from '@/components/coffee/bag-carousel'
 import { Radio } from '@/components/common/choice'
 import { Ph } from '@/components/common/ph'
-import { LotList, ADD_BUTTON } from '@/components/coffee/product-card'
-import { ChangePlate, ChoosePlate, RhythmPlate } from '@/components/subscription/diagrams'
-import { BlankLotCard } from '@/components/subscription/plan-fields'
 import { Button } from '@/components/ui/button'
+import { bagReady } from '@/lib/bags'
 import { spillFor } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
-import { placeOf, sizeLabel } from '@/lib/options'
-import { FREQUENCIES, ROASTERS_CHOICE, dayKey, deliveryDates, formatDay, nextShipDay } from '@/lib/subscription'
+import { sizeLabel } from '@/lib/options'
+import { FREQUENCIES, ROASTERS_CHOICE, deliveryDates, formatDay, nextShipDay } from '@/lib/subscription'
+import { cn } from '@/lib/utils'
 import type { Coffee, Frequency } from '@/types'
 
 const wrap = 'mx-auto w-full max-w-[1360px] px-6 md:px-14'
 const gap = 'pt-[88px] md:pt-[clamp(96px,10vw,160px)]'
 const h2 = 'text-[30px] leading-[1.05] tracking-[-0.025em] text-balance md:text-[clamp(32px,3.4vw,48px)]'
 
-const SHELF_NOTE =
-  'Example: three coffees, swapped between deliveries. Dates count from the next roasting day; order cut-off [to confirm].'
-
-const SHELF = ['peach-jelly', 'sweet-iced-tea', 'blackcurrant-candy']
+const DELIVERIES: Record<Frequency, number> = { weekly: 9, biweekly: 5, monthly: 3 }
+const FIRST_SHOWN = 8
 
 const STEPS: [string, string][] = [
   [
@@ -35,135 +33,124 @@ const STEPS: [string, string][] = [
 export function SubscribePage() {
   const [coffees, setCoffees] = useState<Coffee[]>([])
   const [every, setEvery] = useState<Frequency>('biweekly')
+  const [all, setAll] = useState(false)
   useEffect(() => {
     getCoffees().then(setCoffees)
   }, [])
   const build = `/subscribe/build?every=${every}`
+  const bags = bagReady(coffees)
+  const shelf = [...coffees].sort((a, b) => Number(a.soldOut) - Number(b.soldOut))
 
   return (
     <div className="pb-14 md:pb-[clamp(96px,10vw,160px)]">
-      <section
-        aria-labelledby="subscribe-title"
-        className={`${wrap} grid gap-5 pt-6 md:gap-8 md:pt-[clamp(48px,6vw,96px)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-[clamp(32px,5vw,88px)]`}
-      >
-        <div className="flex flex-col gap-4 md:gap-6 lg:gap-7">
+      <section aria-labelledby="subscribe-title" className={`${wrap} flex flex-col gap-8 pt-8 md:gap-12 md:pt-[clamp(40px,4.5vw,72px)]`}>
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
           <h1
             id="subscribe-title"
-            className="text-[40px] leading-[0.96] tracking-[-0.035em] text-balance md:text-[clamp(56px,6.2vw,96px)]"
+            className="max-w-[11ch] text-[44px] leading-[0.98] tracking-[-0.035em] md:text-[clamp(60px,6.6vw,96px)]"
           >
             Coffee that keeps arriving
           </h1>
-          <p className="max-w-[44ch] text-base leading-[1.55] text-ink-2 md:text-[19px] md:leading-[1.6]">
-            Choose a coffee, or let Gustavo choose. Set the bag size, the grind and how often. Skip, pause or change it
-            whenever you like.
-          </p>
-          <p className="self-start rounded-lg border border-line-strong px-3.5 py-2.5 text-[15px] leading-[1.5]">
-            Subscriptions aren’t open yet. You can try the steps; nothing is charged.
-          </p>
-          <fieldset className="flex flex-col gap-2.5">
-            <legend className="label mb-2 text-ink">How often</legend>
-            <div className="grid grid-cols-3 overflow-hidden rounded-lg border border-ink">
-              {FREQUENCIES.map((f) => (
-                <Radio key={f.id} name="rhythm" checked={every === f.id} onChange={() => setEvery(f.id)} segment>
-                  <span className="px-1 text-center text-sm leading-tight md:text-[15px]">{f.short}</span>
-                </Radio>
-              ))}
+          <div className="flex flex-col gap-6 lg:max-w-[440px]">
+            <p className="max-w-[46ch] text-base leading-[1.6] text-ink-2 md:text-[18px]">
+              Choose a coffee, or let Gustavo choose. Set the bag size, the grind and how often. Skip, pause or change it
+              whenever you like.
+            </p>
+            <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-6">
+              <Button asChild className="h-13 gap-2 px-6 text-base">
+                <Link to={build}>
+                  Build your subscription
+                  <ArrowRight aria-hidden className="size-[18px]" strokeWidth={1.6} />
+                </Link>
+              </Button>
+              <Link
+                to="/subscribe/manage"
+                className="flex min-h-11 items-center justify-center text-[15px] font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+              >
+                Manage a subscription
+              </Link>
             </div>
-          </fieldset>
-          <div className="hidden flex-wrap items-center gap-x-6 gap-y-3 lg:flex">
-            <Cta to={build} />
-            <ManageLink />
           </div>
         </div>
-
-        <Shelf coffees={coffees} every={every} />
-
-        <div className="flex flex-col gap-1 md:flex-row md:items-center md:gap-6 lg:hidden">
-          <Cta to={build} />
-          <ManageLink />
-        </div>
-        <p className="text-[13px] leading-[1.5] text-ash lg:hidden">{SHELF_NOTE}</p>
+        <Timeline coffees={bags} every={every} onChange={setEvery} />
       </section>
 
-      <section aria-labelledby="how" className={`${wrap} ${gap} flex flex-col gap-10 md:gap-14`}>
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-10">
+      <section aria-labelledby="how" className={`${wrap} ${gap} grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-[clamp(48px,7vw,112px)]`}>
+        <span className="grain relative block aspect-[4/3] overflow-hidden rounded-lg lg:aspect-auto lg:min-h-[520px]">
+          <img
+            src="/images/roastery-pour.webp"
+            alt="Holding a Gustavo cup at the brew bar"
+            loading="lazy"
+            className="photo absolute inset-0 size-full object-cover"
+          />
+        </span>
+        <div className="flex flex-col justify-center">
           <h2 id="how" className={h2}>
-            How it works
+            Three steps, then it runs on its own
           </h2>
-          <p className="max-w-[46ch] text-ink-2">Three steps, then it runs on its own until you change it.</p>
-        </div>
-        <ol className="relative grid gap-12 lg:grid-cols-3 lg:gap-[clamp(24px,3vw,48px)]">
-          <span aria-hidden className="absolute top-4 bottom-4 left-4 w-px bg-line-strong lg:hidden" />
-          <span aria-hidden className="absolute top-4 right-4 left-4 hidden h-px bg-line-strong lg:block" />
-          {STEPS.map(([title, text], i) => (
-            <li key={title} className="relative grid grid-cols-[32px_minmax(0,1fr)] gap-x-5 lg:flex lg:flex-col lg:gap-6">
-              <span className="relative z-10 grid size-8 place-items-center rounded-full border border-cherry bg-stone font-mono text-[13px] text-cherry tabular-nums">
-                {i + 1}
-              </span>
-              <div className="flex flex-col gap-5 lg:contents">
-                <div className="flex flex-col gap-2 pt-0.5 lg:order-last lg:pt-0">
-                  <h3 className="text-[22px] leading-tight tracking-[-0.02em] md:text-[26px]">{title}</h3>
-                  <p className="max-w-[46ch] leading-[1.65] text-ink-2">
+          <ol className="mt-8 md:mt-12">
+            {STEPS.map(([title, text], i) => (
+              <li key={title} className="grid grid-cols-[28px_minmax(0,1fr)] gap-x-3 border-t border-line-strong py-6 md:grid-cols-[48px_minmax(0,1fr)] md:py-8">
+                <span aria-hidden className="pt-[3px] text-[15px] text-ash tabular-nums md:pt-1.5">
+                  {i + 1}
+                </span>
+                <div className="flex flex-col gap-2">
+                  <h3 className="text-[22px] leading-tight tracking-[-0.02em] md:text-[28px]">{title}</h3>
+                  <p className="max-w-[48ch] leading-[1.6] text-ink-2">
                     <Ph text={text} />
                   </p>
                 </div>
-                <div className="max-w-[480px] lg:max-w-none">
-                  {i === 0 ? (
-                    <ChoosePlate coffee={coffees.find((c) => c.slug === 'sweet-iced-tea')} />
-                  ) : i === 1 ? (
-                    <RhythmPlate />
-                  ) : (
-                    <ChangePlate swapTo={coffees.find((c) => c.slug === 'blackcurrant-candy' && !c.soldOut) ?? coffees.find((c) => !c.soldOut && c.slug !== 'sweet-iced-tea')} />
-                  )}
-                </div>
-              </div>
-            </li>
-          ))}
-        </ol>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
 
-      <section aria-labelledby="coffees" className={`${gap} flex flex-col gap-7 md:mx-auto md:max-w-[1360px] md:gap-10 md:px-14`}>
-        <div className="flex flex-col gap-3 px-6 md:flex-row md:items-end md:justify-between md:px-0">
-          <h2 id="coffees" className={h2}>
-            On the shelf now
-          </h2>
-          <p className="max-w-[46ch] text-ink-2">Every coffee in the shop can arrive on a rhythm. Start from one you like.</p>
-        </div>
-        <ul className="flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto px-6 pb-2 [scrollbar-width:none] md:grid md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] md:gap-x-7 md:gap-y-14 md:overflow-visible md:px-0 md:pb-0">
-          <li className="w-[300px] shrink-0 snap-start md:w-auto">
-            <SubscribeCard
+      <section aria-labelledby="coffees" className={`${wrap} ${gap}`}>
+        <h2 id="coffees" className={h2}>
+          Start from a coffee you like
+        </h2>
+        <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-9 md:mt-12 md:grid-cols-4 md:gap-x-5 md:gap-y-12 lg:grid-cols-5">
+          <li className="col-span-2">
+            <Link
               to={`/subscribe/build?coffee=${ROASTERS_CHOICE}&every=${every}`}
-              stage={<BlankLotCard className="aspect-[4/5] w-[42%] translate-y-[6%]" caption="This delivery’s coffee" />}
-              name="Roaster’s choice"
-              blurb="A different coffee each delivery"
-              price={<span className="font-sans text-[13px] whitespace-nowrap text-ash">[Price to confirm]</span>}
-            />
-          </li>
-          {[...coffees].sort((a, b) => Number(a.soldOut) - Number(b.soldOut)).map((c) => (
-            <li key={c.slug} className="w-[300px] shrink-0 snap-start md:w-auto">
-              <SubscribeCard
-                coffee={c}
-                to={`/subscribe/build?coffee=${c.slug}&every=${every}`}
-                name={c.name}
-                stage={
+              className="group flex h-full min-h-[300px] flex-col justify-between gap-6 overflow-hidden rounded-lg border border-line-strong bg-paper p-5 transition-colors duration-200 hover:border-ink md:p-6"
+            >
+              <span aria-hidden className="flex flex-1 items-center justify-center">
+                {bags.slice(0, 4).map((c, i) => (
                   <img
+                    key={c.slug}
                     src={c.image}
-                    alt={`${c.name} coffee label`}
+                    alt=""
                     loading="lazy"
-                    width={512}
-                    height={512}
-                    className="stage-label aspect-square w-[48%] object-contain transition-transform duration-[400ms] ease-out group-hover:-translate-y-1.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+                    className="-mx-[5%] aspect-square w-[32%] object-contain shadow-[0_10px_20px_rgb(0_0_0/0.45)] transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+                    style={{ rotate: `${(i - 1.5) * 5}deg` }}
                   />
-                }
-                price={
-                  <>
-                    {formatIDR(c.price)} <span className="text-[13px] text-ash">/ {sizeLabel(c.priceSize)}</span>
-                  </>
-                }
-              />
+                ))}
+              </span>
+              <span className="flex items-end justify-between gap-4">
+                <span className="flex flex-col gap-1">
+                  <span className="font-heading text-[24px] leading-tight font-semibold tracking-[-0.02em] md:text-[28px]">Roaster’s choice</span>
+                  <span className="text-[15px] text-ink-2">A different coffee each delivery</span>
+                  <span className="text-[15px] text-ash">
+                    <Ph text="[Price to confirm]" />
+                  </span>
+                </span>
+                <ArrowRight aria-hidden className="mb-1 size-5 shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-1 motion-reduce:transition-none" strokeWidth={1.6} />
+              </span>
+            </Link>
+          </li>
+          {(all ? shelf : shelf.slice(0, FIRST_SHOWN)).map((c, i) => (
+            <li key={c.slug} className={!all && i >= 6 ? 'md:max-lg:hidden' : undefined}>
+              <CoffeeTile coffee={c} every={every} />
             </li>
           ))}
         </ul>
+        {!all && shelf.length > FIRST_SHOWN && (
+          <Button variant="outline" onClick={() => setAll(true)} className="mt-10 h-13 w-full px-6 text-base md:mt-14 md:w-auto">
+            Show all {shelf.length} coffees
+          </Button>
+        )}
       </section>
 
       <section aria-labelledby="close" className={`${wrap} ${gap}`}>
@@ -187,187 +174,98 @@ export function SubscribePage() {
   )
 }
 
-function Cta({ to }: { to: string }) {
+function Timeline({ coffees, every, onChange }: { coffees: Coffee[]; every: Frequency; onChange: (f: Frequency) => void }) {
+  const first = nextShipDay()
+  const dates = deliveryDates(first, every, DELIVERIES.weekly)
+  const count = DELIVERIES[every]
+  const span = dates[count - 1].getTime() - first.getTime()
+
   return (
-    <Button asChild className="h-13 gap-2 px-6 text-base">
-      <Link to={to}>
-        Build your subscription
-        <ArrowRight aria-hidden className="size-[18px]" strokeWidth={1.6} />
-      </Link>
-    </Button>
+    <div
+      className="stage light-up overflow-hidden rounded-lg p-5 md:p-8"
+      style={spillFor([coffees[0]?.flavorFamilies[0], coffees[2]?.flavorFamilies[0]].filter((f) => !!f))}
+    >
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <fieldset className="md:w-[400px]">
+          <legend className="sr-only">How often</legend>
+          <div className="grid grid-cols-3 overflow-hidden rounded-lg border border-line-strong bg-stone/60">
+            {FREQUENCIES.map((f) => (
+              <Radio key={f.id} name="rhythm" checked={every === f.id} onChange={() => onChange(f.id)} segment>
+                <span className="px-1 text-center text-sm leading-tight md:text-[15px]">{f.short}</span>
+              </Radio>
+            ))}
+          </div>
+        </fieldset>
+        <p aria-live="polite" className="text-[15px] text-ink-2 tabular-nums md:text-[17px]">
+          <span className="font-semibold text-ink">{count} deliveries</span> in two months
+        </p>
+      </div>
+
+      <div className="@container mt-8 [--bag:92px] md:mt-12 md:[--bag:clamp(130px,15vw,204px)]">
+        <ol aria-label="Example delivery dates" className="relative h-[calc(var(--bag)*1.52+44px)]">
+          {dates.map((d, i) => {
+            const on = i < count
+            const c = coffees.length ? coffees[i % Math.min(coffees.length, 5)] : undefined
+            return (
+              <li
+                key={i}
+                aria-hidden={!on || undefined}
+                className={cn(
+                  'absolute top-0 left-0 w-(--bag) transition-[translate,opacity] duration-600 ease-[cubic-bezier(0.2,0.7,0.3,1)] motion-reduce:transition-none',
+                  !on && 'opacity-0',
+                )}
+                style={{ translate: `calc((100cqw - var(--bag)) * ${Math.min(1, (d.getTime() - first.getTime()) / span)})` }}
+              >
+                <span className="block aspect-[552/823]">
+                  {c ? <Bag coffee={c} /> : <img src="/images/bag.webp" alt="" width={552} height={823} className="size-full" />}
+                </span>
+                <span className={cn('mt-4 block text-[13px] whitespace-nowrap text-ink tabular-nums md:text-[15px]', every === 'weekly' && i % 3 !== 0 && 'max-md:sr-only')}>
+                  {formatDay(d)}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
+      <p className="mt-5 border-t border-ink/15 pt-4 text-[13px] leading-[1.5] text-ink-2">
+        <Ph text="Subscriptions aren’t open yet: you can try the steps and nothing is charged. These dates are an example, counted from the next roasting day. [Order cut-off to confirm.]" />
+      </p>
+    </div>
   )
 }
 
-function ManageLink() {
+function CoffeeTile({ coffee: c, every }: { coffee: Coffee; every: Frequency }) {
+  const body = (
+    <>
+      <img
+        src={c.image}
+        alt=""
+        loading="lazy"
+        width={512}
+        height={512}
+        className="aspect-square w-full rounded-lg object-contain transition-opacity duration-200 group-hover:opacity-85"
+      />
+      <span className="mt-3.5 block font-heading text-[17px] leading-tight font-semibold underline-offset-4 group-hover:underline md:text-[19px]">{c.name}</span>
+      <span className="mt-1.5 line-clamp-2 text-[14px] leading-snug text-ink-2 md:text-[15px]">{c.notes.join(', ')}</span>
+      <span className="mt-1.5 block text-[14px] text-ink tabular-nums md:text-[15px]">
+        {c.soldOut ? 'Sold out' : `${formatIDR(c.price)} / ${sizeLabel(c.priceSize)}`}
+      </span>
+    </>
+  )
+  if (c.soldOut) return <div className="opacity-60">{body}</div>
   return (
     <Link
-      to="/subscribe/manage"
-      className="flex min-h-11 items-center justify-center text-[15px] font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+      to={`/subscribe/build?coffee=${c.slug}&every=${every}`}
+      viewTransition
+      state={{ label: c.image, families: c.flavorFamilies }}
+      onClick={(e) => {
+        const img = e.currentTarget.querySelector('img')
+        if (img) img.style.viewTransitionName = 'coffee-label'
+      }}
+      className="group block rounded-lg"
     >
-      Manage a subscription
+      <span className="sr-only">Subscribe to </span>
+      {body}
     </Link>
-  )
-}
-
-function Shelf({ coffees, every }: { coffees: Coffee[]; every: Frequency }) {
-  const inStock = coffees.filter((c) => !c.soldOut)
-  const bags = [
-    ...SHELF.map((slug) => inStock.find((c) => c.slug === slug)).filter((c): c is Coffee => !!c),
-    ...inStock.filter((c) => !SHELF.includes(c.slug)),
-  ].slice(0, 3)
-  const first = nextShipDay()
-  const end = new Date(first)
-  end.setMonth(end.getMonth() + 2)
-  const span = end.getTime() - first.getTime()
-  const at = (d: Date) => `${((d.getTime() - first.getTime()) / span) * 100}%`
-  const dates = deliveryDates(first, every, 3)
-  const marks = deliveryDates(first, every, 10).filter((d) => d < end)
-  const weeks = Array.from({ length: 9 }, (_, i) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + i * 7))
-  const months = [1, 2].map((m) => new Date(first.getFullYear(), first.getMonth() + m, 1)).filter((d) => d < end)
-
-  return (
-    <figure className="flex flex-col gap-3 md:gap-4">
-      <div
-        className="stage light-up relative grid grid-cols-3 gap-[5%] overflow-hidden rounded-lg px-[6%] pt-[7%] pb-[6%] md:pt-[10%] md:pb-[9%]"
-        style={spillFor([bags[0]?.flavorFamilies[0], bags.at(-1)?.flavorFamilies[0]].filter((f) => !!f))}
-      >
-        {(bags.length ? bags : [undefined, undefined, undefined]).map((c, i) => (
-          <div key={i} className="flex min-w-0 flex-col items-center gap-3 md:gap-4">
-            {c ? (
-              <img
-                src={c.image}
-                alt={`Delivery ${i + 1}: ${c.name}`}
-                width={512}
-                height={512}
-                fetchPriority={i === 0 ? 'high' : undefined}
-                className="stage-label aspect-square w-full object-contain"
-              />
-            ) : (
-              <span className="aspect-square w-full rounded-sm bg-sand" />
-            )}
-            <span className="flex flex-col items-center gap-0.5 text-center">
-              <span className="label">Delivery {i + 1} ships</span>
-              <span key={dayKey(dates[i])} className="date-in font-mono text-[13px] text-ink tabular-nums md:text-[15px]">
-                {formatDay(dates[i])}
-              </span>
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="label">Next two months</span>
-          <span key={every} className="date-in font-mono text-[13px] text-ink tabular-nums">
-            {marks.length} deliveries
-          </span>
-        </div>
-        <div aria-hidden className="relative h-7 border-b border-line-strong">
-          {weeks.map((w) => (
-            <span key={dayKey(w)} className="absolute bottom-0 h-2 w-px bg-line-strong" style={{ left: at(w) }} />
-          ))}
-          {months.map((m) => (
-            <span key={dayKey(m)} className="absolute bottom-0 h-full w-px bg-ink/40" style={{ left: at(m) }} />
-          ))}
-          <span className="absolute -inset-x-1 bottom-0 h-4 overflow-hidden">
-            <span className="absolute inset-x-1 inset-y-0">
-              {marks.map((d, i) => (
-                <span
-                  key={i}
-                  className="absolute inset-x-0 bottom-0 h-4 transition-transform duration-280 ease-out motion-reduce:transition-none"
-                  style={{ transform: `translateX(${at(d)})` }}
-                >
-                  <span className="absolute left-0 h-full w-[3px] -translate-x-1/2 rounded-full bg-crema" />
-                </span>
-              ))}
-            </span>
-          </span>
-        </div>
-        <div aria-hidden className="relative h-4">
-          <span className="label absolute left-0">Ships {formatDay(first)}</span>
-          {months
-            .filter((m) => m.getTime() - first.getTime() > span * 0.16)
-            .map((m) => (
-            <span
-              key={dayKey(m)}
-              className={`label absolute -translate-x-1/2 ${m.getTime() - first.getTime() < span * 0.32 ? 'max-md:hidden' : ''}`}
-              style={{ left: at(m) }}
-            >
-              {m.toLocaleString('en-GB', { month: 'short' })}
-            </span>
-          ))}
-        </div>
-      </div>
-      <figcaption className="hidden text-[13px] leading-[1.5] text-ash lg:block">{SHELF_NOTE}</figcaption>
-    </figure>
-  )
-}
-
-const CHIP = 'rounded-md bg-deep/80 px-2 py-1 font-mono text-[11px] leading-none backdrop-blur-sm'
-
-function SubscribeCard({
-  to,
-  stage,
-  name,
-  coffee,
-  blurb,
-  price,
-}: {
-  to: string
-  stage: ReactNode
-  name: string
-  coffee?: Coffee
-  blurb?: string
-  price: ReactNode
-}) {
-  return (
-    <article className="group @container relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-paper transition-colors duration-300 ease-out hover:border-cherry/50 has-[:focus-visible]:border-cherry/50 motion-reduce:transition-none">
-      <div className="stage relative grid aspect-[4/3] place-items-center place-content-center overflow-hidden" style={spillFor(coffee?.flavorFamilies ?? [])}>
-        {stage}
-        {coffee?.soldOut && <span className={`${CHIP} absolute top-3 left-3 font-medium tracking-[0.1em] text-ink uppercase`}>Sold out</span>}
-      </div>
-      <div className="flex flex-1 flex-col p-5">
-        {coffee?.categoryName && <p className="font-mono text-[11px] tracking-[0.08em] text-ash uppercase">{coffee.categoryName}</p>}
-        <h3 className="mt-1.5 text-[22px] leading-[1.15] tracking-[-0.02em] text-balance decoration-1 underline-offset-4 group-hover:underline @[300px]:text-[24px]">
-          {name}
-        </h3>
-        {blurb && <p className="mt-2 text-[15px] leading-snug text-ink-2">{blurb}</p>}
-        {coffee && coffee.notes.length > 0 && (
-          <p className="mt-2 text-[15px] leading-snug text-ink @[300px]:text-[17px]">
-            <span className="sr-only">Tastes like </span>
-            {coffee.notes.join(', ')}
-          </p>
-        )}
-        {coffee && (
-          <>
-            <p className="mt-1 text-[13px] text-ink-2">
-              {placeOf(coffee)}
-            </p>
-            <LotList coffee={coffee} className="mt-3.5" />
-          </>
-        )}
-        <div className="mt-auto flex items-end justify-between gap-2 pt-5">
-          <p className="min-w-0 font-mono text-[18px] text-ink tabular-nums @[300px]:text-[20px]">{price}</p>
-          {coffee?.soldOut ? (
-            <span className="label flex min-h-11 shrink-0 items-center">Sold out</span>
-          ) : (
-            <Link
-              to={to}
-              viewTransition={!!coffee}
-              state={coffee ? { label: coffee.image, families: coffee.flavorFamilies } : undefined}
-              onClick={(e) => {
-                const img = e.currentTarget.closest('article')?.querySelector<HTMLImageElement>('img.stage-label')
-                if (img && coffee) img.style.viewTransitionName = 'coffee-label'
-              }}
-              aria-label={`Subscribe to ${name}`}
-              className={`flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-lg text-sm ${ADD_BUTTON} after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring @[270px]:h-12 @[270px]:w-auto @[270px]:px-5`}
-            >
-              <span className="hidden @[270px]:inline">Subscribe</span>
-              <ArrowRight aria-hidden className="size-4 transition-transform duration-160 ease-out group-hover:translate-x-0.5" strokeWidth={1.8} />
-            </Link>
-          )}
-        </div>
-      </div>
-    </article>
   )
 }

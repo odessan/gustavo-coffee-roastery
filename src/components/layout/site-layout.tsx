@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, Heart, Home, Search, Share, ShoppingBag, User, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Heart, Home, Repeat, Search, Share, ShoppingBag, User, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -10,18 +10,19 @@ import { useBack, useContact, useNav, usePageFocus, useScrollCatchUp, useServerD
 
 const NAV: { to: string; label: string; section: Section }[] = [
   { to: '/shop', label: 'Shop', section: 'shop' },
-  { to: '/learn/brew/v60', label: 'Learn', section: 'learn' },
   { to: '/about', label: 'About', section: 'about' },
+  { to: '/events', label: 'Events', section: 'events' },
+  { to: '/subscribe', label: 'Subscribe', section: 'subscribe' },
   { to: '/wholesale', label: 'Wholesale', section: 'wholesale' },
 ]
 
-const EVENTS = { to: '/events', label: 'Events', section: 'events' as const }
+const EVENTS = { to: '/events', label: 'Events' }
 
 const TABS: { to: string; label: string; icon: LucideIcon; section: Section }[] = [
   { to: '/', label: 'Home', icon: Home, section: 'home' },
   { to: '/shop', label: 'Shop', icon: ShoppingBag, section: 'shop' },
   { to: '/search', label: 'Search', icon: Search, section: 'search' },
-  { to: '/learn/brew/v60', label: 'Learn', icon: BookOpen, section: 'learn' },
+  { to: '/subscribe', label: 'Subscribe', icon: Repeat, section: 'subscribe' },
   { to: '/account', label: 'Account', icon: User, section: 'account' },
 ]
 
@@ -40,13 +41,8 @@ const FOOTER = [
     title: 'Shop',
     links: [
       { to: '/shop', label: 'All coffee' },
-    ],
-  },
-  {
-    title: 'Learn',
-    links: [
-      { to: '/learn/brew/v60', label: 'Brewing guides' },
       { to: '/find', label: 'Find your coffee' },
+      { to: '/subscribe', label: 'Subscribe' },
     ],
   },
   {
@@ -88,7 +84,7 @@ export function SiteLayout() {
   useScrollCatchUp()
   const categories = useShopCategoryLinks()
   const serverDown = useServerDown()
-  const nav = contact.hasEvents ? [...NAV, EVENTS] : NAV
+  const nav = contact.hasEvents ? NAV : NAV.filter((n) => n.section !== 'events')
   const footer = FOOTER.map((g, i) =>
     i === 0 ? { ...g, links: [g.links[0], ...categories, ...g.links.slice(1)] } : g.title === 'Gustavo' && contact.hasEvents ? { ...g, links: [...g.links, EVENTS] } : g,
   )
@@ -237,8 +233,8 @@ export function SiteLayout() {
         </main>
 
         <footer className="rule-lit bg-deep text-[15px] text-ink/80">
-          <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-4 gap-y-7 px-6 pt-18 pb-10 md:grid-cols-4 md:gap-9 md:px-14 md:pt-16 lg:grid-cols-6">
-            <div className="col-span-2 flex flex-col gap-4 border-b border-ink/15 pb-7 md:col-span-4 md:max-w-[360px] md:border-0 md:pb-0 lg:col-span-2">
+          <div className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-4 gap-y-7 px-6 pt-18 pb-10 md:grid-cols-3 md:gap-9 md:px-14 md:pt-16 lg:grid-cols-5">
+            <div className="col-span-2 flex flex-col gap-4 border-b border-ink/15 pb-7 md:col-span-3 md:max-w-[360px] md:border-0 md:pb-0 lg:col-span-2">
               <img
                 src="/images/logo.webp"
                 alt="Gustavo Coffee Roastery"

@@ -15,13 +15,6 @@ const SECTIONS: { id: Section; title: string; links: { to: string; label: string
     links: [
       { to: '/shop', label: 'All coffee' },
       { to: '/shop?category=new', label: 'New releases' },
-    ],
-  },
-  {
-    id: 'learn',
-    title: 'Learn',
-    links: [
-      { to: '/learn/brew/v60', label: 'Brewing guides' },
       { to: '/find', label: 'Find your coffee' },
     ],
   },
@@ -32,6 +25,11 @@ const SECTIONS: { id: Section; title: string; links: { to: string; label: string
       { to: '/about', label: 'Our story' },
       { to: '/expertise', label: 'Expertise' },
     ],
+  },
+  {
+    id: 'subscribe',
+    title: 'Subscribe',
+    links: [{ to: '/subscribe', label: 'Coffee subscription' }],
   },
   {
     id: 'wholesale',
