@@ -7,12 +7,11 @@ import { useCart } from '@/cart/cart-context'
 import { Choice, Radio } from '@/components/common/choice'
 import { LoadFailed } from '@/components/common/load-failed'
 import { Ph } from '@/components/common/ph'
-import { PhotoPlaceholder } from '@/components/common/photo-placeholder'
 import { StickyBar } from '@/components/common/sticky-bar'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { BagStage, LabelStage } from '@/components/coffee/label-stage'
+import { LabelStage } from '@/components/coffee/label-stage'
 import { ProductCard } from '@/components/coffee/product-card'
 import { SizePicker } from '@/components/coffee/size-picker'
 import { RECIPE_FIELDS, RECIPE_METHODS } from '@/lib/brew'
@@ -62,7 +61,7 @@ export function ProductPage() {
     return (
       <div aria-busy="true" aria-label="Loading coffee" className={`${layout} min-h-[150svh] pb-16`}>
         {handoff?.label ? (
-          <BagStage src={handoff.label} alt="" families={handoff.families ?? []} />
+          <LabelStage src={handoff.label} alt="" />
         ) : (
           <Skeleton className="aspect-square bg-sand md:rounded-lg" />
         )}
@@ -336,22 +335,6 @@ function Product({ coffee: c, related, picked }: { coffee: Coffee; related: Rela
         <Recipe coffee={c} />
       </section>
 
-      {PREVIEW && c.region && (
-        <section
-          className={`${wrap} grid items-center gap-[22px] pt-18 md:grid-cols-2 md:gap-[clamp(28px,5vw,80px)] md:pt-[clamp(80px,9vw,144px)]`}
-        >
-          <PhotoPlaceholder className="h-60 md:aspect-[4/3] md:h-auto">
-            [Photo: {c.producer ?? 'producer'} / {c.region}]
-          </PhotoPlaceholder>
-          <div className="flex max-w-[560px] flex-col gap-4">
-            <h2 className={h2}>From {c.region}</h2>
-            <p className="leading-[1.65] text-ash">
-              [120 words from the roastery: who the producer is, the farm, how this lot reached Gustavo, why it was chosen.]
-            </p>
-          </div>
-        </section>
-      )}
-
       {PREVIEW && <section id="reviews" className={`${wrap} flex scroll-mt-20 flex-col gap-5 pt-18 md:pt-[clamp(80px,9vw,144px)]`}>
         <span className="label">Reviews</span>
         <div className="flex flex-col gap-2 rounded-lg border border-dashed border-line-strong p-5 md:max-w-[560px]">
@@ -395,18 +378,23 @@ function Product({ coffee: c, related, picked }: { coffee: Coffee; related: Rela
 function Gallery({ coffee: c }: { coffee: Coffee }) {
   const [active, setActive] = useState(0)
   const slides = [
-    <BagStage key="bag" src={c.image} alt={`A bag of ${c.name}`} families={c.flavorFamilies} />,
     <LabelStage
       key="label"
-      closeUp
       src={c.image}
       alt={`${c.name} label: ${[c.notes.join(', '), placeOf(c)].filter(Boolean).join('; ')}`}
-      families={c.flavorFamilies}
+    />,
+    <img
+      key="bags"
+      src="/images/packaging-bags.webp"
+      alt="Gustavo’s matte black coffee bag, front and back"
+      loading="lazy"
+      className="size-full object-cover md:rounded-lg"
     />,
     <span key="beans" className="grain block size-full md:rounded-lg">
       <img
-        src="/images/roastery-cooling-tray.webp"
-        alt="Fresh roasted beans in the roaster's cooling tray"
+        src="/images/roastery-roaster.webp"
+        alt="Freshly roasted beans dropping into the roaster's cooling tray"
+        loading="lazy"
         className="photo absolute inset-0 size-full object-cover"
       />
     </span>,

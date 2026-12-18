@@ -22,9 +22,9 @@ export function PlanStage({
 }) {
   const rounded = compact ? 'rounded-lg' : undefined
   if (coffee)
-    return <LabelStage src={coffee.image} alt={`${coffee.name} coffee label`} families={coffee.flavorFamilies} className={rounded} />
+    return <LabelStage src={coffee.image} alt={`${coffee.name} coffee label`} className={rounded} />
   if (handoff?.label && plan.coffee && plan.coffee !== ROASTERS_CHOICE)
-    return <LabelStage src={handoff.label} alt="" families={handoff.families ?? []} className={rounded} />
+    return <LabelStage src={handoff.label} alt="" className={rounded} />
   return (
     <div className="stage relative grid aspect-square w-full place-items-center place-content-center overflow-hidden rounded-lg">
       {plan.coffee === ROASTERS_CHOICE ? (

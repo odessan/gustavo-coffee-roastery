@@ -1,12 +1,10 @@
 import { Minus, Plus, Trash2 } from 'lucide-react'
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useViewTransitionState } from 'react-router'
 import { toast } from 'sonner'
 import { useCart } from '@/cart/cart-context'
-import { CoffeeBag } from '@/components/coffee/coffee-bag'
 import { SizePicker } from '@/components/coffee/size-picker'
 import { ROASTS } from '@/lib/admin-products'
-import { spillFor } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
 import { cartLimit, placeOf, sizeLabel, startSize } from '@/lib/options'
 import { cn } from '@/lib/utils'
@@ -20,7 +18,6 @@ export function ProductCard({ coffee, size: shownSize }: { coffee: Coffee; size?
   const href = `/coffee/${coffee.slug}`
   const travelling = useViewTransitionState(href)
   const [size, setSize] = useState<Size>(() => shownSize ?? startSize(coffee))
-  const bag = useRef<HTMLDivElement>(null)
   const plus = useRef<HTMLButtonElement>(null)
 
   const offer = coffee.offers[size] ?? { price: coffee.price, compareAtPrice: coffee.compareAtPrice, soldOut: coffee.soldOut }
@@ -43,29 +40,18 @@ export function ProductCard({ coffee, size: shownSize }: { coffee: Coffee; size?
     setOpen(true)
   }
 
-  const tilt = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches || !bag.current) return
-    const r = e.currentTarget.getBoundingClientRect()
-    const x = (e.clientX - r.left) / r.width - 0.5
-    const y = (e.clientY - r.top) / r.height - 0.5
-    bag.current.style.transform = `perspective(900px) translateY(-6px) rotateX(${(-y * 10).toFixed(2)}deg) rotateY(${(x * 12).toFixed(2)}deg)`
-  }
-
   return (
-    <article className="group @container relative flex w-full min-w-0 flex-col pt-[18%]">
+    <article className="group @container relative flex w-full min-w-0 flex-col">
       <div className="flex flex-1 flex-col rounded-xl border border-line bg-paper transition-colors duration-300 ease-out group-hover:border-cherry/50 group-has-[:focus-visible]:border-cherry/50 motion-reduce:transition-none">
-        <div
-          className="stage relative aspect-[5/4] rounded-t-xl @[300px]:aspect-[3/2]"
-          style={spillFor(coffee.flavorFamilies)}
-          onPointerMove={tilt}
-          onPointerLeave={() => bag.current && (bag.current.style.transform = '')}
-        >
-          <CoffeeBag
-            ref={bag}
-            label={coffee.image}
+        <div className="relative rounded-t-xl">
+          <img
+            src={coffee.image}
             alt={`${coffee.name} coffee label`}
+            width={800}
+            height={800}
+            loading="lazy"
             style={{ viewTransitionName: travelling ? 'coffee-label' : 'none' }}
-            className="absolute bottom-[6%] left-[23%] w-[54%] drop-shadow-[0_14px_12px_rgb(0_0_0/0.65)] transition-transform duration-500 ease-out motion-reduce:transition-none @[300px]:left-[27%] @[300px]:w-[46%]"
+            className="aspect-square w-full rounded-t-[inherit] object-contain"
           />
           {(coffee.soldOut || coffee.isNew) && (
             <span
@@ -95,6 +81,7 @@ export function ProductCard({ coffee, size: shownSize }: { coffee: Coffee; size?
               {coffee.notes.length > 2 && <span className="hidden @[200px]:inline">, {coffee.notes.slice(2).join(', ')}</span>}
             </p>
           )}
+
           <p className="mt-1 text-[13px] max-md:hidden text-ink-2">
             {placeOf(coffee)}
           </p>
