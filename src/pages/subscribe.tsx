@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { bagReady } from '@/lib/bags'
 import { spillFor } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
+import { labelSet } from '@/lib/label-image'
 import { sizeLabel } from '@/lib/options'
 import { FREQUENCIES, ROASTERS_CHOICE, deliveryDates, formatDay, nextShipDay } from '@/lib/subscription'
 import { cn } from '@/lib/utils'
@@ -121,6 +122,8 @@ export function SubscribePage() {
                   <img
                     key={c.slug}
                     src={c.image}
+                    srcSet={labelSet(c.image)}
+                    sizes="auto, (min-width: 768px) 13vw, 30vw"
                     alt=""
                     loading="lazy"
                     className="-mx-[5%] aspect-square w-[32%] object-contain shadow-[0_10px_20px_rgb(0_0_0/0.45)] transition-transform duration-300 ease-out group-hover:-translate-y-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
@@ -239,6 +242,8 @@ function CoffeeTile({ coffee: c, every }: { coffee: Coffee; every: Frequency }) 
     <>
       <img
         src={c.image}
+        srcSet={labelSet(c.image)}
+        sizes="auto, (min-width: 768px) 25vw, 50vw"
         alt=""
         loading="lazy"
         width={512}

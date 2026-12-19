@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { FLAVORS, spillFor } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
+import { labelThumb } from '@/lib/label-image'
 import { useSheetHistory } from '@/lib/nav'
 import { sizeLabel } from '@/lib/options'
 import { ROASTERS_CHOICE } from '@/lib/subscription'
@@ -44,7 +45,7 @@ export function CoffeePicker({
   const search = useRef<HTMLInputElement>(null)
   const body = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const t = setTimeout(() => coffees.forEach((c) => (new Image().src = c.image)), 1500)
+    const t = setTimeout(() => coffees.forEach((c) => (new Image().src = labelThumb(c.image))), 1500)
     return () => clearTimeout(t)
   }, [coffees])
 
@@ -312,7 +313,7 @@ function CoffeeCard({ coffee: c, selected, onPick }: { coffee: Coffee; selected:
         style={spillFor(c.flavorFamilies)}
       >
         <img
-          src={c.image}
+          src={labelThumb(c.image)}
           alt=""
           width={256}
           height={256}

@@ -6,6 +6,7 @@ import { useCart } from '@/cart/cart-context'
 import { SizePicker } from '@/components/coffee/size-picker'
 import { ROASTS } from '@/lib/admin-products'
 import { formatIDR } from '@/lib/format'
+import { labelSet } from '@/lib/label-image'
 import { cartLimit, placeOf, sizeLabel, startSize } from '@/lib/options'
 import { cn } from '@/lib/utils'
 import type { Coffee, Size } from '@/types'
@@ -46,6 +47,8 @@ export function ProductCard({ coffee, size: shownSize }: { coffee: Coffee; size?
         <div className="relative rounded-t-xl">
           <img
             src={coffee.image}
+            srcSet={labelSet(coffee.image)}
+            sizes="auto, (min-width: 1280px) 25vw, (min-width: 768px) 45vw, 50vw"
             alt={`${coffee.name} coffee label`}
             width={800}
             height={800}

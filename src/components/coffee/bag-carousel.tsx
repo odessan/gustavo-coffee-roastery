@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { spillFor } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
+import { labelThumb } from '@/lib/label-image'
 import { placeOf, sizeLabel, startSize } from '@/lib/options'
 import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
@@ -152,7 +153,7 @@ export function Bag({ coffee: c }: { coffee: Coffee }) {
     <span aria-hidden className="relative block size-full drop-shadow-[0_24px_24px_rgb(0_0_0/0.7)]">
       <img src="/images/bag.webp" alt="" width={552} height={823} className="size-full" />
       <span className="@container absolute top-0 left-[14.4%] h-[62.2%] w-[42.6%] overflow-hidden text-left text-cream shadow-[2px_3px_4px_rgb(0_0_0/0.6)]">
-        <img src={c.image} alt="" className="absolute -inset-[25%] size-[150%] max-w-none object-fill blur-[14px]" />
+        <img src={labelThumb(c.image)} alt="" className="absolute -inset-[25%] size-[150%] max-w-none object-fill blur-[14px]" />
         <span className="relative flex h-full flex-col px-[7cqw] pt-[34cqw] pb-[8cqw] text-[6.4cqw] leading-[1.25]">
           <span className="flex flex-col items-center gap-[5.5cqw] text-center">
             {c.notes.slice(0, 4).map((note) => (

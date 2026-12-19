@@ -1,6 +1,6 @@
 import { ArrowLeft, Heart, Home, Repeat, Search, Share, ShoppingBag, User, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useNavigation } from 'react-router'
 import { toast } from 'sonner'
 import { useCart } from '@/cart/cart-context'
 import { CartDrawer } from '@/components/layout/cart-drawer'
@@ -75,6 +75,11 @@ if ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTimin
   }
 }
 
+function PageProgress() {
+  if (useNavigation().state !== 'loading') return null
+  return <div role="progressbar" aria-label="Loading page" className="page-progress fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-cherry" />
+}
+
 export function SiteLayout() {
   const contact = useContact()
   const { count, setOpen } = useCart()
@@ -110,6 +115,7 @@ export function SiteLayout() {
 
   return (
     <div className="flex min-h-(--screen-h) flex-col">
+      <PageProgress />
       <ScrollRestoration storageKey={SCROLL_KEY} getKey={(l) => (l.key === 'default' ? l.pathname : l.key)} />
       <a
         href="#main"

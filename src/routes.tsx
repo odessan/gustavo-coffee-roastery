@@ -10,6 +10,26 @@ const page =
   <M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M) =>
   async () => ({ Component: (await load())[name] as React.ComponentType })
 
+const MAIN_PAGES = [
+  () => import('@/pages/shop'),
+  () => import('@/pages/product'),
+  () => import('@/pages/search'),
+  () => import('@/pages/account'),
+  () => import('@/pages/checkout'),
+  () => import('@/pages/about'),
+  () => import('@/pages/events'),
+  () => import('@/pages/wholesale'),
+  () => (PREVIEW ? import('@/pages/subscribe') : import('@/pages/subscribe-soon')),
+  () => import('@/pages/find'),
+]
+
+async function preloadPages() {
+  for (const load of MAIN_PAGES) await load().catch(() => undefined)
+}
+
+if (document.readyState === 'complete') setTimeout(preloadPages, 500)
+else addEventListener('load', () => setTimeout(preloadPages, 500), { once: true })
+
 const subscribing = <M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M) =>
   PREVIEW ? page(load, name) : page(() => import('@/pages/subscribe-soon'), 'SubscribeSoonPage')
 

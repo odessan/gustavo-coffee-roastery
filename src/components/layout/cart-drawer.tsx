@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { flavorsIn } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
+import { labelThumb } from '@/lib/label-image'
 import { useContact, useSheetHistory } from '@/lib/nav'
 import { useMedia } from '@/lib/use-media'
 import { cartLimit, itemLabel, priceOf, sizeLabel, startSize } from '@/lib/options'
@@ -141,7 +142,7 @@ export function CartDrawer() {
                     className="grid grid-cols-[72px_1fr] gap-x-4 border-b border-line py-5 md:grid-cols-[88px_1fr] md:gap-x-5 md:py-6"
                   >
                     <Link to={`/coffee/${coffee.slug}`} className="row-span-2" tabIndex={-1} aria-hidden>
-                      <img src={coffee.image} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                      <img src={labelThumb(coffee.image)} alt="" className="aspect-square w-full rounded-lg object-cover" />
                     </Link>
                     <div className="flex min-w-0 flex-col gap-1">
                       <div className="flex items-baseline justify-between gap-3">
@@ -213,7 +214,7 @@ export function CartDrawer() {
                   <ul>
                     {suggested.map(({ coffee: c, reason }) => (
                       <li key={c.slug} className="flex items-center gap-3.5 border-b border-line py-3.5 last:border-b-0">
-                        <img src={c.image} alt="" className="size-14 flex-none rounded-lg object-cover" />
+                        <img src={labelThumb(c.image)} alt="" className="size-14 flex-none rounded-lg object-cover" />
                         <Link to={`/coffee/${c.slug}`} className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="truncate text-[15px] font-semibold">{c.name}</span>
                           <span className="truncate text-[13px] text-ink-2">{c.notes.join(', ')}</span>

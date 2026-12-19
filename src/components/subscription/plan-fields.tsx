@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { Choice, Radio } from '@/components/common/choice'
 import { Button } from '@/components/ui/button'
 import { formatIDR } from '@/lib/format'
+import { labelThumb } from '@/lib/label-image'
 import { GRINDS, firstInStock, sizeLabel } from '@/lib/options'
 import { FREQUENCIES, ROASTERS_CHOICE, deliveryDates, formatDay, nextShipDay } from '@/lib/subscription'
 import type { Coffee, Grind, Size, SubscriptionPlan } from '@/types'
@@ -81,7 +82,7 @@ export function PlanFields({
               checked={plan.coffee === c.slug}
               onChange={() => pick(c.slug)}
               disabled={c.soldOut}
-              thumb={<img src={c.image} alt="" width={56} height={56} loading="lazy" className="size-14 rounded-sm object-contain" />}
+              thumb={<img src={labelThumb(c.image)} alt="" width={56} height={56} loading="lazy" className="size-14 rounded-sm object-contain" />}
               title={c.name}
               meta={c.notes.join(', ')}
               price={

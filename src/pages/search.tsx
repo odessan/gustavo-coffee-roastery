@@ -5,6 +5,7 @@ import { getCoffees, peekCoffees, searchAll, searchWords } from '@/api'
 import { BREW_METHODS, METHOD_GRIND, slugify } from '@/lib/brew'
 import { FLAVORS } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
+import { labelThumb } from '@/lib/label-image'
 import { useBack } from '@/lib/nav'
 import { placeOf, sizeLabel } from '@/lib/options'
 import { PROCESS_TERMS, termsIn } from '@/lib/processes'
@@ -237,7 +238,7 @@ export function SearchPage() {
                   <Row
                     key={c.slug}
                     to={`/coffee/${c.slug}`}
-                    img={c.image}
+                    img={labelThumb(c.image)}
                     title={<Hl text={c.name} q={query} />}
                     sub={<Hl text={matchedField(c, query)} q={query} />}
                     right={<span className="font-mono text-[13px] md:text-sm">{formatIDR(c.price)} / {sizeLabel(c.priceSize)}</span>}

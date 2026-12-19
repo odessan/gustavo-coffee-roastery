@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { formatIDR } from '@/lib/format'
+import { labelSet } from '@/lib/label-image'
 import { useSheetHistory } from '@/lib/nav'
 import { itemLabel } from '@/lib/options'
 import { dayKey, deliveryDates, formatDay, frequencyLabel, fromKey, nextShipDay, planName, planPrice } from '@/lib/subscription'
@@ -121,6 +122,8 @@ function SubscriptionCard({
         {coffee ? (
           <img
             src={coffee.image}
+            srcSet={labelSet(coffee.image)}
+            sizes="(min-width: 768px) 180px, 80px"
             alt=""
             width={180}
             height={180}

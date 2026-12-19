@@ -18,6 +18,7 @@ import { SizePicker } from '@/components/coffee/size-picker'
 import { RECIPE_FIELDS, RECIPE_METHODS } from '@/lib/brew'
 import { FLAVORS, PROFILE_AXES } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
+import { labelThumb } from '@/lib/label-image'
 import { useContact, useServerDown } from '@/lib/nav'
 import { GRINDS, cartLimit, itemLabel, placeOf, sizeLabel, startSize } from '@/lib/options'
 import { PREVIEW } from '@/lib/preview'
@@ -128,7 +129,7 @@ function Product({ coffee: c, related, picked }: { coffee: Coffee; related: Rela
     }
     toast(note, {
       description: `${c.name}, ${sizeLabel(size)}. All in your cart already.`,
-      icon: <img src={c.image} alt="" className="size-12 rounded-lg object-cover" />,
+      icon: <img src={labelThumb(c.image)} alt="" className="size-12 rounded-lg object-cover" />,
       classNames: { icon: 'size-12! mr-1! shrink-0' },
       action: { label: 'View', onClick: () => setOpen(true) },
       duration: 3000,

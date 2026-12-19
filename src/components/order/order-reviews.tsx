@@ -6,6 +6,7 @@ import { StarPicker, Stars } from '@/components/common/stars'
 import { orderH2 } from '@/components/order/order-view'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { labelThumb } from '@/lib/label-image'
 import { REVIEW_MAX } from '@/lib/options'
 import type { OwnReview, PlacedOrder } from '@/types'
 
@@ -38,7 +39,7 @@ export function OrderReviews({ lines }: { lines: PlacedOrder['lines'] }) {
           return (
             <li key={l.slug} className="flex flex-col gap-4 border-t border-line py-5">
               <div className="flex items-center gap-3.5">
-                <img src={l.image} alt="" className="size-14 flex-none rounded-lg object-cover" />
+                <img src={labelThumb(l.image)} alt="" className="size-14 flex-none rounded-lg object-cover" />
                 <h3 className="min-w-0 font-heading text-lg font-semibold [overflow-wrap:anywhere]">{l.name}</h3>
               </div>
               {done ? (

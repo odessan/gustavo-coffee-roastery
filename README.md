@@ -79,7 +79,10 @@ src/
   admin-main.tsx, admin-routes.tsx   admin entry and route table (admin.html, vite.admin.config.ts)
   index.css             design tokens and Tailwind theme
 public/images/          logo, coffee label images, roastery photos, textures
+scripts/label-sizes.sh  makes the small coffee labels
 ```
+
+After adding or replacing a file in `public/images/coffees/`, run `scripts/label-sizes.sh` (macOS, needs `cwebp`) and commit the files it writes to `240/` and `560/`. Cards and thumbnails load those, so a label without them shows as a broken image. Photos uploaded in the admin need nothing.
 
 ## Pages
 

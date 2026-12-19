@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Ph } from '@/components/common/ph'
 import { Button } from '@/components/ui/button'
+import { labelThumb } from '@/lib/label-image'
 import { useContact } from '@/lib/nav'
 import { formatIDR } from '@/lib/format'
 import { ORDER_STEPS, itemLabel } from '@/lib/options'
@@ -82,7 +83,7 @@ export function OrderView({
             <ul className="mt-5 flex flex-col gap-4">
               {order.lines.map((l) => (
                 <li key={`${l.slug}-${l.size}-${l.grind}`} className="flex items-center gap-3.5">
-                  <img src={l.image} alt="" className="size-14 flex-none rounded-lg object-cover" />
+                  <img src={labelThumb(l.image)} alt="" className="size-14 flex-none rounded-lg object-cover" />
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate font-heading text-base font-semibold tracking-[-0.01em]">{l.name}</span>
                     <span className="text-[13px] text-ash">

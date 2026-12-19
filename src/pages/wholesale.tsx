@@ -8,6 +8,7 @@ import { Ph } from '@/components/common/ph'
 import { PhotoHero, heroPill, heroPillIcon } from '@/components/common/photo-hero'
 import { PhotoPlaceholder } from '@/components/common/photo-placeholder'
 import { Textarea } from '@/components/ui/textarea'
+import { labelSet } from '@/lib/label-image'
 import { useContact } from '@/lib/nav'
 import { PREVIEW } from '@/lib/preview'
 import type { Coffee, WholesaleInquiry } from '@/types'
@@ -93,7 +94,7 @@ export function WholesalePage() {
           {lots.map(({ coffee: c, use }) => (
             <li key={c.slug} className="w-50 flex-none md:w-auto">
               <Link to={`/coffee/${c.slug}`} className="group flex flex-col gap-3">
-                <img src={c.image} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                <img src={c.image} srcSet={labelSet(c.image)} sizes="auto, (min-width: 768px) 25vw, 200px" loading="lazy" alt="" className="aspect-square w-full rounded-lg object-cover" />
                 <b className="group-hover:underline md:font-heading md:text-xl md:font-semibold">{c.name}</b>
                 <span className="text-[13px] text-ink-2 md:text-[15px]">{use}</span>
               </Link>

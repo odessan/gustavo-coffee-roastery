@@ -25,6 +25,7 @@ import { OrderView } from '@/components/order/order-view'
 import { Empty } from '@/components/common/empty'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { labelThumb } from '@/lib/label-image'
 import { useContact } from '@/lib/nav'
 import { formatIDR } from '@/lib/format'
 import { ORDER_STEPS, orderStatusLabel, sizeLabel } from '@/lib/options'
@@ -639,7 +640,7 @@ function Orders() {
           <>
             <div className="flex items-center gap-1.5 md:gap-2.5">
               {o.lines.map((l, i) => (
-                <img key={i} src={l.image} alt={l.name} className="size-13 rounded-lg object-cover md:size-16" />
+                <img key={i} src={labelThumb(l.image)} alt={l.name} className="size-13 rounded-lg object-cover md:size-16" />
               ))}
               <span className="ml-auto font-mono md:text-base">{formatIDR(o.total)}</span>
             </div>

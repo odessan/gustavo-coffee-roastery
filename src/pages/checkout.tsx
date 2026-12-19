@@ -7,6 +7,7 @@ import { Field } from '@/components/common/field'
 import { AreaPicker, CourierOptions } from '@/components/order/shipping'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { labelThumb } from '@/lib/label-image'
 import { useContact } from '@/lib/nav'
 import { formatIDR } from '@/lib/format'
 import { itemLabel } from '@/lib/options'
@@ -70,14 +71,14 @@ export function CheckoutPage() {
   }, [])
   const { quote, error: quoteError, option, setOption } = useShippingQuote(area, lines)
 
-  if (!coffees)
+  if (!coffees && lines.length)
     return (
       <section aria-busy="true" className={`${wrap} min-h-(--screen-h) py-16`}>
         <h1 className="sr-only">Check out</h1>
       </section>
     )
   const items = lines.flatMap((line) => {
-    const coffee = coffees.find((c) => c.slug === line.slug)
+    const coffee = coffees?.find((c) => c.slug === line.slug)
     const offer = coffee?.offers[line.size]
     return coffee && offer ? [{ line, coffee, offer }] : []
   })
@@ -309,7 +310,7 @@ export function CheckoutPage() {
             <ul className="mt-5 flex flex-col gap-4">
               {items.map(({ line, coffee, offer }) => (
                 <li key={`${line.slug}-${line.size}-${line.grind}`} className="flex items-center gap-3.5">
-                  <img src={coffee.image} alt="" className="size-14 flex-none rounded-lg object-cover" />
+                  <img src={labelThumb(coffee.image)} alt="" className="size-14 flex-none rounded-lg object-cover" />
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate font-heading text-base font-semibold tracking-[-0.01em]">{coffee.name}</span>
                     <span className="text-[13px] text-ash">

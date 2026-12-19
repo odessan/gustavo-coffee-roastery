@@ -5,6 +5,7 @@ import { getCoffees, peekCoffees } from '@/api'
 import { Button } from '@/components/ui/button'
 import { FLAVORS, flavorsIn } from '@/lib/flavors'
 import { formatIDR } from '@/lib/format'
+import { labelThumb } from '@/lib/label-image'
 import { useContact } from '@/lib/nav'
 import { placeOf, sizeLabel } from '@/lib/options'
 import type { Coffee, FlavorFamily, RoastCategory } from '@/types'
@@ -148,7 +149,7 @@ export function FindPage() {
                   className="flex gap-3.5 rounded-lg border border-line bg-paper p-3.5 transition-colors duration-160 ease-out hover:border-ink md:gap-5 md:p-[18px]"
                 >
                   <img
-                    src={c.image}
+                    src={labelThumb(c.image)}
                     alt=""
                     className="size-22 flex-none rounded-lg object-cover md:size-30"
                   />

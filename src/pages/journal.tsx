@@ -6,6 +6,7 @@ import { Empty } from '@/components/common/empty'
 import { PhotoPlaceholder } from '@/components/common/photo-placeholder'
 import { ArticleCard } from '@/components/journal/article-card'
 import { spillFor } from '@/lib/flavors'
+import { labelSet, labelThumb } from '@/lib/label-image'
 import type { Article, ArticleBlock, Coffee } from '@/types'
 
 
@@ -143,6 +144,8 @@ export function ArticlePage() {
                   <span className="stage grid aspect-[5/6] place-items-center place-content-center rounded-lg" style={spillFor(c.flavorFamilies)}>
                     <img
                       src={c.image}
+                      srcSet={labelSet(c.image)}
+                      sizes="auto, (min-width: 768px) 25vw, 40vw"
                       alt=""
                       width={512}
                       height={512}
@@ -197,7 +200,7 @@ function Block({ block: b, coffee: c }: { block: ArticleBlock; coffee?: Coffee }
         to={`/coffee/${c.slug}`}
         className="flex items-center gap-3 rounded-lg border border-line bg-paper p-2.5 transition-colors duration-160 ease-out hover:border-ink md:gap-4 md:p-3"
       >
-        <img src={c.image} alt="" className="size-13 flex-none rounded-lg object-cover md:size-16" />
+        <img src={labelThumb(c.image)} alt="" className="size-13 flex-none rounded-lg object-cover md:size-16" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5 md:gap-[3px]">
           <b className="text-[15px] font-semibold md:text-base">{c.name}</b>
           <span className="text-[13px] text-ink-2 md:text-sm">
