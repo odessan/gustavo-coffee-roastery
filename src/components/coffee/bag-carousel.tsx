@@ -8,7 +8,9 @@ import { useMedia } from '@/lib/use-media'
 import { cn } from '@/lib/utils'
 import type { Coffee } from '@/types'
 
-const EVERY = 4000
+const EVERY = 5000
+
+const GLIDE = 'duration-1100 ease-[cubic-bezier(0.45,0,0.15,1)] motion-reduce:transition-none'
 
 const SPOTS: Record<number, string> = {
   0: 'z-20',
@@ -53,11 +55,19 @@ export function BagCarousel({ coffees }: { coffees: Coffee[] }) {
           if (Math.abs(moved) > 40) setActive((a) => (a + (moved < 0 ? 1 : n - 1)) % n)
         }}
       >
-        <div
-          aria-hidden
-          style={spillFor(current?.flavorFamilies ?? [])}
-          className="absolute inset-0 bg-[radial-gradient(ellipse_44%_50%_at_50%_45%,var(--light-catch),transparent_72%),radial-gradient(ellipse_30%_22%_at_42%_78%,var(--spill-a),transparent_74%),radial-gradient(ellipse_30%_22%_at_58%_78%,var(--spill-b),transparent_74%)]"
-        />
+        {(n ? coffees : [undefined]).map((c) => (
+          <div
+            key={c?.slug ?? 'empty'}
+            aria-hidden
+            style={spillFor(c?.flavorFamilies ?? [])}
+            className={cn(
+              'absolute inset-0 transition-opacity',
+              GLIDE,
+              c !== current && 'opacity-0',
+              'bg-[radial-gradient(ellipse_44%_50%_at_50%_45%,var(--light-catch),transparent_72%),radial-gradient(ellipse_30%_22%_at_42%_78%,var(--spill-a),transparent_74%),radial-gradient(ellipse_30%_22%_at_58%_78%,var(--spill-b),transparent_74%)]',
+            )}
+          />
+        ))}
         <div className="relative aspect-[552/823] w-[250px] md:w-[min(340px,40svh)]">
           {n === 0 && <img src="/images/bag.webp" alt="" width={552} height={823} className="size-full" />}
           {coffees.map((c, i) => {
@@ -76,8 +86,9 @@ export function BagCarousel({ coffees }: { coffees: Coffee[] }) {
                   setActive(i)
                 }}
                 className={cn(
-                  'absolute inset-0 rounded-lg transition-[translate,scale,opacity,filter] duration-700 ease-[cubic-bezier(0.2,0.7,0.3,1)] motion-reduce:transition-none',
-                  SPOTS[at] ?? cn('pointer-events-none scale-[0.5] opacity-0', at < 0 ? '-translate-x-[120%]' : 'translate-x-[120%]'),
+                  'absolute inset-0 rounded-lg transition-[translate,scale,opacity,filter]',
+                  GLIDE,
+                  SPOTS[at] ?? 'pointer-events-none scale-[0.5] opacity-0 brightness-50',
                 )}
               >
                 <Bag coffee={c} />
@@ -87,18 +98,24 @@ export function BagCarousel({ coffees }: { coffees: Coffee[] }) {
         </div>
       </div>
 
-      <div className="flex min-h-19 flex-col items-center gap-1 text-center" aria-live={playing ? 'off' : 'polite'}>
-        {current && (
-          <>
-            <Link to={`/coffee/${current.slug}`} className="hit font-heading text-[22px] leading-tight font-semibold underline decoration-ink/40 decoration-1 underline-offset-[6px] hover:decoration-ink md:text-2xl">
-              {current.name}
+      <div className="grid min-h-19 text-center" aria-live={playing ? 'off' : 'polite'}>
+        {coffees.map((c) => (
+          <div
+            key={c.slug}
+            className={cn(
+              'col-start-1 row-start-1 flex flex-col items-center gap-1 transition-[opacity,visibility] ease-out motion-reduce:transition-none',
+              c === current ? 'delay-400 duration-600' : 'invisible opacity-0 duration-400',
+            )}
+          >
+            <Link to={`/coffee/${c.slug}`} className="hit font-heading text-[22px] leading-tight font-semibold underline decoration-ink/40 decoration-1 underline-offset-[6px] hover:decoration-ink md:text-2xl">
+              {c.name}
             </Link>
-            <p className="mt-1.5 text-[15px] text-ink-2">{current.notes.join(', ')}</p>
+            <p className="mt-1.5 text-[15px] text-ink-2">{c.notes.join(', ')}</p>
             <p className="text-[15px] text-ink-2 tabular-nums">
-              {formatIDR(current.offers[startSize(current)]?.price ?? current.price)} for {sizeLabel(startSize(current))}
+              {formatIDR(c.offers[startSize(c)]?.price ?? c.price)} for {sizeLabel(startSize(c))}
             </p>
-          </>
-        )}
+          </div>
+        ))}
       </div>
 
       {n > 1 && (
@@ -115,7 +132,7 @@ export function BagCarousel({ coffees }: { coffees: Coffee[] }) {
               onClick={() => setActive(i)}
               className="group grid size-11 place-items-center"
             >
-              <span className={cn('h-1 w-5 rounded-full transition-colors', i === active ? 'bg-ink' : 'bg-ink/30 group-hover:bg-ink/60')} />
+              <span className={cn('h-1 w-5 rounded-full transition-colors duration-500', i === active ? 'bg-ink' : 'bg-ink/30 group-hover:bg-ink/60')} />
             </button>
           ))}
         </div>
