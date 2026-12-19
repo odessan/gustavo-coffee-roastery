@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { Link, useParams } from 'react-router'
-import { getEvents } from '@/api'
+import { getEvents, peekEvents } from '@/api'
 import { Empty } from '@/components/common/empty'
 import { LoadFailed } from '@/components/common/load-failed'
+import { Skeleton } from '@/components/ui/skeleton'
 import { eventDates, isPast, photoUrl, splitEvents } from '@/lib/events'
 import { useServerDown } from '@/lib/nav'
 import { cn } from '@/lib/utils'
@@ -35,7 +36,7 @@ const GALLERY: { year: number; photos: { src: string; alt: string; position?: st
 ]
 
 function useEvents() {
-  const [events, setEvents] = useState<ShopEvent[]>()
+  const [events, setEvents] = useState(peekEvents)
   const down = useServerDown()
   useEffect(() => {
     getEvents().then(setEvents)
@@ -46,10 +47,24 @@ function useEvents() {
 export function EventsPage() {
   const { events, failed } = useEvents()
   const { upcoming, past } = splitEvents(events ?? [])
+  const loading = !events && !failed
 
   return (
     <div className={`${wrap} flex flex-col gap-12 pt-10 pb-12 md:gap-18 md:pt-[clamp(56px,7vw,112px)] md:pb-[clamp(96px,10vw,160px)]`}>
       <h1 className="text-[40px] leading-[1.02] tracking-[-0.025em] md:text-[clamp(44px,5.8vw,88px)] md:leading-[0.98] md:tracking-[-0.035em]">Events</h1>
+      {loading && (
+        <div aria-busy="true" aria-label="Loading events" className="flex flex-col gap-5 md:gap-7">
+          <Skeleton className="h-lh w-40 bg-sand font-heading text-2xl md:text-[34px]" />
+          <div className="grid gap-10 sm:grid-cols-2 sm:gap-7 lg:grid-cols-3">
+            <div className="flex flex-col gap-3">
+              <Skeleton className="aspect-[4/3] rounded-lg bg-sand" />
+              <Skeleton className="label h-lh w-28 bg-sand" />
+              <Skeleton className="h-lh w-3/4 bg-sand text-[22px] leading-[1.15] md:text-2xl" />
+              <Skeleton className="h-lh w-1/2 bg-sand text-[15px]" />
+            </div>
+          </div>
+        </div>
+      )}
       {failed && <LoadFailed what="events" />}
       {events?.length === 0 && (
         <Empty icon={CalendarDays} title="No events yet" action={<Link to="/shop">Browse coffee</Link>}>
@@ -72,7 +87,7 @@ export function EventsPage() {
           <Cards events={past} />
         </section>
       )}
-      <section aria-labelledby="gallery" className="flex flex-col gap-5 md:gap-7">
+      <section aria-labelledby="gallery" className={cn('flex flex-col gap-5 md:gap-7', loading && 'invisible')}>
         <h2 id="gallery" className="text-2xl tracking-[-0.01em] md:text-[34px]">
           Photos from our events
         </h2>

@@ -38,7 +38,11 @@ const shopGet = <T>(path: string) =>
     return new Promise(() => {})
   })
 
-export const getEvents = () => shopGet<ShopEvent[]>('/api/events')
+let events: ShopEvent[] | undefined
+
+export const peekEvents = () => events
+
+export const getEvents = async () => (events = await shopGet<ShopEvent[]>('/api/events'))
 
 export const getContact = () => shopGet<StoreContact>('/api/store')
 
